@@ -24,12 +24,10 @@ A written, validated spec for a personal, Windows-only, offline-first hands-free
 - [Survey model sizes, quantization, and latency data](decisions/02-model-latency-survey.md): every Whisper size fits 8 GB VRAM sequentially; large-v3-turbo is the strongest default candidate (~2.3–2.6× faster than large-v3, ~0.3–0.5 WER points worse); GPU int8 is a memory play, not a speed play; published wall-clock numbers come from other GPUs, so on-machine measurement is the source of truth.
 - [Survey Windows text-injection mechanisms](decisions/03-text-injection-survey.md): no single mechanism wins; UIPI structurally blocks elevated windows; Unicode SendInput is layout-independent but delivery is not confirmed; clipboard+paste is the shipped-tool standard but race-prone; UIAutomation is not universal (TextPattern has no write API); evidence supports a layered pipeline with honest degradation.
 - [Measure candidate models on the target machine](decisions/10-model-measurement.md): measured on this machine — turbo fp16 CUDA runs RTF ~0.026 (120 s utterance in ~3 s warm, 2,915 MB peak VRAM); beam 1 equals beam 5 (identical WER, ~7% faster); int8_float16 cuts to 2,142 MB with byte-identical transcripts; large-v3 is ~3× slower and repetition-looped on 2 of 8 clips; CPU fallback unusable (RTF ~1.3); recommended default turbo + fp16 + CUDA + beam 1 + VAD on; Systran turbo repo delisted from HF → vendor community CT2 weights.
+- [Decide the implementation stack](decisions/04-stack-decision.md): C# / .NET 10 + Whisper.net (whisper.cpp core, GGUF turbo, built-in silero VAD), NAudio capture → 16 kHz mono float32, RegisterHotKey, WinForms tray shell, self-contained single-dir publish, model at %LOCALAPPDATA%\stt\models\, lazy-load resident backend; CUDA 12.4 provisioned system-wide; conditional on ticket 13's GPU verification, Python/faster-whisper as fallback.
 
 ## Not yet specified
 
-- Vocabulary biasing for names and technical terms — whether/how the engine supports it shapes the question (hangs on the engine surveys and model measurement).
-- Accuracy validation approach — test phrases/corpus and what "good enough" means (hangs on model measurement).
-- Autostart / launch-on-boot behavior for a personal tool (hangs on the stack decision).
 - Microphone device selection and switching (hangs on session UX).
 - Which cloud provider (if ever) to implement behind the backend interface (hangs on the interface contract).
 
