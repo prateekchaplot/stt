@@ -25,10 +25,10 @@ A written, validated spec for a personal, Windows-only, offline-first hands-free
 - [Survey Windows text-injection mechanisms](decisions/03-text-injection-survey.md): no single mechanism wins; UIPI structurally blocks elevated windows; Unicode SendInput is layout-independent but delivery is not confirmed; clipboard+paste is the shipped-tool standard but race-prone; UIAutomation is not universal (TextPattern has no write API); evidence supports a layered pipeline with honest degradation.
 - [Measure candidate models on the target machine](decisions/10-model-measurement.md): measured on this machine — turbo fp16 CUDA runs RTF ~0.026 (120 s utterance in ~3 s warm, 2,915 MB peak VRAM); beam 1 equals beam 5 (identical WER, ~7% faster); int8_float16 cuts to 2,142 MB with byte-identical transcripts; large-v3 is ~3× slower and repetition-looped on 2 of 8 clips; CPU fallback unusable (RTF ~1.3); recommended default turbo + fp16 + CUDA + beam 1 + VAD on; Systran turbo repo delisted from HF → vendor community CT2 weights.
 - [Decide the implementation stack](decisions/04-stack-decision.md): C# / .NET 10 + Whisper.net (whisper.cpp core, GGUF turbo, built-in silero VAD), NAudio capture → 16 kHz mono float32, RegisterHotKey, WinForms tray shell, self-contained single-dir publish, model at %LOCALAPPDATA%\stt\models\, lazy-load resident backend; CUDA 12.4 provisioned system-wide; conditional on ticket 13's GPU verification, Python/faster-whisper as fallback.
+- [Design the dictation session UX](decisions/05-session-ux.md): `Ctrl+Alt+D` toggle (fallback `Ctrl+Alt+Space`), system-sound cues + tray states (idle/listening/transcribing/failed) with notifications on failure, 3 s Silence Rule auto-stop (no-speech sessions insert nothing), presses during transcription ignored, Insertion targets the Focus App at insertion time, recording starts even during cold backend load, default mic only, no session-length cap; transcript handling on Insertion failure deferred to ticket 06.
 
 ## Not yet specified
 
-- Microphone device selection and switching (hangs on session UX).
 - Which cloud provider (if ever) to implement behind the backend interface (hangs on the interface contract).
 
 ## Out of scope
@@ -38,3 +38,4 @@ A written, validated spec for a personal, Windows-only, offline-first hands-free
 - Non-Windows platforms — Windows-only chosen at charting.
 - Non-English languages — English-only chosen at charting.
 - Distribution, installers, multi-user polish — personal use chosen at charting.
+- Microphone device selection and switching — v1 captures from the Windows default recording device; ruled out by [Design the dictation session UX](decisions/05-session-ux.md). Returns only as a fresh effort if the destination is redrawn.

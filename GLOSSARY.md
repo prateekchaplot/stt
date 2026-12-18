@@ -12,6 +12,10 @@ _Avoid_: recording, dictation run, capture
 The global key action that starts or ends a **Dictation Session** — one press to start, a later press to stop.
 _Avoid_: push-to-talk, wake word (different activation models, deliberately not chosen)
 
+**Silence Rule**:
+The condition under which a **Dictation Session** ends itself after sustained silence, without a **Toggle**; a session that ends with no speech at all produces no **Batch Transcription** and no **Insertion**.
+_Avoid_: timeout, inactivity timer
+
 **Batch Transcription**:
 Converting a finished **Dictation Session**'s audio to text in one pass after the session ends, as opposed to producing text while the user speaks.
 _Avoid_: live transcription, streaming, partial results
