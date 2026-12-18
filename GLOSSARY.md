@@ -1,0 +1,29 @@
+# Hands-free Dictation
+
+A personal, Windows-only tool that turns spoken English into text inserted into whatever application the user is working in, so the user can type hands-free.
+
+## Language
+
+**Dictation Session**:
+One bounded period of listening: it begins on a **Toggle**, ends on the next **Toggle** (or a silence rule), and its recorded audio is the unit handed to a **Transcription Backend**.
+_Avoid_: recording, dictation run, capture
+
+**Toggle**:
+The global key action that starts or ends a **Dictation Session** — one press to start, a later press to stop.
+_Avoid_: push-to-talk, wake word (different activation models, deliberately not chosen)
+
+**Batch Transcription**:
+Converting a finished **Dictation Session**'s audio to text in one pass after the session ends, as opposed to producing text while the user speaks.
+_Avoid_: live transcription, streaming, partial results
+
+**Transcription Backend**:
+The component that converts recorded audio to text. Local engines and future cloud engines are interchangeable implementations of one contract; the tool never depends on a specific engine.
+_Avoid_: model, engine, ASR (name a specific engine only when meaning that engine, not the contract)
+
+**Insertion**:
+Placing transcribed text into the **Focus App** as if the user had typed it.
+_Avoid_: output, paste (paste is one possible mechanism, not the concept)
+
+**Focus App**:
+The application window holding keyboard focus at the moment of **Insertion**; the destination of dictated text.
+_Avoid_: target app, active window (focus, not activation, is what matters)
