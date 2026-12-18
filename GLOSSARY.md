@@ -31,3 +31,7 @@ _Avoid_: output, paste (paste is one possible mechanism, not the concept)
 **Focus App**:
 The application window holding keyboard focus at the moment of **Insertion**; the destination of dictated text.
 _Avoid_: target app, active window (focus, not activation, is what matters)
+
+**Insertion Failure**:
+The outcome when an **Insertion** cannot place a **Dictation Session**'s transcript into the **Focus App**; the transcript is preserved for the user rather than discarded.
+_Avoid_: failed dictation (the session may have transcribed fine — only the placement failed)
