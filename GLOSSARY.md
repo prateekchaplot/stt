@@ -35,3 +35,7 @@ _Avoid_: target app, active window (focus, not activation, is what matters)
 **Insertion Failure**:
 The outcome when an **Insertion** cannot place a **Dictation Session**'s transcript into the **Focus App**; the transcript is preserved for the user rather than discarded.
 _Avoid_: failed dictation (the session may have transcribed fine — only the placement failed)
+
+**Written Form**:
+The shape of a transcript: numbers, dates, times, and currency expressed in standardized written conventions — digits, symbols, conventional date formats — rather than the spoken words. **Insertion** delivers Written Form only; preserving spoken form is a known limitation, not a mode.
+_Avoid_: verbatim (the output is faithful to what was said, not to the words spoken), normalization mode (it is not switchable)
