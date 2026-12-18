@@ -27,10 +27,9 @@ A written, validated spec for a personal, Windows-only, offline-first hands-free
 - [Decide the implementation stack](decisions/04-stack-decision.md): C# / .NET 10 + Whisper.net (whisper.cpp core, GGUF turbo, built-in silero VAD), NAudio capture → 16 kHz mono float32, RegisterHotKey, WinForms tray shell, self-contained single-dir publish, model at %LOCALAPPDATA%\stt\models\, lazy-load resident backend; CUDA 12.4 provisioned system-wide; conditional on ticket 13's GPU verification, Python/faster-whisper as fallback.
 - [Design the dictation session UX](decisions/05-session-ux.md): `Ctrl+Alt+D` toggle (fallback `Ctrl+Alt+Space`), system-sound cues + tray states (idle/listening/transcribing/failed) with notifications on failure, 3 s Silence Rule auto-stop (no-speech sessions insert nothing), presses during transcription ignored, Insertion targets the Focus App at insertion time, recording starts even during cold backend load, default mic only, no session-length cap; transcript handling on Insertion failure deferred to ticket 06.
 - [Choose the insertion mechanism and fallbacks](decisions/06-insertion-decision.md): clipboard (CF_UNICODETEXT) + synthetic Ctrl+V primary, Unicode-typing fallback only on detectable clipboard-write failure; UIAutomation and app-specific paths out; tool never elevated — elevated foreground detected at insert and degraded to a clipboard safety net; any Insertion Failure keeps the transcript on the clipboard (no auto-retry); focus re-verified before inject and every ~32 chars while typing; RDP ruled out of scope.
+- [Define the transcription-backend interface contract](decisions/08-backend-interface.md): one async method — in-memory 16 kHz mono float32 audio + optional vocabulary-bias hint + cancellation token → plain string; typed exceptions split model-load vs transcription failure; no timeout/watchdog (known risk), no language parameter (English hardcoded per implementation), lazy-load resident single in-flight implementation; nothing reserved in config for cloud — the interface is the seam.
 
 ## Not yet specified
-
-- Which cloud provider (if ever) to implement behind the backend interface (hangs on the interface contract).
 
 ## Out of scope
 
@@ -41,3 +40,4 @@ A written, validated spec for a personal, Windows-only, offline-first hands-free
 - Distribution, installers, multi-user polish — personal use chosen at charting.
 - Microphone device selection and switching — v1 captures from the Windows default recording device; ruled out by [Design the dictation session UX](decisions/05-session-ux.md). Returns only as a fresh effort if the destination is redrawn.
 - RDP / virtual-desktop dictation targets — v1 is a laptop-local tool; remote-session compatibility isn't in the workflow, and the typing fallback stays for local paste-hostile apps. Ruled out by [Choose the insertion mechanism and fallbacks](decisions/06-insertion-decision.md). Returns only as a fresh effort if the destination is redrawn.
+- Cloud-provider selection behind the backend interface — v1 ships interface-only (local engine); the contract settled in [Define the transcription-backend interface contract](decisions/08-backend-interface.md) is the seam that makes a cloud engine possible later without redesign, and provider choice doesn't block the v1 spec. Returns only as a fresh effort if cloud is ever wanted.
