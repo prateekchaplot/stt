@@ -1,0 +1,74 @@
+{
+  "cmd_short": {
+    "wer": 0.0,
+    "rtf_warm": 0.0856,
+    "wall_warm_s": 0.45,
+    "wall_cold_s": 0.88,
+    "duration_s": 5.21,
+    "peak_vram_mb_warm": 2312,
+    "text": "Open the project dashboard and show me the build status for last night's pipeline."
+  },
+  "jargon_60": {
+    "wer": 0.1188,
+    "rtf_warm": 0.0325,
+    "wall_warm_s": 1.92,
+    "wall_cold_s": 1.93,
+    "duration_s": 59.1,
+    "peak_vram_mb_warm": 2312,
+    "text": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to grpc with protocol buffers version 3. The Kubernetes cluster runs on node pools tagged worker pool alpha, and the ingress controller is configured with TLS termination using let's encrypt certificates. Please update the environment variable database underscore URL to point at the red replica, bump the container image to version 2.14.7 RC1, and rear on the integration test suite, especially the tests covering OAuth 2 token refresh and the web socket streaming layer. Also file a ticket about the memory leak in the REDIs cash eviction policy."
+  },
+  "jargon_60_silence": {
+    "wer": 0.1188,
+    "rtf_warm": 0.0317,
+    "wall_warm_s": 1.97,
+    "wall_cold_s": 1.91,
+    "duration_s": 62.1,
+    "peak_vram_mb_warm": 2312,
+    "text": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to grpc with protocol buffers version 3. The Kubernetes cluster runs on node pools tagged worker pool alpha, and the ingress controller is configured with TLS termination using let's encrypt certificates. Please update the environment variable database underscore URL to point at the red replica, bump the container image to version 2.14.7 RC1, and rear on the integration test suite, especially the tests covering OAuth 2 token refresh and the web socket streaming layer. Also file a ticket about the memory leak in the REDIs cash eviction policy."
+  },
+  "numbers_30": {
+    "wer": 0.4474,
+    "rtf_warm": 0.0373,
+    "wall_warm_s": 1.22,
+    "wall_cold_s": 1.25,
+    "duration_s": 32.75,
+    "peak_vram_mb_warm": 2312,
+    "text": "Let me confirm the details. The invoice number is 447-2913, dated March 3, 2025. The total amount due is $12,456.75. Please schedule the follow-up call for Tuesday, November 18, at 2.15 in the afternoon, Eastern Time. The reference code is A12-B34, and the account balance as of December 31 was €3,082."
+  },
+  "prose_120": {
+    "wer": 0.0044,
+    "rtf_warm": 0.0332,
+    "wall_warm_s": 3.82,
+    "wall_cold_s": 3.7,
+    "duration_s": 115.25,
+    "peak_vram_mb_warm": 2312,
+    "text": "Consider the morning routine of a knowledge worker in the modern era. The alarm goes off, and before the feed touch the floor, the assistant has already summarized overnight messages and flagged the two items that actually need a decision today. Coffee brews while the commute scrolls through a briefing that reads like it was written by a very well-read colleague. At the desk, the first hour is protected for deep work, no meetings, no notifications, just the hardest problem on the list. This ritual, once a luxury of authors and researchers, is now a standard recommendation in productivity books, because the evidence is clear that context switching costs more than most people realize. The tools that enable it keep getting quieter and more capable. Transcription, once a separate chore performed by a dedicated assistant, is now a ambient feature that simply happens while you talk. You dictate a thought into the air, and thirty seconds later it is a paragraph in your document, punctuated correctly, with the technical terms spelled the way you would have spelled them. The friction between thinking and writing keeps dissolving, and what remains is the thinking itself. That is the promise, and the measure of any tool in this space is how honestly it keeps that promise on an ordinary Tuesday, with an ordinary voice, in an ordinary room."
+  },
+  "prose_30": {
+    "wer": 0.0,
+    "rtf_warm": 0.0271,
+    "wall_warm_s": 0.72,
+    "wall_cold_s": 0.68,
+    "duration_s": 26.53,
+    "peak_vram_mb_warm": 2312,
+    "text": "The quick brown fox jumps over the lazy dog while the rest of the world keeps turning. Good writing is about clarity first and style second, and a good transcript should capture every word that was actually spoken, in the order it was spoken, without adding or dropping anything."
+  },
+  "prose_30_silence": {
+    "wer": 0.0,
+    "rtf_warm": 0.025,
+    "wall_warm_s": 0.74,
+    "wall_cold_s": 0.76,
+    "duration_s": 29.53,
+    "peak_vram_mb_warm": 2312,
+    "text": "The quick brown fox jumps over the lazy dog while the rest of the world keeps turning. Good writing is about clarity first and style second, and a good transcript should capture every word that was actually spoken, in the order it was spoken, without adding or dropping anything."
+  },
+  "prose_60": {
+    "wer": 0.0094,
+    "rtf_warm": 0.029,
+    "wall_warm_s": 1.67,
+    "wall_cold_s": 1.47,
+    "duration_s": 57.81,
+    "peak_vram_mb_warm": 2312,
+    "text": "The history of computing is full of machines that were ahead of their time. From mainframes filling entire rooms to the pocket devices we carry today, the trend has always been towards smaller, faster, and more accessible tools. What changed most recently is that these tools became intelligent enough to understand us, not just the commands we type. Speech recognition crossed a threshold a few years ago where the errors became rare enough that people started trusting it with real work, drafting documents, writing code, taking notes in meetings. That shift from novelty to utility happened faster than almost anyone predicted, and it is still accelerating."
+  }
+}
