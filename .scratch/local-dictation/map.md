@@ -1,0 +1,42 @@
+# Map: Local hands-free dictation (Windows)
+
+Labels: wayfinder:map
+
+## Destination
+
+A written, validated spec for a personal, Windows-only, offline-first hands-free dictation tool: a global **Toggle** starts and ends a **Dictation Session**; on stop, English speech is transcribed by a local **Transcription Backend** in one **Batch Transcription**; the result is **Inserted** into whatever **Focus App** has keyboard focus. The map is done when every build-blocking decision is resolved and recorded in its ticket, and the spec (`.scratch/local-dictation/spec.md`) assembles from the resolved tickets with no open questions.
+
+## Notes
+
+- Domain: desktop dictation tooling. Single context; vocabulary lives in `/GLOSSARY.md`.
+- Target machine (fact, verified): Windows 11 Home (build 26300), NVIDIA RTX 4060 Laptop 8 GB VRAM, Intel i7-12650H, 16 GB RAM.
+- Locked scoping decisions from charting: personal use only; Windows only; English only; **Toggle** start/stop activation (not push-to-talk, not wake word); **Batch Transcription** after stop (no live partials); pure dictation (no voice commands); **Insertion** into any focused app (system-wide); local engine preferred, cloud allowed but interface-only for v1.
+- Skills: grilling tickets → invoke `grilling` + `domain-modeling`; research tickets → invoke `research`; task tickets → agent drives AFK where possible, else a precise HITL checklist.
+- Plan-don't-do: this map produces decisions, not deliverables. The spec is the hand-off, written once the frontier is clear.
+- Tracker is local markdown: findings assets live under `research/` and are linked from tickets (no throwaway branches — this repo has no remote).
+- One ticket per session; research tickets are the exception (parallel subagents).
+
+## Decisions so far
+
+<!-- one line per closed ticket: [title](decisions/NN-slug.md): one-line gist -->
+
+- [Survey local STT engines and stacks for Windows](decisions/01-stt-engine-survey.md): whisper.cpp is the most-maintained core but inference-only; faster-whisper has the best batching but a stale release and Windows DLL hassle; Whisper.net is the lowest-friction single-exe C# path; Vosk is fallback-only; sherpa-onnx is the streaming wildcard; all permissively licensed.
+- [Survey model sizes, quantization, and latency data](decisions/02-model-latency-survey.md): every Whisper size fits 8 GB VRAM sequentially; large-v3-turbo is the strongest default candidate (~2.3–2.6× faster than large-v3, ~0.3–0.5 WER points worse); GPU int8 is a memory play, not a speed play; published wall-clock numbers come from other GPUs, so on-machine measurement is the source of truth.
+- [Survey Windows text-injection mechanisms](decisions/03-text-injection-survey.md): no single mechanism wins; UIPI structurally blocks elevated windows; Unicode SendInput is layout-independent but delivery is not confirmed; clipboard+paste is the shipped-tool standard but race-prone; UIAutomation is not universal (TextPattern has no write API); evidence supports a layered pipeline with honest degradation.
+- [Measure candidate models on the target machine](decisions/10-model-measurement.md): measured on this machine — turbo fp16 CUDA runs RTF ~0.026 (120 s utterance in ~3 s warm, 2,915 MB peak VRAM); beam 1 equals beam 5 (identical WER, ~7% faster); int8_float16 cuts to 2,142 MB with byte-identical transcripts; large-v3 is ~3× slower and repetition-looped on 2 of 8 clips; CPU fallback unusable (RTF ~1.3); recommended default turbo + fp16 + CUDA + beam 1 + VAD on; Systran turbo repo delisted from HF → vendor community CT2 weights.
+
+## Not yet specified
+
+- Vocabulary biasing for names and technical terms — whether/how the engine supports it shapes the question (hangs on the engine surveys and model measurement).
+- Accuracy validation approach — test phrases/corpus and what "good enough" means (hangs on model measurement).
+- Autostart / launch-on-boot behavior for a personal tool (hangs on the stack decision).
+- Microphone device selection and switching (hangs on session UX).
+- Which cloud provider (if ever) to implement behind the backend interface (hangs on the interface contract).
+
+## Out of scope
+
+- Voice commands and full voice control — pure dictation chosen at charting.
+- Live streaming / partial transcription — batch-after-stop chosen at charting.
+- Non-Windows platforms — Windows-only chosen at charting.
+- Non-English languages — English-only chosen at charting.
+- Distribution, installers, multi-user polish — personal use chosen at charting.

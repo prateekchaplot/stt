@@ -1,0 +1,12 @@
+# Survey Windows text-injection mechanisms
+
+Type: research
+Status: resolved
+
+## Question
+
+How should transcribed text be inserted into whatever application has keyboard focus on Windows 11? Compare SendInput (KEYBDINPUT), UIAutomation ValuePattern/TextPattern, and clipboard + synthetic paste. Cover: Unicode coverage, keyboard-layout/dead-key behavior, UIPI behavior for admin-elevated target windows, focus races and app-switch timing, applications that reject synthetic input, and known failure modes per mechanism. Surface the facts **Choose the insertion mechanism and fallbacks** waits on.
+
+## Answer
+
+All three mechanisms hit the same hard ceiling: UIPI silently blocks injection into elevated windows from a non-elevated tool, so the admin-app gap is structural — closable only by running the tool elevated or via signed UIAccess — and the community-converged honest degradation is to detect an elevated foreground target and leave the text on the clipboard with a user-visible notice. Unicode-mode SendInput (KEYEVENTF_UNICODE/VK_PACKET) is the layout-independent, IME-bypassing channel Microsoft designed for speech-recognition text, but its return value is not delivery confirmation and some input stacks (Win11 Notepad's WinUI bridge, Chromium under load, anti-cheat games) drop or reject injected bursts. Clipboard + synthetic Ctrl+V is the de facto standard in shipped dictation tools (Whispering, Handy, OpenWhispr, Grammarly) with the broadest coverage and length-independence, but it is race-prone by construction (stale/empty pastes, restore-before-read races, clipboard-history pollution) and needs a documented save/verify discipline. UIAutomation is not a universal path: ValuePattern.SetValue is single-line-only, TextPattern has no write API at all, Chromium providers silently fake success, SetValue can steal focus, and hung providers wedge the caller. The evidence supports a layered pipeline with honest degradation (primary path, verify, fallback, clipboard-leave notice) rather than any single mechanism, and the focus-race policy (capture foreground at stop, re-verify at insert, never steal focus) is mechanism-independent. Full findings, sources, and open questions: [research/text-injection-survey.md](../research/text-injection-survey.md).
