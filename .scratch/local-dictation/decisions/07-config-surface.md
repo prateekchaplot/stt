@@ -62,3 +62,4 @@ Glossary impact: none — config is an implementation surface, not domain vocabu
 ## Comments
 
 - From [Choose the insertion mechanism and fallbacks](06-insertion-decision.md) (resolved): config-knob candidates from the insertion decision — clipboard restore delay, typing-fallback chunk/batch size, and whether insertion mode is ever user-selectable. Weigh them here; the failure behavior itself (safety net, no auto-retry) is decided and not a knob.
+- From [Pick the default model and quantization](11-default-model.md) (resolved): the provisional `model.file` is settled — default `%LOCALAPPDATA%\stt\models\ggml-large-v3-turbo.bin` (fp16); the schema sketch's `<turbo-gguf>.gguf` placeholder is `.bin` (GGUF format). No new keys; `beamSize` default 1 stands.
