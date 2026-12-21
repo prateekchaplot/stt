@@ -39,3 +39,7 @@ _Avoid_: failed dictation (the session may have transcribed fine — only the pl
 **Written Form**:
 The shape of a transcript: numbers, dates, times, and currency expressed in standardized written conventions — digits, symbols, conventional date formats — rather than the spoken words. **Insertion** delivers Written Form only; preserving spoken form is a known limitation, not a mode.
 _Avoid_: verbatim (the output is faithful to what was said, not to the words spoken), normalization mode (it is not switchable)
+
+**Vocabulary**:
+A user-maintained list of names and technical terms that biases a **Transcription Backend** toward correct spelling and tokenization of those terms. It nudges formatting; it does not fix acoustically misheard words.
+_Avoid_: dictionary (implies definitions), hotwords (industry term for a different mechanism), word list (the file is a word list; the concept is the Vocabulary)
