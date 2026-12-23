@@ -167,11 +167,13 @@ public sealed class AutomaticInsertionSessionTests
     private sealed class FakeSendInputWrapper : ISendInputWrapper
     {
         public uint? ResultOverride { get; set; }
+        public Action<IReadOnlyList<SyntheticInput>>? OnSend { get; set; }
         public List<IReadOnlyList<SyntheticInput>> Batches { get; } = new();
 
         public uint Send(IReadOnlyList<SyntheticInput> inputs)
         {
             Batches.Add(inputs.ToArray());
+            OnSend?.Invoke(inputs);
             return ResultOverride ?? (uint)inputs.Count;
         }
     }
@@ -310,6 +312,95 @@ public sealed class AutomaticInsertionSessionTests
         var notification = Assert.Single(h.Feedback.Notifications);
         Assert.Contains("clipboard", notification.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(h.Log.Lines, line => line.Contains("focus_lost", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Forced_clipboard_contention_triggers_typing_fallback_and_types_into_focus_app()
+    {
+        using var h = new Harness();
+        const string secret = "CONTENTION_SECRET_é_\U0001F600_text_long_enough_for_two_chunks";
+        var focus = new IntPtr(0x1001);
+        h.Foreground.Window = focus;
+        h.Backend.OnTranscribeAsync = _ => Task.FromResult(secret);
+        h.Clipboard.OnWrite = (_, _) =>
+            Task.FromResult(new ClipboardWriteResult(ClipboardWriteStatus.OpenFailed, 5));
+
+        await h.Controller.ToggleAsync();
+        h.CaptureFactory.Captures[0].EmitMono16k(0.2f);
+        await h.Controller.ToggleAsync();
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(new[] { secret }, h.Clipboard.Written);
+        Assert.Equal(1, h.Clipboard.Calls);
+        Assert.Empty(h.Feedback.Notifications);
+        Assert.NotEmpty(h.SendInput.Batches);
+        Assert.DoesNotContain(h.SendInput.Batches.SelectMany(batch => batch), input =>
+            input.Flags.HasFlag(SyntheticInputFlags.ScanCode));
+
+        var typed = new string(h.SendInput.Batches
+            .SelectMany(batch => batch)
+            .Where(input => !input.IsKeyUp)
+            .Select(input => (char)input.ScanCode)
+            .ToArray());
+        Assert.Equal(secret, typed);
+        Assert.Contains(h.Log.Lines, line => line.Contains("clipboard_write_failed", StringComparison.Ordinal));
+        Assert.Contains(h.Log.Lines, line => line.Contains("unicode_typing", StringComparison.Ordinal));
+        Assert.DoesNotContain(h.Log.Lines, line => line.Contains(secret, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Simulated_focus_loss_during_typing_fallback_aborts_with_partial_text_warning()
+    {
+        using var h = new Harness();
+        const string secret = "FOCUS_LOSS_TYPING_SECRET_LONGER_THAN_ONE_CHUNK";
+        var focus = new IntPtr(0x1001);
+        h.Foreground.Window = focus;
+        h.Backend.OnTranscribeAsync = _ => Task.FromResult(secret);
+        h.Clipboard.OnWrite = (_, _) =>
+            Task.FromResult(new ClipboardWriteResult(ClipboardWriteStatus.OpenFailed, 5));
+        h.SendInput.OnSend = _ =>
+        {
+            if (h.SendInput.Batches.Count == 1)
+                h.Foreground.Window = new IntPtr(0x9999); // focus changes after the first typed chunk
+        };
+
+        await h.Controller.ToggleAsync();
+        h.CaptureFactory.Captures[0].EmitMono16k(0.2f);
+        await h.Controller.ToggleAsync();
+
+        Assert.Equal(DictationSessionState.Failed, h.Controller.State);
+        Assert.Single(h.SendInput.Batches); // aborted after first chunk, no retry
+        Assert.Equal(32, h.SendInput.Batches[0].Count);
+        var notification = Assert.Single(h.Feedback.Notifications);
+        Assert.Contains("partial", notification.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("on the clipboard", notification.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(secret, notification.Message, StringComparison.Ordinal);
+        Assert.Contains(h.Log.Lines, line => line.Contains("focus_lost", StringComparison.Ordinal));
+        Assert.DoesNotContain(h.Log.Lines, line => line.Contains(secret, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Typing_fallback_send_failure_sets_failed_without_claiming_text_on_clipboard()
+    {
+        using var h = new Harness();
+        const string secret = "TYPING_SEND_FAILED_SECRET";
+        h.Backend.OnTranscribeAsync = _ => Task.FromResult(secret);
+        h.Clipboard.OnWrite = (_, _) =>
+            Task.FromResult(new ClipboardWriteResult(ClipboardWriteStatus.OpenFailed, 5));
+        h.SendInput.ResultOverride = 0;
+
+        await h.Controller.ToggleAsync();
+        h.CaptureFactory.Captures[0].EmitMono16k(0.2f);
+        await h.Controller.ToggleAsync();
+
+        Assert.Equal(DictationSessionState.Failed, h.Controller.State);
+        var notification = Assert.Single(h.Feedback.Notifications);
+        Assert.DoesNotContain("on the clipboard", notification.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("clipboard", notification.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(secret, notification.Message, StringComparison.Ordinal);
+        Assert.Single(h.SendInput.Batches);
+        Assert.Contains(h.Log.Lines, line => line.Contains("send_input_failed", StringComparison.Ordinal));
+        Assert.DoesNotContain(h.Log.Lines, line => line.Contains(secret, StringComparison.Ordinal));
     }
 
     [Fact]
