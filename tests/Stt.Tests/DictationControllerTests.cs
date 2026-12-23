@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using Stt.Audio;
 using Stt.Backend;
+using Stt.Config;
 using Stt.Sessions;
 
 namespace Stt.Tests;
@@ -131,6 +132,21 @@ public sealed class DictationControllerTests
             EmitBytes(bytes);
         }
 
+        public void EmitMono16kConstant(int sampleCount, float value)
+        {
+            var samples = new float[sampleCount];
+            Array.Fill(samples, value);
+            EmitMono16k(samples);
+        }
+
+        public void EmitMono16kSine(int sampleCount, double amplitude, double frequency)
+        {
+            var samples = new float[sampleCount];
+            for (var i = 0; i < sampleCount; i++)
+                samples[i] = (float)(amplitude * Math.Sin(2 * Math.PI * frequency * i / 16000.0));
+            EmitMono16k(samples);
+        }
+
         public void Fail(Exception exception) => CaptureFailed?.Invoke(exception);
 
         public void Dispose()
@@ -221,9 +237,9 @@ public sealed class DictationControllerTests
 
     private sealed class Harness : IDisposable
     {
-        public Harness()
+        public Harness(AppConfig? config = null)
         {
-            Config = Stt.Config.AppConfig.Defaults;
+            Config = config ?? AppConfig.Defaults;
             Order = new List<string>();
             Feedback = new FakeFeedback();
             Cues = new FakeSoundCues();
@@ -234,7 +250,7 @@ public sealed class DictationControllerTests
             Controller = new DictationController(Config, Backend, CaptureFactory, Delivery, Feedback, Cues, Log);
         }
 
-        public Stt.Config.AppConfig Config { get; }
+        public AppConfig Config { get; }
         public List<string> Order { get; }
         public FakeFeedback Feedback { get; }
         public FakeSoundCues Cues { get; }
@@ -571,8 +587,256 @@ public sealed class DictationControllerTests
         Assert.Equal(0, h.Delivery.Calls);
         Assert.Equal(DictationSessionState.Idle, h.Controller.State);
         Assert.Equal(
+            new[] { DictationSessionState.Listening, DictationSessionState.Idle },
+            h.Feedback.States);
+        Assert.Empty(h.Feedback.Notifications);
+    }
+
+    [Fact]
+    public async Task Silence_rule_auto_stops_quiet_speech_after_trailing_silence_and_transcribes()
+    {
+        using var h = new Harness();
+        const string transcript = "AUTO_STOP_SECRET_TRANSCRIPT";
+        h.Backend.OnTranscribeAsync = (_, _, _) => Task.FromResult(transcript);
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+
+        capture.EmitMono16kSine(1600, 0.02, 1000); // 0.1 s quiet speech, RMS ~0.014 > 0.01
+        capture.EmitMono16kConstant(16000 * 3, 0f); // 3 s trailing silence crosses default timeout
+
+        await h.Feedback.WaitForStateAsync(DictationSessionState.Idle);
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(1, h.Cues.StartCount);
+        Assert.Equal(1, h.Cues.StopCount);
+        Assert.Equal(1, capture.StopCount);
+        Assert.True(capture.Disposed);
+        Assert.Equal(1, h.Backend.TranscribeCalls);
+        Assert.NotNull(h.Backend.LastAudioSnapshot);
+        Assert.Equal(1600 + 16000 * 3, h.Backend.LastAudioSnapshot!.Length);
+        Assert.Equal(new[] { transcript }, h.Delivery.Delivered);
+        Assert.Equal(
             new[] { DictationSessionState.Listening, DictationSessionState.Transcribing, DictationSessionState.Idle },
             h.Feedback.States);
+        Assert.Empty(h.Feedback.Notifications);
+        Assert.True(h.Order.IndexOf("capture1.stop") < h.Order.IndexOf("backend.transcribe"));
+        Assert.True(h.Log.Contains("auto-stop"));
+        AssertNoLineContains(h.Log, transcript);
+    }
+
+    [Fact]
+    public async Task Silence_rule_auto_stop_with_no_speech_skips_transcription_delivery_and_notifications()
+    {
+        using var h = new Harness();
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+
+        capture.EmitMono16kConstant(16000 * 3, 0f);
+
+        await h.Feedback.WaitForStateAsync(DictationSessionState.Idle);
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(1, h.Cues.StartCount);
+        Assert.Equal(1, h.Cues.StopCount);
+        Assert.Equal(1, capture.StopCount);
+        Assert.True(capture.Disposed);
+        Assert.Equal(0, h.Backend.TranscribeCalls);
+        Assert.Equal(0, h.Delivery.Calls);
+        Assert.Empty(h.Feedback.Notifications);
+        Assert.Equal(
+            new[] { DictationSessionState.Listening, DictationSessionState.Idle },
+            h.Feedback.States);
+        Assert.True(h.Log.Contains("no speech"));
+    }
+
+    [Fact]
+    public async Task Manual_stop_with_only_silence_skips_transcription_and_insertion()
+    {
+        using var h = new Harness();
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+        capture.EmitMono16kConstant(16000, 0f); // 1 s silence: below auto-stop timeout
+
+        await h.Controller.ToggleAsync();
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(1, h.Cues.StopCount);
+        Assert.Equal(1, capture.StopCount);
+        Assert.True(capture.Disposed);
+        Assert.Equal(0, h.Backend.TranscribeCalls);
+        Assert.Equal(0, h.Delivery.Calls);
+        Assert.Empty(h.Feedback.Notifications);
+        Assert.Equal(
+            new[] { DictationSessionState.Listening, DictationSessionState.Idle },
+            h.Feedback.States);
+    }
+
+    [Fact]
+    public async Task Timeout_zero_disables_auto_stop_but_manual_toggle_stop_still_transcribes()
+    {
+        var config = AppConfig.Defaults with { Silence = new SilenceConfig { TimeoutSeconds = 0 } };
+        using var h = new Harness(config);
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+
+        capture.EmitMono16kConstant(8000, 0.5f); // speech
+        capture.EmitMono16kConstant(16000 * 5, 0f); // long silence: must not auto-stop
+
+        Assert.Equal(DictationSessionState.Listening, h.Controller.State);
+        Assert.Equal(0, h.Cues.StopCount);
+        Assert.Equal(0, capture.StopCount);
+        Assert.Equal(0, h.Backend.TranscribeCalls);
+
+        await h.Controller.ToggleAsync();
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(1, h.Cues.StopCount);
+        Assert.Equal(1, capture.StopCount);
+        Assert.Equal(1, h.Backend.TranscribeCalls);
+        Assert.Equal(new[] { "hello world" }, h.Delivery.Delivered);
+        Assert.Equal(
+            new[] { DictationSessionState.Listening, DictationSessionState.Transcribing, DictationSessionState.Idle },
+            h.Feedback.States);
+        Assert.Empty(h.Feedback.Notifications);
+    }
+
+    [Fact]
+    public async Task Silence_settings_are_read_from_config_for_timeout_and_rms_threshold()
+    {
+        var config = AppConfig.Defaults with
+        {
+            Silence = new SilenceConfig { TimeoutSeconds = 0.5, RmsThreshold = 0.05 },
+        };
+        using var h = new Harness(config);
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+
+        // RMS ~0.021: above default 0.01 but below configured 0.05 -> treated as silence.
+        capture.EmitMono16kSine(8000, 0.03, 1000);
+
+        await h.Feedback.WaitForStateAsync(DictationSessionState.Idle);
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(1, h.Cues.StopCount);
+        Assert.Equal(1, capture.StopCount);
+        Assert.Equal(0, h.Backend.TranscribeCalls);
+        Assert.Equal(0, h.Delivery.Calls);
+        Assert.Empty(h.Feedback.Notifications);
+        Assert.Equal(
+            new[] { DictationSessionState.Listening, DictationSessionState.Idle },
+            h.Feedback.States);
+    }
+
+    [Fact]
+    public async Task Silence_rule_resets_between_sessions()
+    {
+        using var h = new Harness();
+        await h.Controller.ToggleAsync();
+        var first = h.CaptureFactory.Captures[0];
+        first.EmitMono16k(0.5f);
+        await h.Controller.ToggleAsync();
+        Assert.Equal(1, h.Backend.TranscribeCalls);
+        Assert.Equal(1, h.Delivery.Calls);
+
+        await h.Controller.ToggleAsync();
+        var second = h.CaptureFactory.Captures[1];
+        second.EmitMono16kConstant(16000 * 3, 0f);
+
+        await h.Feedback.WaitForStateAsync(DictationSessionState.Idle);
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(1, h.Backend.TranscribeCalls);
+        Assert.Equal(1, h.Delivery.Calls);
+        Assert.Equal(2, h.Cues.StopCount);
+        Assert.Equal(1, second.StopCount);
+        Assert.Empty(h.Feedback.Notifications);
+        Assert.Equal(
+            new[]
+            {
+                DictationSessionState.Listening, DictationSessionState.Transcribing, DictationSessionState.Idle,
+                DictationSessionState.Listening, DictationSessionState.Idle,
+            },
+            h.Feedback.States);
+    }
+
+    [Fact]
+    public async Task Silence_rule_auto_stop_works_with_resampled_stereo_capture_format()
+    {
+        var config = AppConfig.Defaults with
+        {
+            Silence = new SilenceConfig { TimeoutSeconds = 0.2, RmsThreshold = 0.01 },
+        };
+        using var h = new Harness(config);
+        h.CaptureFactory.Format = new PcmFormat(48000, 2, 32, isFloat: true);
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+
+        static byte[] Stereo(float[] mono)
+        {
+            var bytes = new byte[mono.Length * 2 * sizeof(float)];
+            for (var i = 0; i < mono.Length; i++)
+            {
+                BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan((i * 2) * sizeof(float)), mono[i]);
+                BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan((i * 2 + 1) * sizeof(float)), mono[i]);
+            }
+
+            return bytes;
+        }
+
+        void FeedChunked(byte[] bytes)
+        {
+            const int chunk = 4001;
+            for (var offset = 0; offset < bytes.Length; offset += chunk)
+                capture.EmitBytes(bytes.AsSpan(offset, Math.Min(chunk, bytes.Length - offset)).ToArray());
+        }
+
+        var speech = new float[2400]; // 0.05 s at 48 kHz, quiet sine above threshold
+        for (var i = 0; i < speech.Length; i++)
+            speech[i] = (float)(0.02 * Math.Sin(2 * Math.PI * 1000 * i / 48000.0));
+        FeedChunked(Stereo(speech));
+        var silence = new float[9600]; // 0.2 s trailing silence at 48 kHz
+        FeedChunked(Stereo(silence));
+
+        await h.Feedback.WaitForStateAsync(DictationSessionState.Idle);
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(1, h.Cues.StopCount);
+        Assert.Equal(1, capture.StopCount);
+        Assert.Equal(1, h.Backend.TranscribeCalls);
+        Assert.NotNull(h.Backend.LastAudioSnapshot);
+        Assert.InRange(h.Backend.LastAudioSnapshot!.Length, 3900, 4100); // ~0.25 s resampled to 16 kHz
+        Assert.Equal(new[] { "hello world" }, h.Delivery.Delivered);
+        Assert.Empty(h.Feedback.Notifications);
+    }
+
+    [Fact]
+    public async Task Cancellation_on_teardown_after_silence_rule_auto_stop_is_not_failure()
+    {
+        using var h = new Harness();
+        var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        h.Backend.OnTranscribeAsync = async (_, _, ct) =>
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return await gate.Task;
+        };
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+        capture.EmitMono16kConstant(8000, 0.5f);
+        capture.EmitMono16kConstant(16000 * 3, 0f);
+
+        await h.Feedback.WaitForStateAsync(DictationSessionState.Transcribing);
+        var deadline = Environment.TickCount64 + 2000;
+        while (h.Backend.TranscribeCalls == 0 && Environment.TickCount64 < deadline)
+            await Task.Delay(5);
+        await Task.Delay(15); // let the active transcription task be registered
+
+        await h.Controller.ShutdownAsync();
+
+        Assert.NotEqual(DictationSessionState.Failed, h.Controller.State);
+        Assert.DoesNotContain(DictationSessionState.Failed, h.Feedback.States);
+        Assert.Empty(h.Feedback.Notifications);
+        Assert.Equal(0, h.Delivery.Calls);
+        AssertAudioMemoryCleared(h.Backend.LastAudioMemory);
     }
 
     [Fact]

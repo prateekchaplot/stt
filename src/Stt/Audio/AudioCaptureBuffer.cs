@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
@@ -125,46 +124,7 @@ public sealed class AudioCaptureBuffer
 
     private void AppendFrame(ReadOnlySpan<byte> frame)
     {
-        float sum = 0;
-        var offset = 0;
-        var bytesPerSample = _format.BytesPerSample;
-        for (var channel = 0; channel < _format.Channels; channel++)
-        {
-            sum += ReadSample(frame.Slice(offset, bytesPerSample));
-            offset += bytesPerSample;
-        }
-
-        _monoSamples.Add(sum / _format.Channels);
-    }
-
-    private float ReadSample(ReadOnlySpan<byte> sample)
-    {
-        if (_format.IsFloat)
-        {
-            return _format.BitsPerSample switch
-            {
-                32 => BinaryPrimitives.ReadSingleLittleEndian(sample),
-                64 => (float)BinaryPrimitives.ReadDoubleLittleEndian(sample),
-                _ => throw new NotSupportedException(),
-            };
-        }
-
-        return _format.BitsPerSample switch
-        {
-            8 => (sample[0] - 128) / 128f,
-            16 => BinaryPrimitives.ReadInt16LittleEndian(sample) / 32768f,
-            24 => ReadInt24(sample) / 8388608f,
-            32 => BinaryPrimitives.ReadInt32LittleEndian(sample) / 2147483648f,
-            _ => throw new NotSupportedException(),
-        };
-    }
-
-    private static int ReadInt24(ReadOnlySpan<byte> sample)
-    {
-        var value = sample[0] | (sample[1] << 8) | (sample[2] << 16);
-        if ((value & 0x800000) != 0)
-            value |= unchecked((int)0xFF000000);
-        return value;
+        _monoSamples.Add(PcmSampleReader.ReadMonoFrame(frame, _format));
     }
 
     private static float[] Resample(float[] source, int sourceRate, int targetRate)
