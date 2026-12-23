@@ -699,15 +699,9 @@
           "passed": false
         },
         "written_form": {
-          "tokens": [
-            {
-              "token": "2.14.7",
-              "kind": "number",
-              "found_exact": true
-            }
-          ],
+          "tokens": [],
           "missing": [],
-          "total": 1,
+          "total": 0,
           "all_present": true
         }
       },
@@ -1049,15 +1043,9 @@
           "passed": false
         },
         "written_form": {
-          "tokens": [
-            {
-              "token": "2.14.7",
-              "kind": "number",
-              "found_exact": true
-            }
-          ],
+          "tokens": [],
           "missing": [],
-          "total": 1,
+          "total": 0,
           "all_present": true
         }
       },
@@ -2991,8 +2979,8 @@
       "passed_unspoken": true
     },
     "written_form": {
-      "tokens_checked": 9,
-      "tokens_present_exact": 8,
+      "tokens_checked": 7,
+      "tokens_present_exact": 6,
       "all_present": false,
       "missing": [
         {

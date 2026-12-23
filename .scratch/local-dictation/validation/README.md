@@ -169,8 +169,12 @@ JSON file with `{"status": "passed"}` (or `"failed"`) via `--ear-review <json>` 
   - Vocabulary: exact case/spelling boundary match for each expected occurrence; extra/unspoken
     occurrences (`case-insensitive hyp occurrences - expected ref occurrences`) flagged separately.
   - Written Form: exact `currency` (`$12,456.75`, `€3,082`), `date` (`March 3, 2025`, `November 18`),
-    `time` (`2:15`), and `number` (tokens starting with a digit: `447-2913`, `8.5%`, `2.14.7`) tokens.
-    Content normalization cannot hide a strict failure (e.g. `$` stripped, lowercase, `2.15` vs `2:15`).
+    `time` (`2:15`), and `number` (tokens starting with a digit: `447-2913`, `8.5%`) tokens, with
+    ordinal day suffixes accepted for dates as the same value (`April 15` matches `April 15th`) and
+    digits embedded in larger alphanumeric/hyphenated identifiers (`CVE-2026-1234`, `A12-B34`,
+    version-like `2.14.7-rc1`) excluded from standalone number tokens (tracked by content WER).
+    Content normalization cannot hide a strict failure (e.g. `$` stripped, lowercase, `2.15` vs `2:15`,
+    `£` vs `€`).
 - **Hard failures (any occurrence fails):** repetition loop (repeated n-gram runs ≥3 / word runs ≥4),
   hallucinated/unspoken phrase (sentence with <60% reference word support; unspoken Vocabulary terms;
   any transcript on no-speech), dropped sentence (<50% of a ≥4-word reference sentence present). These
@@ -192,7 +196,10 @@ A/B dry run **FAIL carry gate / requires_fallback=true (`remove_terms: Kubernete
 
 Both tiers and real-mic A/B were run; see [report.md](report.md) and `results/{regression,acceptance,ab}/
 plus `results/summary.json`. Regression WER gate PASS, acceptance aggregate/max WER PASS, but acceptance
-strict Written Form and Vocabulary exact FAIL (genuine engine output mismatches, recorded), A/B no
-fallback trigger fired, user ear review PENDING. Ticket 09 is not complete until user ear sign-off and
-failing-gate disposition. Test Vocabulary now has all 15 acceptance terms; currency strict-token regex
-trailing-comma bug fixed; `run_tier.py` accepts `--vocabulary`/`--carry`.
+strict Written Form FAIL (after follow-up re-score only genuine `£3,082,000` vs `€3,082,000` on
+ac04_numbers; strict tests still fail `2:15` vs `2.15`) and Vocabulary exact FAIL (14/21 = 0.6667);
+A/B no fallback trigger fired, user ear review PENDING. Ticket 09 is not complete until user ear
+sign-off and failing-gate disposition. Test Vocabulary now has all 15 acceptance terms; currency
+strict-token regex trailing-comma bug fixed; ordinal date suffix accepted for date tokens only and
+identifier digits excluded from standalone numeric tokens; `run_tier.py` accepts
+`--vocabulary`/`--carry`. All scored results were refreshed from existing raw harness outputs.

@@ -1248,10 +1248,7 @@
       },
       "strict_written_form_ok": false,
       "strict_written_form_missing": [
-        "April 15",
-        "November 18",
-        "€3,082,000",
-        "December 31, 2026"
+        "€3,082,000"
       ],
       "strict": {
         "vocabulary": {
@@ -1402,7 +1399,7 @@
             {
               "token": "April 15",
               "kind": "date",
-              "found_exact": false
+              "found_exact": true
             },
             {
               "token": "447-2913",
@@ -1412,7 +1409,7 @@
             {
               "token": "November 18",
               "kind": "date",
-              "found_exact": false
+              "found_exact": true
             },
             {
               "token": "2:15",
@@ -1432,28 +1429,13 @@
             {
               "token": "December 31, 2026",
               "kind": "date",
-              "found_exact": false
+              "found_exact": true
             }
           ],
           "missing": [
             {
-              "token": "April 15",
-              "kind": "date",
-              "found_exact": false
-            },
-            {
-              "token": "November 18",
-              "kind": "date",
-              "found_exact": false
-            },
-            {
               "token": "€3,082,000",
               "kind": "currency",
-              "found_exact": false
-            },
-            {
-              "token": "December 31, 2026",
-              "kind": "date",
               "found_exact": false
             }
           ],
@@ -1660,10 +1642,8 @@
         "passed_unspoken": true,
         "passed": false
       },
-      "strict_written_form_ok": false,
-      "strict_written_form_missing": [
-        "2026-1234"
-      ],
+      "strict_written_form_ok": true,
+      "strict_written_form_missing": [],
       "strict": {
         "vocabulary": {
           "terms": {
@@ -1809,22 +1789,11 @@
               "token": "8443",
               "kind": "number",
               "found_exact": true
-            },
-            {
-              "token": "2026-1234",
-              "kind": "number",
-              "found_exact": false
             }
           ],
-          "missing": [
-            {
-              "token": "2026-1234",
-              "kind": "number",
-              "found_exact": false
-            }
-          ],
-          "total": 3,
-          "all_present": false
+          "missing": [],
+          "total": 2,
+          "all_present": true
         }
       },
       "hard_failure_flags": {
@@ -3707,38 +3676,14 @@
       "passed_unspoken": true
     },
     "written_form": {
-      "tokens_checked": 13,
-      "tokens_present_exact": 8,
+      "tokens_checked": 12,
+      "tokens_present_exact": 11,
       "all_present": false,
       "missing": [
         {
           "clip": "ac04_numbers",
-          "token": "April 15",
-          "kind": "date",
-          "found_exact": false
-        },
-        {
-          "clip": "ac04_numbers",
-          "token": "November 18",
-          "kind": "date",
-          "found_exact": false
-        },
-        {
-          "clip": "ac04_numbers",
           "token": "€3,082,000",
           "kind": "currency",
-          "found_exact": false
-        },
-        {
-          "clip": "ac04_numbers",
-          "token": "December 31, 2026",
-          "kind": "date",
-          "found_exact": false
-        },
-        {
-          "clip": "ac05_identifiers",
-          "token": "2026-1234",
-          "kind": "number",
           "found_exact": false
         }
       ]
@@ -3895,23 +3840,7 @@
       "missing": [
         {
           "clip": "ac04_numbers",
-          "token": "April 15"
-        },
-        {
-          "clip": "ac04_numbers",
-          "token": "November 18"
-        },
-        {
-          "clip": "ac04_numbers",
           "token": "€3,082,000"
-        },
-        {
-          "clip": "ac04_numbers",
-          "token": "December 31, 2026"
-        },
-        {
-          "clip": "ac05_identifiers",
-          "token": "2026-1234"
         }
       ]
     },

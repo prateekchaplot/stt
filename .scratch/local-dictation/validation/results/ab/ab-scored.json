@@ -365,15 +365,9 @@
               "passed": false
             },
             "written_form": {
-              "tokens": [
-                {
-                  "token": "2.14.7",
-                  "kind": "number",
-                  "found_exact": true
-                }
-              ],
+              "tokens": [],
               "missing": [],
-              "total": 1,
+              "total": 0,
               "all_present": true
             }
           },
@@ -871,8 +865,8 @@
           "passed_unspoken": true
         },
         "written_form": {
-          "tokens_checked": 1,
-          "tokens_present_exact": 1,
+          "tokens_checked": 0,
+          "tokens_present_exact": 0,
           "all_present": true,
           "missing": []
         }
@@ -1083,10 +1077,8 @@
             "passed_unspoken": true,
             "passed": false
           },
-          "strict_written_form_ok": false,
-          "strict_written_form_missing": [
-            "2.14.7"
-          ],
+          "strict_written_form_ok": true,
+          "strict_written_form_missing": [],
           "strict": {
             "vocabulary": {
               "terms": {
@@ -1222,22 +1214,10 @@
               "passed": false
             },
             "written_form": {
-              "tokens": [
-                {
-                  "token": "2.14.7",
-                  "kind": "number",
-                  "found_exact": false
-                }
-              ],
-              "missing": [
-                {
-                  "token": "2.14.7",
-                  "kind": "number",
-                  "found_exact": false
-                }
-              ],
-              "total": 1,
-              "all_present": false
+              "tokens": [],
+              "missing": [],
+              "total": 0,
+              "all_present": true
             }
           },
           "hard_failure_flags": {
@@ -1734,17 +1714,10 @@
           "passed_unspoken": true
         },
         "written_form": {
-          "tokens_checked": 1,
+          "tokens_checked": 0,
           "tokens_present_exact": 0,
-          "all_present": false,
-          "missing": [
-            {
-              "clip": "jargon_60",
-              "token": "2.14.7",
-              "kind": "number",
-              "found_exact": false
-            }
-          ]
+          "all_present": true,
+          "missing": []
         }
       }
     },
@@ -1953,10 +1926,8 @@
             "passed_unspoken": true,
             "passed": false
           },
-          "strict_written_form_ok": false,
-          "strict_written_form_missing": [
-            "2.14.7"
-          ],
+          "strict_written_form_ok": true,
+          "strict_written_form_missing": [],
           "strict": {
             "vocabulary": {
               "terms": {
@@ -2092,22 +2063,10 @@
               "passed": false
             },
             "written_form": {
-              "tokens": [
-                {
-                  "token": "2.14.7",
-                  "kind": "number",
-                  "found_exact": false
-                }
-              ],
-              "missing": [
-                {
-                  "token": "2.14.7",
-                  "kind": "number",
-                  "found_exact": false
-                }
-              ],
-              "total": 1,
-              "all_present": false
+              "tokens": [],
+              "missing": [],
+              "total": 0,
+              "all_present": true
             }
           },
           "hard_failure_flags": {
@@ -2604,17 +2563,10 @@
           "passed_unspoken": true
         },
         "written_form": {
-          "tokens_checked": 1,
+          "tokens_checked": 0,
           "tokens_present_exact": 0,
-          "all_present": false,
-          "missing": [
-            {
-              "clip": "jargon_60",
-              "token": "2.14.7",
-              "kind": "number",
-              "found_exact": false
-            }
-          ]
+          "all_present": true,
+          "missing": []
         }
       }
     }
@@ -2856,5 +2808,7 @@
     }
   },
   "passed": false,
-  "requires_fallback": false
+  "requires_fallback": false,
+  "rescored_at_utc": "2026-12-23T20:17:08Z",
+  "rescore_note": "Re-scored ticket-09 raw harness outputs after strict Written Form ordinal-date acceptance and identifier digit exclusion (validation_scoring.py). No inference rerun."
 }

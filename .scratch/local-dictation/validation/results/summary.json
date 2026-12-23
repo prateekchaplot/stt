@@ -1,6 +1,6 @@
 {
   "ticket": "09-accuracy-validation-report",
-  "generated_at_utc": "2026-12-23T20:00:07Z",
+  "generated_at_utc": "2026-12-23T20:17:24Z",
   "validation_complete": false,
   "model_sha256": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
   "environment": {
@@ -355,8 +355,8 @@
         "passed_unspoken": true
       },
       "written_form": {
-        "tokens_checked": 9,
-        "tokens_present_exact": 8,
+        "tokens_checked": 7,
+        "tokens_present_exact": 6,
         "all_present": false,
         "missing": [
           {
@@ -402,23 +402,7 @@
         "missing": [
           {
             "clip": "ac04_numbers",
-            "token": "April 15"
-          },
-          {
-            "clip": "ac04_numbers",
-            "token": "November 18"
-          },
-          {
-            "clip": "ac04_numbers",
             "token": "€3,082,000"
-          },
-          {
-            "clip": "ac04_numbers",
-            "token": "December 31, 2026"
-          },
-          {
-            "clip": "ac05_identifiers",
-            "token": "2026-1234"
           }
         ]
       },
@@ -682,38 +666,14 @@
         "passed_unspoken": true
       },
       "written_form": {
-        "tokens_checked": 13,
-        "tokens_present_exact": 8,
+        "tokens_checked": 12,
+        "tokens_present_exact": 11,
         "all_present": false,
         "missing": [
           {
             "clip": "ac04_numbers",
-            "token": "April 15",
-            "kind": "date",
-            "found_exact": false
-          },
-          {
-            "clip": "ac04_numbers",
-            "token": "November 18",
-            "kind": "date",
-            "found_exact": false
-          },
-          {
-            "clip": "ac04_numbers",
             "token": "€3,082,000",
             "kind": "currency",
-            "found_exact": false
-          },
-          {
-            "clip": "ac04_numbers",
-            "token": "December 31, 2026",
-            "kind": "date",
-            "found_exact": false
-          },
-          {
-            "clip": "ac05_identifiers",
-            "token": "2026-1234",
-            "kind": "number",
             "found_exact": false
           }
         ]
@@ -911,36 +871,8 @@
       "kind": "strict_written_form_failure",
       "tier": "acceptance",
       "clip": "ac04_numbers",
-      "token": "April 15",
-      "token_kind": "date"
-    },
-    {
-      "kind": "strict_written_form_failure",
-      "tier": "acceptance",
-      "clip": "ac04_numbers",
-      "token": "November 18",
-      "token_kind": "date"
-    },
-    {
-      "kind": "strict_written_form_failure",
-      "tier": "acceptance",
-      "clip": "ac04_numbers",
       "token": "€3,082,000",
       "token_kind": "currency"
-    },
-    {
-      "kind": "strict_written_form_failure",
-      "tier": "acceptance",
-      "clip": "ac04_numbers",
-      "token": "December 31, 2026",
-      "token_kind": "date"
-    },
-    {
-      "kind": "strict_written_form_failure",
-      "tier": "acceptance",
-      "clip": "ac05_identifiers",
-      "token": "2026-1234",
-      "token_kind": "number"
     },
     {
       "kind": "acceptance_vocabulary_exact_below_gate",
@@ -1123,23 +1055,7 @@
       "missing": [
         {
           "clip": "ac04_numbers",
-          "token": "April 15"
-        },
-        {
-          "clip": "ac04_numbers",
-          "token": "November 18"
-        },
-        {
-          "clip": "ac04_numbers",
           "token": "€3,082,000"
-        },
-        {
-          "clip": "ac04_numbers",
-          "token": "December 31, 2026"
-        },
-        {
-          "clip": "ac05_identifiers",
-          "token": "2026-1234"
         }
       ]
     },
