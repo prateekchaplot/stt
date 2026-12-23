@@ -584,14 +584,14 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
 
             _log.Info($"session: transcription complete; chars={transcript.Length}; ms={stopwatch.ElapsedMilliseconds}");
 
-            Stt.Sessions.TranscriptDeliveryResult delivery;
+            TranscriptDeliveryResult delivery;
             try
             {
                 delivery = await _delivery.DeliverAsync(transcript, shutdownToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (shutdownToken.IsCancellationRequested)
             {
-                _log.Info("session: delivery cancelled");
+                _log.Info("session: insertion cancelled");
                 TransitionToIdle(sessionId, DictationSessionState.Transcribing);
                 return;
             }
@@ -600,15 +600,15 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
                 HandleSessionFailure(
                     sessionId,
                     DictationSessionState.Transcribing,
-                    "could not deliver transcript — see log",
-                    "session: delivery failed",
+                    "insertion failed — see log",
+                    "session: insertion failed",
                     ex);
                 return;
             }
 
             if (delivery.Success)
             {
-                _log.Info("session: transcript delivered; returning to idle");
+                _log.Info("session: insertion complete; returning to idle");
                 TransitionToIdle(sessionId, DictationSessionState.Transcribing);
             }
             else
@@ -616,8 +616,8 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
                 HandleSessionFailure(
                     sessionId,
                     DictationSessionState.Transcribing,
-                    delivery.FailureMessage ?? "could not deliver transcript — see log",
-                    "session: delivery failed",
+                    delivery.FailureMessage ?? "insertion failed — see log",
+                    "session: insertion failed",
                     null);
             }
         }
