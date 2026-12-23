@@ -14,6 +14,20 @@ public static class PasteKeySequence
         ArgumentNullException.ThrowIfNull(heldModifiers);
 
         var inputs = new List<SyntheticInput>(heldModifiers.Count + 4);
+        inputs.AddRange(BuildModifierReleases(heldModifiers));
+
+        inputs.Add(new SyntheticInput(0, ControlScanCode, SyntheticInputFlags.ScanCode));
+        inputs.Add(new SyntheticInput(0, VScanCode, SyntheticInputFlags.ScanCode));
+        inputs.Add(new SyntheticInput(0, VScanCode, SyntheticInputFlags.ScanCode | SyntheticInputFlags.KeyUp));
+        inputs.Add(new SyntheticInput(0, ControlScanCode, SyntheticInputFlags.ScanCode | SyntheticInputFlags.KeyUp));
+        return inputs;
+    }
+
+    public static IReadOnlyList<SyntheticInput> BuildModifierReleases(IReadOnlyList<HeldModifier> heldModifiers)
+    {
+        ArgumentNullException.ThrowIfNull(heldModifiers);
+
+        var inputs = new List<SyntheticInput>(heldModifiers.Count);
         foreach (var modifier in heldModifiers)
         {
             var flags = SyntheticInputFlags.KeyUp;
@@ -22,10 +36,6 @@ public static class PasteKeySequence
             inputs.Add(new SyntheticInput(VirtualKey(modifier), 0, flags));
         }
 
-        inputs.Add(new SyntheticInput(0, ControlScanCode, SyntheticInputFlags.ScanCode));
-        inputs.Add(new SyntheticInput(0, VScanCode, SyntheticInputFlags.ScanCode));
-        inputs.Add(new SyntheticInput(0, VScanCode, SyntheticInputFlags.ScanCode | SyntheticInputFlags.KeyUp));
-        inputs.Add(new SyntheticInput(0, ControlScanCode, SyntheticInputFlags.ScanCode | SyntheticInputFlags.KeyUp));
         return inputs;
     }
 
