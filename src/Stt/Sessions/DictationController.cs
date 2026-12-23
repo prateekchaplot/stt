@@ -13,6 +13,7 @@ namespace Stt.Sessions;
 public sealed class DictationController : IDisposable, IAsyncDisposable
 {
     private readonly AppConfig _config;
+    private readonly SilenceConfig _silence;
     private readonly ITranscriptionBackend _backend;
     private readonly IAudioCaptureFactory _captureFactory;
     private readonly ITranscriptDelivery _delivery;
@@ -30,6 +31,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
     private bool _disposed;
     private IAudioCapture? _capture;
     private AudioCaptureBuffer? _buffer;
+    private SilenceRule? _silenceRule;
     private Action<ReadOnlyMemory<byte>>? _dataHandler;
     private Action<Exception>? _failedHandler;
     private Task _activeTranscription = Task.CompletedTask;
@@ -44,6 +46,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
         IAppLog log)
     {
         _config = config ?? throw new ArgumentNullException(nameof(config));
+        _silence = _config.Silence ?? throw new ArgumentException("silence config is required", nameof(config));
         _backend = backend ?? throw new ArgumentNullException(nameof(backend));
         _captureFactory = captureFactory ?? throw new ArgumentNullException(nameof(captureFactory));
         _delivery = delivery ?? throw new ArgumentNullException(nameof(delivery));
@@ -103,10 +106,12 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
     {
         IAudioCapture? capture = null;
         AudioCaptureBuffer? buffer = null;
+        SilenceRule? silenceRule = null;
         try
         {
             capture = _captureFactory.CreateDefault();
             buffer = new AudioCaptureBuffer(capture.Format);
+            silenceRule = new SilenceRule(_silence, capture.Format);
         }
         catch (Exception ex)
         {
@@ -132,13 +137,26 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
             sessionId = _sessionId;
             _capture = capture;
             _buffer = buffer;
+            _silenceRule = silenceRule;
             dataHandler = bytes =>
             {
+                var triggerAutoStop = false;
                 lock (_gate)
                 {
-                    if (ReferenceEquals(_capture, capture) && ReferenceEquals(_buffer, buffer))
+                    if (ReferenceEquals(_capture, capture) && ReferenceEquals(_buffer, buffer) && !_stopping)
+                    {
                         buffer.Append(bytes.Span);
+                        if (_silenceRule is not null && _silenceRule.Process(bytes.Span))
+                        {
+                            _stopping = true;
+                            triggerAutoStop = true;
+                            _log.Info($"session: silence rule auto-stop; sessionId={sessionId}");
+                        }
+                    }
                 }
+
+                if (triggerAutoStop)
+                    _ = RunAutoStopAsync(sessionId);
             };
             failedHandler = ex => HandleCaptureFailed(capture, sessionId, ex);
             _dataHandler = dataHandler;
@@ -166,6 +184,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
                     _state = DictationSessionState.Failed;
                     _capture = null;
                     _buffer = null;
+                    _silenceRule = null;
                     _dataHandler = null;
                     _failedHandler = null;
                     _feedback.SetState(DictationSessionState.Failed);
@@ -194,6 +213,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
                 {
                     _capture = null;
                     _buffer = null;
+                    _silenceRule = null;
                     _dataHandler = null;
                     _failedHandler = null;
                 }
@@ -251,10 +271,23 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
             _log.Error(logEvent, ex);
     }
 
+    private async Task RunAutoStopAsync(int sessionId)
+    {
+        try
+        {
+            await StopAndTranscribeAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _log.Error($"session: silence rule auto-stop failed; sessionId={sessionId}", ex);
+        }
+    }
+
     private Task StopAndTranscribeAsync()
     {
         IAudioCapture? capture;
         AudioCaptureBuffer? buffer;
+        SilenceRule? silenceRule;
         Action<ReadOnlyMemory<byte>>? dataHandler;
         Action<Exception>? failedHandler;
         int sessionId;
@@ -268,6 +301,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
 
             capture = _capture;
             buffer = _buffer;
+            silenceRule = _silenceRule;
             dataHandler = _dataHandler;
             failedHandler = _failedHandler;
             sessionId = _sessionId;
@@ -288,12 +322,14 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
             capture.CaptureFailed -= failedHandler;
 
         bool aborted = false;
+        bool speechDetected = false;
         lock (_gate)
         {
             if (ReferenceEquals(_capture, capture))
             {
                 _capture = null;
                 _buffer = null;
+                _silenceRule = null;
                 _dataHandler = null;
                 _failedHandler = null;
             }
@@ -305,16 +341,36 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
             }
             else
             {
-                _state = DictationSessionState.Transcribing;
-                _feedback.SetState(DictationSessionState.Transcribing);
-                _cues.PlayStop();
-                _log.Info($"session: capture stopped; samples={buffer.BufferedSampleCount}; sessionId={sessionId}");
+                silenceRule?.Finish();
+                speechDetected = silenceRule?.SpeechDetected ?? false;
+                if (speechDetected)
+                {
+                    _state = DictationSessionState.Transcribing;
+                    _feedback.SetState(DictationSessionState.Transcribing);
+                    _cues.PlayStop();
+                    _log.Info($"session: capture stopped; samples={buffer.BufferedSampleCount}; sessionId={sessionId}");
+                }
+                else
+                {
+                    _state = DictationSessionState.Idle;
+                    _feedback.SetState(DictationSessionState.Idle);
+                    _cues.PlayStop();
+                    _log.Info(
+                        $"session: capture stopped; no speech detected; returning to idle; " +
+                        $"samples={buffer.BufferedSampleCount}; sessionId={sessionId}");
+                }
             }
         }
 
         capture.Dispose();
 
         if (aborted)
+        {
+            buffer.Discard();
+            return Task.CompletedTask;
+        }
+
+        if (!speechDetected)
         {
             buffer.Discard();
             return Task.CompletedTask;
@@ -405,6 +461,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
                 failedHandler = _failedHandler;
                 _capture = null;
                 _buffer = null;
+                _silenceRule = null;
                 _dataHandler = null;
                 _failedHandler = null;
             }
@@ -458,6 +515,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
             toDiscard = _buffer;
             _capture = null;
             _buffer = null;
+            _silenceRule = null;
             _dataHandler = null;
             _failedHandler = null;
             _feedback.SetState(DictationSessionState.Failed);
@@ -623,6 +681,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
             failedHandler = _failedHandler;
             _capture = null;
             _buffer = null;
+            _silenceRule = null;
             _dataHandler = null;
             _failedHandler = null;
             active = _activeTranscription;
@@ -709,6 +768,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
             failedHandler = _failedHandler;
             _capture = null;
             _buffer = null;
+            _silenceRule = null;
             _dataHandler = null;
             _failedHandler = null;
             _state = DictationSessionState.Idle;
