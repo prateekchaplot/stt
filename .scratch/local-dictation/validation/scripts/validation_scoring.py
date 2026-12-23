@@ -119,14 +119,16 @@ _MONTHS = (
     "January|February|March|April|May|June|July|August|September|October|"
     "November|December"
 )
-_RE_CURRENCY = re.compile(r"[$€£]\s?\d[\d,]*(?:\.\d+)?")
+_RE_CURRENCY = re.compile(r"[$€£]\s?\d(?:[\d,]*\d)?(?:\.\d+)?")
 _RE_DATE = re.compile(rf"\b(?:{_MONTHS})\s+\d{{1,2}}(?:,\s*\d{{4}})?\b")
 _RE_TIME = re.compile(r"\b\d{1,2}:\d{2}(?:\s?(?:AM|PM|am|pm))?\b")
 # Numeric tokens starting with a digit: plain numbers, decimals, comma groups,
-# hyphenated phone/ID numbers, dates already removed. Excludes alphanumeric
-# words like OAuth2 (Vocabulary handles those) and identifiers starting with
-# letters (content WER handles them).
+# hyphenated phone/ID numbers, percentages; dates already removed. Digits that
+# are part of a larger alphanumeric/hyphenated identifier (CVE-2026-1234,
+# A12-B34, prod-us-east-1b, 2.14.7-rc1, etc.) are excluded here; identifiers
+# stay visible through content WER.
 _RE_NUMBER = re.compile(r"(?<![A-Za-z0-9_])\d[\d,]*(?:[.\-]\d+)*%?(?![A-Za-z0-9_])")
+_RE_DATE_TOKEN = re.compile(rf"^({_MONTHS}) (\d{{1,2}})(?:, (\d{{4}}))?$")
 
 
 def _overlaps(start, end, spans):
@@ -134,6 +136,24 @@ def _overlaps(start, end, spans):
         if start < e and end > s:
             return True
     return False
+
+
+def _inside_identifier(text, start, end):
+    """True when a numeric match is embedded in a larger identifier with letters.
+
+    Expands across identifier punctuation (alnum, '_', '-', '.', ':') and returns
+    True if that surrounding segment contains an ASCII letter. Standalone phone
+    numbers like 447-2913 and percentages like 8.5% have no letters and stay.
+    """
+    identifier_chars = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.:")
+    i = start
+    while i > 0 and text[i - 1] in identifier_chars:
+        i -= 1
+    j = end
+    while j < len(text) and text[j] in identifier_chars:
+        j += 1
+    segment = text[i:j]
+    return any("A" <= ch <= "Z" or "a" <= ch <= "z" for ch in segment)
 
 
 def extract_written_form_tokens(text):
@@ -161,6 +181,8 @@ def extract_written_form_tokens(text):
         start, end = m.start(), m.end()
         if _overlaps(start, end, spans):
             continue
+        if _inside_identifier(text, start, end):
+            continue
         token = m.group(0).rstrip(".,:;/-")
         if not token or not any(ch.isdigit() for ch in token):
             continue
@@ -172,10 +194,27 @@ def extract_written_form_tokens(text):
     return [item[1] for item in found]
 
 
-def token_present_exact(text, token):
+def _date_token_pattern(token):
+    """Date token pattern accepting an ordinal suffix on the day (same value).
+
+    April 15 == April 15th; December 31, 2026 == December 31st, 2026.
+    """
+    match = _RE_DATE_TOKEN.match(token)
+    if not match:
+        return re.escape(token)
+    month, day, year = match.groups()
+    ordinal = r"(?i:st|nd|rd|th)?"
+    year_part = rf",\s*{re.escape(year)}" if year else ""
+    return rf"(?<![A-Za-z0-9_]){re.escape(month)}\s+{day}{ordinal}{year_part}(?![A-Za-z0-9_])"
+
+
+def token_present_exact(text, token, kind=None):
     if not token:
         return True
-    pattern = r"(?<![A-Za-z0-9_])" + re.escape(token) + r"(?![A-Za-z0-9_])"
+    if kind == "date":
+        pattern = _date_token_pattern(token)
+    else:
+        pattern = r"(?<![A-Za-z0-9_])" + re.escape(token) + r"(?![A-Za-z0-9_])"
     return re.search(pattern, text or "") is not None
 
 
@@ -184,7 +223,7 @@ def check_written_form(ref, hyp):
     checked = []
     missing = []
     for item in tokens:
-        ok = token_present_exact(hyp, item["token"])
+        ok = token_present_exact(hyp, item["token"], item["kind"])
         entry = {"token": item["token"], "kind": item["kind"], "found_exact": ok}
         checked.append(entry)
         if not ok:

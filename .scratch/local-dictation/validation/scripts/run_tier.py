@@ -34,7 +34,8 @@ import score_validation as sv  # noqa: E402
 from ab_runner import default_dotnet, default_model, default_vad_model  # noqa: E402
 
 
-def run_harness(dotnet, harness_dll, manifest, model, vad_model, vad, out_json, log_path, threshold=0.5):
+def build_harness_cmd(dotnet, harness_dll, manifest, model, vad_model, vad, out_json,
+                      threshold=0.5, vocabulary=None, carry=False):
     cmd = [
         dotnet, str(harness_dll),
         "--manifest", str(manifest),
@@ -45,6 +46,19 @@ def run_harness(dotnet, harness_dll, manifest, model, vad_model, vad, out_json, 
         "--beam", "greedy",
         "--out", str(out_json),
     ]
+    if vocabulary:
+        cmd += ["--vocabulary", str(vocabulary), "--carry", "on" if carry else "off"]
+    else:
+        cmd += ["--carry", "off"]
+    return cmd
+
+
+def run_harness(dotnet, harness_dll, manifest, model, vad_model, vad, out_json, log_path,
+                threshold=0.5, vocabulary=None, carry=False):
+    cmd = build_harness_cmd(
+        dotnet, harness_dll, manifest, model, vad_model, vad, out_json,
+        threshold=threshold, vocabulary=vocabulary, carry=carry,
+    )
     print(f"[run] vad={vad}: {' '.join(cmd)}")
     proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     log_path.write_text(
@@ -70,7 +84,16 @@ def main(argv=None):
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--skip-vad-off", action="store_true")
     ap.add_argument("--allow-missing", action="store_true", help="write blocked status instead of erroring when audio is missing")
+    ap.add_argument("--vocabulary", default=None,
+                    help="Vocabulary file for prompt biasing (shipped path with Vocabulary); used for both VAD on and off runs")
+    ap.add_argument("--carry", choices=["on", "off"], default=None,
+                    help="initial-prompt carry for --vocabulary (default: on when --vocabulary is given, else off)")
     args = ap.parse_args(argv)
+    if args.vocabulary:
+        args.vocabulary = str(Path(args.vocabulary).resolve())
+        if not Path(args.vocabulary).exists():
+            raise SystemExit(f"vocabulary file not found: {args.vocabulary}")
+    carry = (args.carry == "on") if args.carry is not None else bool(args.vocabulary)
 
     tier = args.tier
     manifest_path = Path(args.manifest or (VALIDATION / "manifest" / f"{tier}.json")).resolve()
@@ -107,13 +130,19 @@ def main(argv=None):
 
     on_json = out_dir / f"{tier}-vad-on.json"
     on_log = out_dir / f"{tier}-vad-on.log"
-    on_results = run_harness(args.dotnet, harness_dll, manifest_path, args.model, args.vad_model, "on", on_json, on_log)
+    on_results = run_harness(
+        args.dotnet, harness_dll, manifest_path, args.model, args.vad_model, "on", on_json, on_log,
+        vocabulary=args.vocabulary, carry=carry,
+    )
 
     off_json = out_dir / f"{tier}-vad-off.json"
     off_results = None
     if not args.skip_vad_off:
         off_log = out_dir / f"{tier}-vad-off.log"
-        off_results = run_harness(args.dotnet, harness_dll, manifest_path, args.model, args.vad_model, "off", off_json, off_log)
+        off_results = run_harness(
+            args.dotnet, harness_dll, manifest_path, args.model, args.vad_model, "off", off_json, off_log,
+            vocabulary=args.vocabulary, carry=carry,
+        )
 
     ear_status = "pending"
     if args.ear_review:

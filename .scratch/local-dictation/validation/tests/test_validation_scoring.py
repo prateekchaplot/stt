@@ -152,6 +152,104 @@ class StrictWrittenFormTests(unittest.TestCase):
         self.assertIn("March 3, 2025", missing)
         self.assertIn("2:15", missing)
 
+    def test_currency_token_excludes_trailing_comma_punctuation(self):
+        ref = "The quarterly budget increased by 8.5% to \u20ac3,082,000, and the renewal is due later."
+        tokens = vs.extract_written_form_tokens(ref)
+        currency = [t for t in tokens if t["kind"] == "currency"]
+        self.assertEqual(currency, [{"token": "\u20ac3,082,000", "kind": "currency"}])
+        strict = vs.check_written_form(
+            ref,
+            "The quarterly budget increased by 8.5% to \u20ac3,082,000 and the renewal is due later.",
+        )
+        self.assertTrue(strict["all_present"], strict["missing"])
+
+    def test_ordinal_date_suffix_accepted_as_same_date_value(self):
+        ref = "Dated March 3, 2025, due April 15, and renewed November 18 and December 31, 2026."
+        hyp = "Dated March 3rd, 2025, due April 15th, and renewed November 18th and December 31st, 2026."
+        strict = vs.check_written_form(ref, hyp)
+        self.assertTrue(strict["all_present"], strict["missing"])
+        self.assertEqual(strict["missing"], [])
+        # Wrong day/month/year values are still strict failures.
+        wrong = "Dated March 4th, 2025, due April 16th, and renewed November 19th and December 30th, 2026."
+        bad = vs.check_written_form(ref, wrong)
+        self.assertFalse(bad["all_present"])
+        self.assertEqual(
+            {t["token"] for t in bad["missing"]},
+            {"March 3, 2025", "April 15", "November 18", "December 31, 2026"},
+        )
+
+    def test_ordinal_date_acceptance_does_not_weaken_time_currency_or_number(self):
+        ref = (
+            "Call at 2:15 about 447-2913 on April 15; invoice $12,456.75, "
+            "budget 8.5%, account A12-B34."
+        )
+        hyp = (
+            "Call at 2.15 about 447-2913 on April 15th; invoice 12,456.75, "
+            "budget 8.5, account A12-B34."
+        )
+        strict = vs.check_written_form(ref, hyp)
+        self.assertFalse(strict["all_present"])
+        self.assertEqual(
+            [t["token"] for t in strict["missing"]],
+            ["2:15", "$12,456.75", "8.5%"],
+        )
+        # Phone number and account identifier behavior stays intact (account is
+        # not a standalone numeric token; phone remains a numeric token).
+        tokens = vs.extract_written_form_tokens(ref)
+        self.assertIn({"token": "447-2913", "kind": "number"}, tokens)
+        self.assertIn({"token": "8.5%", "kind": "number"}, tokens)
+        self.assertIn({"token": "2:15", "kind": "time"}, tokens)
+        self.assertIn({"token": "$12,456.75", "kind": "currency"}, tokens)
+        self.assertNotIn({"token": "12", "kind": "number"}, tokens)
+        self.assertNotIn({"token": "34", "kind": "number"}, tokens)
+
+    def test_identifier_digits_not_extracted_as_standalone_number_tokens(self):
+        ref = (
+            "Ask about CVE-2026-1234, account A12-B34, tag prod-us-east-1b, "
+            "flag ENABLE_ASYNC_V2, digest sha256:9f2c7a1b, port 8080, and version 2.14.7-rc1."
+        )
+        tokens = vs.extract_written_form_tokens(ref)
+        self.assertEqual(
+            tokens,
+            [{"token": "8080", "kind": "number"}],
+        )
+        # Identifier errors stay visible in content WER, not mislabeled strict number failures.
+        hyp = (
+            "Ask about CVE-20261234, account A12B34, tag produs east 1b, "
+            "flag enable async v2, digest sha256 colon 9f2c7a1b, port 8080, and version 2.14.7RC1."
+        )
+        strict = vs.check_written_form(ref, hyp)
+        self.assertTrue(strict["all_present"], strict["missing"])
+        self.assertGreater(vs.wer("CVE-2026-1234", "CVE-20261234"), 0.0)
+        self.assertGreater(vs.wer("A12-B34", "A12B34"), 0.0)
+
+    def test_manifest_reference_strict_tokens_keep_values_and_exclude_identifiers(self):
+        regression = vs.load_manifest(VALIDATION / "manifest" / "regression.json")
+        acceptance = vs.load_manifest(VALIDATION / "manifest" / "acceptance.json")
+        reg_by_name = {c["name"]: c for c in regression["clips"]}
+        acc_by_name = {c["name"]: c for c in acceptance["clips"]}
+        numbers_tokens = vs.extract_written_form_tokens(reg_by_name["numbers_30"]["reference"])
+        number_kinds = {(t["token"], t["kind"]) for t in numbers_tokens}
+        for expected in (
+            ("447-2913", "number"), ("March 3, 2025", "date"), ("$12,456.75", "currency"),
+            ("November 18", "date"), ("2:15", "time"), ("December 31", "date"),
+        ):
+            self.assertIn(expected, number_kinds)
+        ac04 = {(t["token"], t["kind"]) for t in vs.extract_written_form_tokens(acc_by_name["ac04_numbers"]["reference"])}
+        for expected in (
+            ("March 3, 2025", "date"), ("$12,456.75", "currency"), ("April 15", "date"),
+            ("447-2913", "number"), ("November 18", "date"), ("2:15", "time"),
+            ("8.5%", "number"), ("December 31, 2026", "date"),
+        ):
+            self.assertIn(expected, ac04)
+        ac05_tokens = vs.extract_written_form_tokens(acc_by_name["ac05_identifiers"]["reference"])
+        self.assertEqual(ac05_tokens, [
+            {"token": "8080", "kind": "number"},
+            {"token": "8443", "kind": "number"},
+        ])
+        ac10_tokens = vs.extract_written_form_tokens(acc_by_name["ac10_trailing_silence"]["reference"])
+        self.assertEqual(ac10_tokens, [{"token": "10:30", "kind": "time"}])
+
     def test_full_numbers_reference_passes_when_written_form_exact(self):
         hyp = (
             "Let me confirm the details. The invoice number is 447-2913, dated March 3, 2025. "
@@ -469,6 +567,50 @@ class ManifestAndCorpusContractTests(unittest.TestCase):
     def test_recording_script_and_synth_script_exist(self):
         self.assertTrue((VALIDATION / "scripts" / "record_acceptance.ps1").exists())
         self.assertTrue((VALIDATION / "scripts" / "synth_regression.ps1").exists())
+
+
+class RunTierCliTests(unittest.TestCase):
+    def test_harness_command_includes_vocabulary_and_carry_when_given(self):
+        import run_tier
+        cmd = run_tier.build_harness_cmd(
+            "dotnet", "harness.dll", "manifest.json", "model.bin", "vad.bin",
+            "on", "out.json", threshold=0.5, vocabulary="vocab.txt", carry=True,
+        )
+        self.assertIn("--vocabulary", cmd)
+        self.assertEqual(cmd[cmd.index("--vocabulary") + 1], "vocab.txt")
+        self.assertEqual(cmd[cmd.index("--carry") + 1], "on")
+        off = run_tier.build_harness_cmd(
+            "dotnet", "harness.dll", "manifest.json", "model.bin", "vad.bin",
+            "off", "out.json", threshold=0.5, vocabulary=None, carry=False,
+        )
+        self.assertNotIn("--vocabulary", off)
+        self.assertEqual(off[off.index("--carry") + 1], "off")
+
+
+class ValidationSummaryTests(unittest.TestCase):
+    def test_summary_rolls_up_gates_fallback_and_pending_ear_review(self):
+        import summarize_validation as sv
+        reg = {"gates": {"regression_vs_baseline": {"passed": True}, "ear_review": {"status": "pending", "passed": False}},
+               "passed": False, "run_metadata": {"ModelSha256": "abc", "ConfigUsed": {"VadEnabled": True}},
+               "strict_summary": {"written_form": {"missing": [{"clip": "numbers_30", "token": "2:15"}]}}}
+        acc = {"gates": {"strict_written_form": {"passed": False}, "ear_review": {"status": "pending", "passed": False}},
+               "passed": False, "run_metadata": {"ModelSha256": "abc", "ConfigUsed": {"PromptEnabled": True, "CarryInitialPrompt": True}},
+               "strict_summary": {"written_form": {"missing": [{"clip": "ac04_numbers", "token": "April 15"}]},
+                                  "vocabulary": {"exact_rate": 0.6667}}}
+        ab = {"gates": {}, "passed": False, "requires_fallback": False,
+              "fallback_triggers": {"drop_to_initial_only": {"triggered": False},
+                                    "remove_terms": {"triggered": False},
+                                    "drop_prompt_path": {"triggered": False}}}
+        out = sv.build_summary(reg, acc, ab, generated_at="2026-01-01T00:00:00Z")
+        self.assertFalse(out["validation_complete"])
+        self.assertEqual(out["ear_review"]["status"], "pending")
+        self.assertFalse(out["ear_review"]["passed"])
+        self.assertTrue(out["regression"]["gates"]["regression_vs_baseline"]["passed"])
+        self.assertFalse(out["acceptance"]["gates"]["strict_written_form"]["passed"])
+        self.assertFalse(out["ab"]["requires_fallback"])
+        self.assertEqual(out["model_sha256"], "abc")
+        self.assertEqual(out["ticket"], "09-accuracy-validation-report")
+        self.assertTrue(out["side_effects"])
 
 
 class CliTests(unittest.TestCase):

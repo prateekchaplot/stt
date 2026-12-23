@@ -165,9 +165,9 @@ public sealed class VocabularyTests
 
         var result = VocabularyFile.Load(path, new RecordingLog());
 
-        Assert.Equal(10, result.TermCount);
+        Assert.Equal(15, result.TermCount);
         Assert.Equal(
-            "Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller.",
+            "Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller, Priya Raman, Mateusz Kowalczyk, Cloudflare, HTTPS_PROXY, ENABLE_ASYNC_V2.",
             result.Text);
     }
 
