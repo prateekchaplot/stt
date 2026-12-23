@@ -19,7 +19,7 @@ C:\Users\prate\.dotnet\dotnet.exe test tests\Stt.Tests\Stt.Tests.csproj
   - `Logging/` — Info-level rotating file logger (~1 MB × 3 files).
   - `Autostart/` — Startup-folder shortcut manager and WScript.Shell `.lnk` store.
   - `SingleInstance/` — named mutex + flash event.
-  - `Vocabulary/` — write-once `vocabulary.txt` header seeding.
+  - `Vocabulary/` — write-once `vocabulary.txt` header seeding, term parsing, prompt assembly (join constant + trailing `.`), size-proxy warning.
   - `Tray/` — hidden main form, tray icon states (idle/listening/transcribing/failed), hotkey tooltip, flash, notifications, Exit menu.
   - `Hotkeys/` — `RegisterHotKey` registrar + primary/fallback binding logic.
   - `Audio/` — NAudio WASAPI shared-mode event-driven capture, mono downmix + 16 kHz resample, system sound cues.
@@ -44,7 +44,7 @@ Published exe: `C:\Users\prate\apps\stt\stt.exe`.
 ## Runtime data (outside the app folder, survives re-publish)
 
 - `%LOCALAPPDATA%\stt\config.json` — JSON config. First run writes the defaults template once; never rewritten or reordered. Read once at startup; changes apply on restart.
-- `%LOCALAPPDATA%\stt\vocabulary.txt` — seeded once with a comment header; never rewritten.
+- `%LOCALAPPDATA%\stt\vocabulary.txt` — seeded once with a comment header; never rewritten. One term per line (`#` comments ignored), read once at startup, assembled into the Vocabulary prompt by a code constant (`", "` join + trailing `.`); missing/empty means no prompt/default decode; edits apply on restart only. Backend applies `WithPrompt` + `WithCarryInitialPrompt(true)` when present; no app-side truncation. Startup log warns above ~1,500 chars (size/count only, never term text).
 - `%LOCALAPPDATA%\stt\logs\stt.log` (+ `stt.1.log`, `stt.2.log`) — rotating Info log, ~1 MB × 3 files. Never logs transcript text, audio, or clipboard contents.
 - `%LOCALAPPDATA%\stt\models\` — model weights (manual provisioning, not downloaded by the app).
 
@@ -86,5 +86,6 @@ failure (no silent fallback).
 - Transcription is one in-memory pass on 16 kHz mono float32 (no temp WAV), English `WithLanguage("en")`, greedy/beam per `beamSize`, inference VAD per `vad.threshold`; transcript is Written Form verbatim, no post-processing.
 - Clipboard delivery writes `CF_UNICODETEXT` with `OpenClipboard` retry/backoff and `GetClipboardSequenceNumber` verification; no save/restore, transcript stays on the clipboard. Empty transcript writes nothing and returns idle. Automatic Focus App insertion lands in ticket 04.
 - Toggle during transcription is ignored (busy icon); Toggle in failed state re-arms to idle; success returns to idle. Cancellation on shutdown/teardown produces no transcript and is not a failure.
-- Audio lives only in memory and is zeroed/discarded after transcription or any failure/teardown. Logs never contain transcript text, audio, or clipboard contents.
+- Audio lives only in memory and is zeroed/discarded after transcription or any failure/teardown. Logs never contain transcript text, audio, clipboard contents, or Vocabulary term text.
+- Vocabulary prompt biasing (ticket 06): startup loads `vocabulary.txt` once, joins non-comment terms with `", "` and appends `.` (matching the ticket 07 validation harness), passes it through `ITranscriptionBackend.TranscribeAsync`'s `vocabularyBias`, and the local backend applies `WithPrompt` + `WithCarryInitialPrompt(true)` (code constant) only when bias is present. Missing/empty file produces no prompt, no warning, no notification; no terms => `null` => default decode. No app-side truncation; startup Logs warn when the file exceeds 1,500 chars. Changes apply on restart only.
 - App runs hidden headlessly for smoke testing; close gracefully by posting `WM_CLOSE` to the hidden `stt` window (or use tray `Exit`).

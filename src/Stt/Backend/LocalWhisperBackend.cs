@@ -13,7 +13,6 @@ namespace Stt.Backend;
 public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTranscriptionBackend
 {
     private const float SampleRate = 16000f;
-    private const bool CarryInitialPrompt = true;
 
     private readonly LocalWhisperBackendOptions _options;
     private readonly IAppLog _log;
@@ -301,11 +300,11 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
         else
             builder = builder.WithBeamSearchSamplingStrategy(beam => beam.WithBeamSize(_options.BeamSize));
 
-        if (vocabularyBias is not null)
-        {
-            builder = builder.WithPrompt(vocabularyBias);
-            builder = builder.WithCarryInitialPrompt(CarryInitialPrompt);
-        }
+        builder = VocabularyBiasPolicy.Apply(
+            builder,
+            vocabularyBias,
+            static (b, prompt) => b.WithPrompt(prompt),
+            static (b, carry) => b.WithCarryInitialPrompt(carry));
 
         return builder.Build();
     }
