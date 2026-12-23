@@ -71,7 +71,7 @@ internal static class Program
             $"vad.threshold={config.Vad.Threshold} backend.runtime={config.Backend.Runtime.ToString().ToLowerInvariant()} " +
             $"autostart={config.Autostart} model.file={config.ResolveModelPath()}");
 
-        VocabularyFile.EnsureSeeded(paths.VocabularyPath, log);
+        var vocabulary = VocabularyFile.LoadOrSeed(paths.VocabularyPath, log);
 
         var startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
         var autostart = new AutostartManager(new WshShortcutStore(), startupFolder, log);
@@ -126,7 +126,8 @@ internal static class Program
             delivery,
             feedback,
             new SystemSoundCues(),
-            log);
+            log,
+            vocabulary.Text);
 
         async void OnHotkeyPressed()
         {

@@ -221,7 +221,7 @@ public sealed class DictationControllerTests
 
     private sealed class Harness : IDisposable
     {
-        public Harness()
+        public Harness(string? vocabularyBias = null)
         {
             Config = Stt.Config.AppConfig.Defaults;
             Order = new List<string>();
@@ -231,7 +231,7 @@ public sealed class DictationControllerTests
             Backend = new FakeBackend(Order);
             Delivery = new FakeDelivery();
             Log = new RecordingLog();
-            Controller = new DictationController(Config, Backend, CaptureFactory, Delivery, Feedback, Cues, Log);
+            Controller = new DictationController(Config, Backend, CaptureFactory, Delivery, Feedback, Cues, Log, vocabularyBias);
         }
 
         public Stt.Config.AppConfig Config { get; }
@@ -293,6 +293,42 @@ public sealed class DictationControllerTests
             new[] { DictationSessionState.Listening, DictationSessionState.Transcribing, DictationSessionState.Idle },
             h.Feedback.States);
         Assert.Empty(h.Feedback.Notifications);
+    }
+
+    [Fact]
+    public async Task Startup_vocabulary_prompt_is_passed_verbatim_to_backend()
+    {
+        const string bias = "Kubernetes, gRPC, Let's Encrypt.";
+        using var h = new Harness(bias);
+        await h.Controller.ToggleAsync();
+        h.CaptureFactory.Captures[0].EmitMono16k(0.25f);
+
+        await h.Controller.ToggleAsync();
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(bias, h.Backend.LastVocabularyBias);
+    }
+
+    [Fact]
+    public async Task Loaded_vocabulary_bias_applies_for_session_and_file_edits_require_restart()
+    {
+        using var temp = new TempDirectory();
+        var path = Path.Combine(temp.Path, "vocabulary.txt");
+        File.WriteAllText(path, "# header\nKubernetes\n");
+        var log = new RecordingLog();
+        var startupBias = Stt.Vocabulary.VocabularyFile.LoadOrSeed(path, log).Text;
+        Assert.Equal("Kubernetes.", startupBias);
+
+        File.WriteAllText(path, "# header\nKubernetes\ngRPC\n");
+
+        using var h = new Harness(startupBias);
+        await h.Controller.ToggleAsync();
+        h.CaptureFactory.Captures[0].EmitMono16k(0.25f);
+        await h.Controller.ToggleAsync();
+        Assert.Equal("Kubernetes.", h.Backend.LastVocabularyBias);
+
+        var restartedBias = Stt.Vocabulary.VocabularyFile.LoadOrSeed(path, log).Text;
+        Assert.Equal("Kubernetes, gRPC.", restartedBias);
     }
 
     [Fact]

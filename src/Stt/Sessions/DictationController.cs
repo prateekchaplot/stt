@@ -19,6 +19,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
     private readonly ISessionFeedback _feedback;
     private readonly ISoundCues _cues;
     private readonly IAppLog _log;
+    private readonly string? _vocabularyBias;
     private readonly object _gate = new();
     private readonly CancellationTokenSource _shutdownCts = new();
 
@@ -41,7 +42,8 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
         ITranscriptDelivery delivery,
         ISessionFeedback feedback,
         ISoundCues cues,
-        IAppLog log)
+        IAppLog log,
+        string? vocabularyBias = null)
     {
         _config = config ?? throw new ArgumentNullException(nameof(config));
         _backend = backend ?? throw new ArgumentNullException(nameof(backend));
@@ -50,6 +52,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _cues = cues ?? throw new ArgumentNullException(nameof(cues));
         _log = log ?? throw new ArgumentNullException(nameof(log));
+        _vocabularyBias = vocabularyBias;
     }
 
     public DictationSessionState State
@@ -492,7 +495,7 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
             string transcript;
             try
             {
-                transcript = await _backend.TranscribeAsync(audio.AsMemory(), null, shutdownToken).ConfigureAwait(false);
+                transcript = await _backend.TranscribeAsync(audio.AsMemory(), _vocabularyBias, shutdownToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (shutdownToken.IsCancellationRequested)
             {
