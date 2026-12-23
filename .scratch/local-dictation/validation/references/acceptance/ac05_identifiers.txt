@@ -1,0 +1,1 @@
+Set the HTTPS_PROXY environment variable to https://api.example.com/v2, update the JWT issuer to https://login.example.com, and check that the UDP and TCP ports 8080 and 8443 are open. The service tag is prod-us-east-1b, the image digest is sha256:9f2c7a1b, and the feature flag is ENABLE_ASYNC_V2. Ask the SRE on call about the CVE-2026-1234 patch and the AWS IAM role.

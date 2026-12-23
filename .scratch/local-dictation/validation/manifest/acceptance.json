@@ -1,0 +1,135 @@
+{
+  "tier": "acceptance",
+  "description": "Acceptance tier: ~10 self-recorded real-mic clips on the target machine (ticket 08), Written Form references checked in, audio local-only under audio/acceptance/. Coverage: command, prose, names/technical jargon, numbers/dates/currency, embedded identifiers/acronyms, long-form >=120 s with a Vocabulary term near the end, no-speech, trailing-silence.",
+  "gates": {
+    "aggregate_content_wer": {"max": 0.10},
+    "max_clip_content_wer": {"max": 0.20},
+    "strict_written_form": {"all_exact": true},
+    "vocabulary_exact": {"min_rate": 0.90},
+    "unspoken_vocabulary": {"max_occurrences": 0}
+  },
+  "vocabulary": [
+    "Kubernetes",
+    "gRPC",
+    "Redis cache",
+    "WebSocket",
+    "OAuth2",
+    "DATABASE_URL",
+    "Let's Encrypt",
+    "microservices",
+    "read replica",
+    "ingress controller",
+    "Priya Raman",
+    "Mateusz Kowalczyk",
+    "Cloudflare",
+    "HTTPS_PROXY",
+    "ENABLE_ASYNC_V2"
+  ],
+  "long_target_term": "Kubernetes",
+  "clips": [
+    {
+      "name": "ac01_command",
+      "category": "command",
+      "wav": "../audio/acceptance/ac01_command.wav",
+      "reference_file": "../references/acceptance/ac01_command.txt",
+      "record_seconds": 15,
+      "min_duration_s": 4,
+      "max_duration_s": 20,
+      "scored": true
+    },
+    {
+      "name": "ac02_prose",
+      "category": "prose",
+      "wav": "../audio/acceptance/ac02_prose.wav",
+      "reference_file": "../references/acceptance/ac02_prose.txt",
+      "record_seconds": 35,
+      "min_duration_s": 15,
+      "max_duration_s": 45,
+      "scored": true
+    },
+    {
+      "name": "ac03_jargon",
+      "category": "names-technical-jargon",
+      "wav": "../audio/acceptance/ac03_jargon.wav",
+      "reference_file": "../references/acceptance/ac03_jargon.txt",
+      "record_seconds": 45,
+      "min_duration_s": 20,
+      "max_duration_s": 60,
+      "scored": true
+    },
+    {
+      "name": "ac04_numbers",
+      "category": "numbers-dates-currency",
+      "wav": "../audio/acceptance/ac04_numbers.wav",
+      "reference_file": "../references/acceptance/ac04_numbers.txt",
+      "record_seconds": 40,
+      "min_duration_s": 20,
+      "max_duration_s": 55,
+      "scored": true
+    },
+    {
+      "name": "ac05_identifiers",
+      "category": "embedded-identifiers-acronyms",
+      "wav": "../audio/acceptance/ac05_identifiers.wav",
+      "reference_file": "../references/acceptance/ac05_identifiers.txt",
+      "record_seconds": 45,
+      "min_duration_s": 20,
+      "max_duration_s": 60,
+      "scored": true
+    },
+    {
+      "name": "ac06_long",
+      "category": "long-form",
+      "wav": "../audio/acceptance/ac06_long.wav",
+      "reference_file": "../references/acceptance/ac06_long.txt",
+      "record_seconds": 165,
+      "min_duration_s": 120,
+      "max_duration_s": 210,
+      "scored": true,
+      "target_term": "Kubernetes",
+      "target_term_near_end": true
+    },
+    {
+      "name": "ac07_names",
+      "category": "names-technical-jargon",
+      "wav": "../audio/acceptance/ac07_names.wav",
+      "reference_file": "../references/acceptance/ac07_names.txt",
+      "record_seconds": 35,
+      "min_duration_s": 15,
+      "max_duration_s": 45,
+      "scored": true
+    },
+    {
+      "name": "ac08_prose_short",
+      "category": "prose",
+      "wav": "../audio/acceptance/ac08_prose_short.wav",
+      "reference_file": "../references/acceptance/ac08_prose_short.txt",
+      "record_seconds": 25,
+      "min_duration_s": 8,
+      "max_duration_s": 35,
+      "scored": true
+    },
+    {
+      "name": "ac09_no_speech",
+      "category": "no-speech",
+      "wav": "../audio/acceptance/ac09_no_speech.wav",
+      "reference_file": null,
+      "reference": "",
+      "record_seconds": 8,
+      "min_duration_s": 5,
+      "max_duration_s": 12,
+      "scored": false,
+      "expected_no_speech": true
+    },
+    {
+      "name": "ac10_trailing_silence",
+      "category": "trailing-silence",
+      "wav": "../audio/acceptance/ac10_trailing_silence.wav",
+      "reference_file": "../references/acceptance/ac10_trailing_silence.txt",
+      "record_seconds": 35,
+      "min_duration_s": 15,
+      "max_duration_s": 45,
+      "scored": true
+    }
+  ]
+}
