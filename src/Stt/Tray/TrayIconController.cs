@@ -12,6 +12,7 @@ public sealed class TrayIconController : IDisposable
     private readonly System.Windows.Forms.Timer _flashTimer;
     private TrayState _state = TrayState.Idle;
     private string? _customTooltip;
+    private string? _hotkey;
     private bool _flashing;
     private bool _flashIconVisible;
     private int _flashTicks;
@@ -63,6 +64,23 @@ public sealed class TrayIconController : IDisposable
             ApplyIconAndTooltip();
     }
 
+    public void SetHotkey(string? hotkey)
+    {
+        ThrowIfDisposed();
+        _hotkey = hotkey;
+        if (!_flashing)
+            ApplyIconAndTooltip();
+    }
+
+    public static string FormatTooltip(TrayState state, string? hotkey)
+    {
+        var stateLabel = state.ToString().ToLowerInvariant();
+        var text = $"stt — {stateLabel}";
+        if (!string.IsNullOrWhiteSpace(hotkey))
+            text += $" ({hotkey})";
+        return text.Length <= MaxTooltipLength ? text : text[..MaxTooltipLength];
+    }
+
     public void ShowNotification(string title, string message, ToolTipIcon icon = ToolTipIcon.Warning)
     {
         ThrowIfDisposed();
@@ -102,7 +120,7 @@ public sealed class TrayIconController : IDisposable
     private void ApplyIconAndTooltip()
     {
         _notifyIcon.Icon = _icons.ForState(_state);
-        var tooltip = _customTooltip ?? $"stt — {_state.ToString().ToLowerInvariant()}";
+        var tooltip = _customTooltip ?? FormatTooltip(_state, _hotkey);
         _notifyIcon.Text = tooltip.Length <= MaxTooltipLength ? tooltip : tooltip[..MaxTooltipLength];
     }
 

@@ -14,14 +14,19 @@ C:\Users\prate\.dotnet\dotnet.exe test tests\Stt.Tests\Stt.Tests.csproj
 
 ## Layout
 
-- `src/Stt/` — tray app shell.
+- `src/Stt/` — tray app shell + Dictation Session slice.
   - `Config/` — config schema, defaults template, parser, `%ENVVAR%` path expansion, hotkey grammar.
   - `Logging/` — Info-level rotating file logger (~1 MB × 3 files).
   - `Autostart/` — Startup-folder shortcut manager and WScript.Shell `.lnk` store.
   - `SingleInstance/` — named mutex + flash event.
   - `Vocabulary/` — write-once `vocabulary.txt` header seeding.
-  - `Tray/` — hidden main form, tray icon states (idle/listening/transcribing/failed), flash, notifications, Exit menu.
-- `tests/Stt.Tests/` — headless tests for the testable core (config, logging, autostart, single instance, vocabulary, paths/icons).
+  - `Tray/` — hidden main form, tray icon states (idle/listening/transcribing/failed), hotkey tooltip, flash, notifications, Exit menu.
+  - `Hotkeys/` — `RegisterHotKey` registrar + primary/fallback binding logic.
+  - `Audio/` — NAudio WASAPI shared-mode event-driven capture, mono downmix + 16 kHz resample, system sound cues.
+  - `Backend/` — `ITranscriptionBackend` contract, typed failures, lazy resident Whisper.net local backend (CUDA12 pinned + silero VAD).
+  - `Clipboard/` — `CF_UNICODETEXT` writer with `OpenClipboard` retry/backoff and sequence-number verification.
+  - `Sessions/` — Dictation Session lifecycle state machine (idle/listening/transcribing/failed).
+- `tests/Stt.Tests/` — headless tests for config, logging, autostart, single instance, vocabulary, hotkeys, audio pipeline, clipboard writer, local backend failures, session state machine, log redaction.
 - `scripts/publish.ps1` — publish helper.
 
 ## Publish
@@ -43,10 +48,43 @@ Published exe: `C:\Users\prate\apps\stt\stt.exe`.
 - `%LOCALAPPDATA%\stt\logs\stt.log` (+ `stt.1.log`, `stt.2.log`) — rotating Info log, ~1 MB × 3 files. Never logs transcript text, audio, or clipboard contents.
 - `%LOCALAPPDATA%\stt\models\` — model weights (manual provisioning, not downloaded by the app).
 
+## Model provisioning (manual, no app download)
+
+Both GGUF files live under `%LOCALAPPDATA%\stt\models\` (or next to the configured `model.file` for the VAD model):
+
+| artifact | default path | size (bytes) | SHA-256 |
+|---|---|---:|---|
+| Transcription model (fp16 `large-v3-turbo`) | `%LOCALAPPDATA%\stt\models\ggml-large-v3-turbo.bin` | 1,624,555,275 | `1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69` |
+| Inference VAD (silero) | `%LOCALAPPDATA%\stt\models\ggml-silero-v6.2.0.bin` | 885,098 | `2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987` |
+
+Sources:
+
+- Transcription model: `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin`
+- Silero VAD: `https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin`
+
+Verify each with `Get-FileHash -Algorithm SHA256` before placing it. Whisper.net 1.9.1 has no
+transcription-builder VAD option; silero is a separate `WhisperVadFactory`/`WhisperVadProcessor`
+model, and VAD is on by default (`vad.threshold`, default 0.5; other silero parameters at
+library defaults). The VAD model path convention is a **sibling of the configured `model.file`**
+(`ggml-silero-v6.2.0.bin`); there is no config key. A missing/unreadable VAD model surfaces as a
+typed model-load failure (failed tray state + notification), never a silent VAD disable.
+
+CUDA 12 runtime: `C:\Users\prate\cuda12-runtime\bin` on `PATH` with cuBLAS 12, cuDNN 9, and
+`cudart64_12.dll` (the Cuda12 NuGet package does not bundle cudart). Runtime is pinned via
+`RuntimeOptions.RuntimeLibraryOrder` to `backend.runtime` (`cuda` -> Cuda12, `cpu` -> Cpu,
+`vulkan` -> Vulkan) and proven with `RuntimeOptions.LoadedLibrary`; mismatch is a model-load
+failure (no silent fallback).
+
 ## Behavior notes
 
-- Hidden main form + `NotifyIcon`. Tray context menu has `Exit`. Tray states idle/listening/transcribing/failed; ticket 01 starts idle.
+- Hidden main form + `NotifyIcon`. Tray context menu has `Exit`. Tray states idle/listening/transcribing/failed; tooltip includes the active hotkey combo.
 - Single instance: named mutex `Local\SttLocalDictation.Instance` + flash event `Local\SttLocalDictation.Flash`. A second launch exits immediately and flashes the running instance's tray icon (acknowledgement, not an error).
 - Config invalid values fall back per key to defaults, are logged, and trigger one "config invalid — using defaults" tray notification. Unknown keys are ignored with a log line.
 - Autostart defaults on: Startup-folder shortcut `stt.lnk` pointing at the published exe (`Environment.SpecialFolder.Startup`). `"autostart": false` removes it. Missing shortcuts self-heal and stale targets refresh on next launch.
+- Hotkey: configured combo (default `Ctrl+Alt+D`) binds first, then `Ctrl+Alt+Space`; tray tooltip shows the active combo. Neither binding -> tray error + exit. Unparseable configured hotkey falls back with a log line.
+- Toggle (ticket 02): starts default-device capture immediately, two rising system-beep cues, listening state; next Toggle stops capture with one beep, transcribing state. First Toggle lazily starts model loading while capture continues; the resident model waits for readiness on first Batch Transcription. Missing/disabled default recording device fails immediately (failed state + notification, no session starts).
+- Transcription is one in-memory pass on 16 kHz mono float32 (no temp WAV), English `WithLanguage("en")`, greedy/beam per `beamSize`, inference VAD per `vad.threshold`; transcript is Written Form verbatim, no post-processing.
+- Clipboard delivery writes `CF_UNICODETEXT` with `OpenClipboard` retry/backoff and `GetClipboardSequenceNumber` verification; no save/restore, transcript stays on the clipboard. Empty transcript writes nothing and returns idle. Automatic Focus App insertion lands in ticket 04.
+- Toggle during transcription is ignored (busy icon); Toggle in failed state re-arms to idle; success returns to idle. Cancellation on shutdown/teardown produces no transcript and is not a failure.
+- Audio lives only in memory and is zeroed/discarded after transcription or any failure/teardown. Logs never contain transcript text, audio, or clipboard contents.
 - App runs hidden headlessly for smoke testing; close gracefully by posting `WM_CLOSE` to the hidden `stt` window (or use tray `Exit`).

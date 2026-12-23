@@ -1,6 +1,11 @@
+using Stt.Audio;
 using Stt.Autostart;
+using Stt.Backend;
+using Stt.Clipboard;
 using Stt.Config;
+using Stt.Hotkeys;
 using Stt.Logging;
+using Stt.Sessions;
 using Stt.SingleInstance;
 using Stt.Tray;
 using Stt.Vocabulary;
@@ -85,6 +90,58 @@ internal static class Program
         tray.Show();
         form.FormClosed += (_, _) => log.Info("lifecycle: exit requested");
 
+        // Register the Toggle hotkey on the UI-thread message pump: configured primary, then
+        // Ctrl+Alt+Space fallback. Neither binding wins -> tray error + exit.
+        using var hotkeyRegistrar = new Win32HotkeyRegistrar(form.Handle);
+        var hotkeyBinding = HotkeyBinder.Bind(hotkeyRegistrar, config.Hotkey.ToString(), log);
+        if (hotkeyBinding is null)
+        {
+            tray.SetState(TrayState.Failed);
+            tray.ShowNotification("stt", "could not register hotkey — exiting", ToolTipIcon.Error);
+            log.Error("hotkey: no combo could be registered; showing tray error and exiting");
+            var exitTimer = new System.Windows.Forms.Timer { Interval = 2500 };
+            exitTimer.Tick += (_, _) =>
+            {
+                exitTimer.Stop();
+                exitTimer.Dispose();
+                form.Close();
+            };
+            exitTimer.Start();
+            Application.Run(form);
+            log.Info("lifecycle: shutdown complete");
+            return 1;
+        }
+
+        tray.SetHotkey(hotkeyBinding.ActiveLabel);
+        log.Info($"tray: active hotkey={hotkeyBinding.ActiveLabel}");
+
+        using var backend = new LocalWhisperBackend(LocalWhisperBackendOptions.FromConfig(config), log);
+        var clipboardWriter = new WindowsClipboardWriter(new Win32ClipboardNative(), log);
+        var delivery = new ClipboardTranscriptDelivery(clipboardWriter, log);
+        var feedback = new TraySessionFeedback(tray, form);
+        using var controller = new DictationController(
+            config,
+            backend,
+            new DefaultAudioCaptureFactory(),
+            delivery,
+            feedback,
+            new SystemSoundCues(),
+            log);
+
+        async void OnHotkeyPressed()
+        {
+            try
+            {
+                await controller.ToggleAsync();
+            }
+            catch (Exception ex)
+            {
+                log.Error("session: unhandled toggle error", ex);
+            }
+        }
+
+        hotkeyRegistrar.HotkeyPressed += OnHotkeyPressed;
+
         guard.FlashRequested += () =>
         {
             try
@@ -117,6 +174,17 @@ internal static class Program
         }
 
         Application.Run(form);
+
+        hotkeyRegistrar.HotkeyPressed -= OnHotkeyPressed;
+        try
+        {
+            controller.ShutdownAsync().GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            log.Error("lifecycle: shutdown error", ex);
+        }
+
         log.Info("lifecycle: shutdown complete");
         return 0;
     }
