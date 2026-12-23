@@ -1,0 +1,68 @@
+{
+  "tier": "regression",
+  "description": "Regression tier: the 8 existing TTS clips from stt-measure (5-115 s), reused unchanged except the numbers_30 reference is Written Form (spec 9.1, 9.2). Audio is regenerated locally by scripts/synth_regression.ps1 and is not checked in.",
+  "gate": {
+    "max_abs_wer_regression_vs_baseline": 0.02
+  },
+  "baseline_results": "../../research/whispernet-harness/results/wn-turbo-greedy.json",
+  "baseline_note": "Whisper.net 1.9.1 fp16 GGUF turbo, CUDA12, greedy, VAD off (ticket 13, spec 8). Baseline WER is recomputed from those transcripts against the corrected Written Form references so numbers_30 is comparable.",
+  "vocabulary_file": "../references/vocabulary.txt",
+  "clips": [
+    {
+      "name": "cmd_short",
+      "category": "command",
+      "wav": "../audio/regression/cmd_short.wav",
+      "reference_file": "../references/regression/cmd_short.txt",
+      "duration_s": 5.21
+    },
+    {
+      "name": "jargon_60",
+      "category": "names-technical-jargon",
+      "wav": "../audio/regression/jargon_60.wav",
+      "reference_file": "../references/regression/jargon_60.txt",
+      "duration_s": 59.1
+    },
+    {
+      "name": "jargon_60_silence",
+      "category": "trailing-silence",
+      "wav": "../audio/regression/jargon_60_silence.wav",
+      "reference_from": "jargon_60",
+      "duration_s": 62.1
+    },
+    {
+      "name": "numbers_30",
+      "category": "numbers-dates-currency",
+      "wav": "../audio/regression/numbers_30.wav",
+      "reference_file": "../references/regression/numbers_30.txt",
+      "duration_s": 32.75
+    },
+    {
+      "name": "prose_120",
+      "category": "long-form",
+      "wav": "../audio/regression/prose_120.wav",
+      "reference_file": "../references/regression/prose_120.txt",
+      "duration_s": 115.25
+    },
+    {
+      "name": "prose_30",
+      "category": "prose",
+      "wav": "../audio/regression/prose_30.wav",
+      "reference_file": "../references/regression/prose_30.txt",
+      "duration_s": 26.53
+    },
+    {
+      "name": "prose_30_silence",
+      "category": "trailing-silence",
+      "wav": "../audio/regression/prose_30_silence.wav",
+      "reference_from": "prose_30",
+      "duration_s": 29.53
+    },
+    {
+      "name": "prose_60",
+      "category": "prose",
+      "wav": "../audio/regression/prose_60.wav",
+      "reference_file": "../references/regression/prose_60.txt",
+      "duration_s": 57.81
+    }
+  ]
+}

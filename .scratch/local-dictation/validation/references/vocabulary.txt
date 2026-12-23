@@ -1,0 +1,12 @@
+# Test Vocabulary for validation. One term per line, exactly as it should be spelled.
+# Comment lines are ignored by the harness (same format as %LOCALAPPDATA%\stt\vocabulary.txt).
+Kubernetes
+gRPC
+Redis cache
+WebSocket
+OAuth2
+DATABASE_URL
+Let's Encrypt
+microservices
+read replica
+ingress controller

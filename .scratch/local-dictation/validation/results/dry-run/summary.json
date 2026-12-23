@@ -1,0 +1,639 @@
+{
+  "dry_run": true,
+  "ticket": "07-validation-harness",
+  "generated_at_utc": "2026-12-23T18:46:01Z",
+  "environment": {
+    "model": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-whispernet\\models\\ggml-large-v3-turbo.bin",
+    "model_sha256": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
+    "model_bytes": 1624555275,
+    "runtime_forced": "Cuda12",
+    "runtime_loaded": "Cuda12",
+    "whisper_net_version": "1.9.1.0",
+    "dotnet_version": "10.0.16",
+    "os_version": "Microsoft Windows NT 10.0.26300.0",
+    "vad_model": "C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin",
+    "vad_model_sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987",
+    "vad_model_bytes": null,
+    "vad_threshold": 0.5,
+    "cuda_runtime_on_path": "C:\\Users\\prate\\cuda12-runtime\\bin\\cudart64_12.dll",
+    "gpu": {
+      "Samples": 133,
+      "PeakVramMb": 2785,
+      "AvgVramMb": 2635,
+      "SmClockAvgMhz": 2397,
+      "TempMaxC": 65,
+      "PowerAvgW": 46,
+      "UtilAvgPct": 45
+    }
+  },
+  "config_used": {
+    "BackendRuntime": "cuda",
+    "Language": "en",
+    "Beam": "greedy",
+    "Sampling": "greedy",
+    "VadEnabled": true,
+    "VadThreshold": 0.5,
+    "PromptEnabled": false,
+    "CarryInitialPrompt": false,
+    "Threads": "default"
+  },
+  "regression": {
+    "scored_file": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\07\\.scratch\\local-dictation\\validation\\results\\dry-run\\regression-scored.json",
+    "results_vad_on_file": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\07\\.scratch\\local-dictation\\validation\\results\\dry-run\\regression-vad-on.json",
+    "results_vad_off_file": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\07\\.scratch\\local-dictation\\validation\\results\\dry-run\\regression-vad-off.json",
+    "gates": {
+      "regression_vs_baseline": {
+        "passed": true,
+        "tolerance_abs_wer": 0.02,
+        "violations": [],
+        "per_clip": {
+          "cmd_short": {
+            "current_wer": 0.0,
+            "baseline_wer": 0.0,
+            "delta_abs": 0.0,
+            "passed": true,
+            "reason": null
+          },
+          "jargon_60": {
+            "current_wer": 0.0792,
+            "baseline_wer": 0.0891,
+            "delta_abs": -0.0099,
+            "passed": true,
+            "reason": null
+          },
+          "jargon_60_silence": {
+            "current_wer": 0.0792,
+            "baseline_wer": 0.0891,
+            "delta_abs": -0.0099,
+            "passed": true,
+            "reason": null
+          },
+          "numbers_30": {
+            "current_wer": 0.0,
+            "baseline_wer": 0.0,
+            "delta_abs": 0.0,
+            "passed": true,
+            "reason": null
+          },
+          "prose_120": {
+            "current_wer": 0.0044,
+            "baseline_wer": 0.0133,
+            "delta_abs": -0.0089,
+            "passed": true,
+            "reason": null
+          },
+          "prose_30": {
+            "current_wer": 0.0,
+            "baseline_wer": 0.0,
+            "delta_abs": 0.0,
+            "passed": true,
+            "reason": null
+          },
+          "prose_30_silence": {
+            "current_wer": 0.0,
+            "baseline_wer": 0.0,
+            "delta_abs": 0.0,
+            "passed": true,
+            "reason": null
+          },
+          "prose_60": {
+            "current_wer": 0.0094,
+            "baseline_wer": 0.0094,
+            "delta_abs": 0.0,
+            "passed": true,
+            "reason": null
+          }
+        }
+      },
+      "hard_failures_machine": {
+        "status": "pass",
+        "passed": true,
+        "flagged_clips": [],
+        "note": "Machine candidates only; human ear pass is a separate gate."
+      },
+      "ear_review": {
+        "status": "pending",
+        "passed": false,
+        "threshold": "every transcript ear-passed"
+      },
+      "overall": {
+        "passed": false,
+        "status": "fail_or_pending",
+        "gates_evaluated": [
+          "regression_vs_baseline",
+          "hard_failures_machine",
+          "ear_review"
+        ]
+      }
+    },
+    "vad_delta": {
+      "aggregate_wer_vad_on": 0.0256,
+      "aggregate_wer_vad_off": 0.0312,
+      "aggregate_wer_delta_on_minus_off": -0.0056,
+      "aggregate_wer_ticket13_baseline": 0.0312,
+      "aggregate_wer_delta_on_minus_baseline": -0.0056,
+      "note": "Ticket-13 baseline is Whisper.net fp16 greedy VAD-off; validation ships VAD on. Delta is reported explicitly, never folded into the baseline.",
+      "per_clip": {
+        "cmd_short": {
+          "wer_vad_on": 0.0,
+          "wall_warm_vad_on_s": 0.46,
+          "duration_s": 5.21,
+          "vad_segments_on": 1,
+          "vad_speech_s_on": 4.44,
+          "wer_vad_off": 0.0,
+          "wer_delta_on_minus_off": 0.0,
+          "wall_warm_vad_off_s": 0.49,
+          "transcripts_identical": true,
+          "baseline_ticket13_wer": 0.0,
+          "delta_vs_ticket13_baseline": 0.0
+        },
+        "jargon_60": {
+          "wer_vad_on": 0.0792,
+          "wall_warm_vad_on_s": 1.72,
+          "duration_s": 59.1,
+          "vad_segments_on": 9,
+          "vad_speech_s_on": 52.02,
+          "wer_vad_off": 0.0891,
+          "wer_delta_on_minus_off": -0.0099,
+          "wall_warm_vad_off_s": 1.94,
+          "transcripts_identical": false,
+          "baseline_ticket13_wer": 0.0891,
+          "delta_vs_ticket13_baseline": -0.0099
+        },
+        "jargon_60_silence": {
+          "wer_vad_on": 0.0792,
+          "wall_warm_vad_on_s": 1.8,
+          "duration_s": 62.1,
+          "vad_segments_on": 9,
+          "vad_speech_s_on": 52.02,
+          "wer_vad_off": 0.0891,
+          "wer_delta_on_minus_off": -0.0099,
+          "wall_warm_vad_off_s": 1.86,
+          "transcripts_identical": false,
+          "baseline_ticket13_wer": 0.0891,
+          "delta_vs_ticket13_baseline": -0.0099
+        },
+        "numbers_30": {
+          "wer_vad_on": 0.0,
+          "wall_warm_vad_on_s": 0.88,
+          "duration_s": 32.75,
+          "vad_segments_on": 11,
+          "vad_speech_s_on": 26.96,
+          "wer_vad_off": 0.0,
+          "wer_delta_on_minus_off": 0.0,
+          "wall_warm_vad_off_s": 1.29,
+          "transcripts_identical": true,
+          "baseline_ticket13_wer": 0.0,
+          "delta_vs_ticket13_baseline": 0.0
+        },
+        "prose_120": {
+          "wer_vad_on": 0.0044,
+          "wall_warm_vad_on_s": 3.17,
+          "duration_s": 115.25,
+          "vad_segments_on": 28,
+          "vad_speech_s_on": 94.88,
+          "wer_vad_off": 0.0133,
+          "wer_delta_on_minus_off": -0.0089,
+          "wall_warm_vad_off_s": 4.18,
+          "transcripts_identical": false,
+          "baseline_ticket13_wer": 0.0133,
+          "delta_vs_ticket13_baseline": -0.0089
+        },
+        "prose_30": {
+          "wer_vad_on": 0.0,
+          "wall_warm_vad_on_s": 0.77,
+          "duration_s": 26.53,
+          "vad_segments_on": 5,
+          "vad_speech_s_on": 22.3,
+          "wer_vad_off": 0.0,
+          "wer_delta_on_minus_off": 0.0,
+          "wall_warm_vad_off_s": 0.75,
+          "transcripts_identical": true,
+          "baseline_ticket13_wer": 0.0,
+          "delta_vs_ticket13_baseline": 0.0
+        },
+        "prose_30_silence": {
+          "wer_vad_on": 0.0,
+          "wall_warm_vad_on_s": 0.76,
+          "duration_s": 29.53,
+          "vad_segments_on": 5,
+          "vad_speech_s_on": 22.3,
+          "wer_vad_off": 0.0,
+          "wer_delta_on_minus_off": 0.0,
+          "wall_warm_vad_off_s": 0.73,
+          "transcripts_identical": true,
+          "baseline_ticket13_wer": 0.0,
+          "delta_vs_ticket13_baseline": 0.0
+        },
+        "prose_60": {
+          "wer_vad_on": 0.0094,
+          "wall_warm_vad_on_s": 1.59,
+          "duration_s": 57.81,
+          "vad_segments_on": 13,
+          "vad_speech_s_on": 48.13,
+          "wer_vad_off": 0.0094,
+          "wer_delta_on_minus_off": 0.0,
+          "wall_warm_vad_off_s": 1.54,
+          "transcripts_identical": true,
+          "baseline_ticket13_wer": 0.0094,
+          "delta_vs_ticket13_baseline": 0.0
+        }
+      }
+    },
+    "strict_summary": {
+      "vocabulary": {
+        "expected_occurrences": 20,
+        "exact_occurrences": 6,
+        "exact_matched_occurrences": 6,
+        "exact_rate": 0.3,
+        "unspoken_occurrences": 0,
+        "terms": {
+          "Kubernetes": {
+            "expected": 2,
+            "exact": 2,
+            "exact_matched": 2,
+            "unspoken": 0
+          },
+          "gRPC": {
+            "expected": 2,
+            "exact": 0,
+            "exact_matched": 0,
+            "unspoken": 0
+          },
+          "Redis cache": {
+            "expected": 2,
+            "exact": 0,
+            "exact_matched": 0,
+            "unspoken": 0
+          },
+          "WebSocket": {
+            "expected": 2,
+            "exact": 0,
+            "exact_matched": 0,
+            "unspoken": 0
+          },
+          "OAuth2": {
+            "expected": 2,
+            "exact": 0,
+            "exact_matched": 0,
+            "unspoken": 0
+          },
+          "DATABASE_URL": {
+            "expected": 2,
+            "exact": 0,
+            "exact_matched": 0,
+            "unspoken": 0
+          },
+          "Let's Encrypt": {
+            "expected": 2,
+            "exact": 0,
+            "exact_matched": 0,
+            "unspoken": 0
+          },
+          "microservices": {
+            "expected": 2,
+            "exact": 2,
+            "exact_matched": 2,
+            "unspoken": 0
+          },
+          "read replica": {
+            "expected": 2,
+            "exact": 0,
+            "exact_matched": 0,
+            "unspoken": 0
+          },
+          "ingress controller": {
+            "expected": 2,
+            "exact": 2,
+            "exact_matched": 2,
+            "unspoken": 0
+          }
+        },
+        "passed_exact_all": false,
+        "passed_unspoken": true
+      },
+      "written_form": {
+        "tokens_checked": 9,
+        "tokens_present_exact": 8,
+        "all_present": false,
+        "missing": [
+          {
+            "clip": "numbers_30",
+            "token": "2:15",
+            "kind": "time",
+            "found_exact": false
+          }
+        ]
+      }
+    },
+    "passed": false
+  },
+  "acceptance": {
+    "scored_file": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\07\\.scratch\\local-dictation\\validation\\results\\dry-run\\acceptance-scored.json",
+    "status": "blocked_missing_audio",
+    "gates": {
+      "aggregate_content_wer": {
+        "status": "not_run",
+        "passed": false,
+        "value": null,
+        "threshold": "<= 0.10",
+        "reason": "acceptance audio not recorded / harness not run"
+      },
+      "max_clip_content_wer": {
+        "status": "not_run",
+        "passed": false,
+        "value": null,
+        "threshold": "<= 0.20",
+        "reason": "acceptance audio not recorded / harness not run"
+      },
+      "strict_written_form": {
+        "status": "not_run",
+        "passed": false,
+        "value": null,
+        "threshold": "all exact",
+        "reason": "acceptance audio not recorded / harness not run"
+      },
+      "vocabulary_exact": {
+        "status": "not_run",
+        "passed": false,
+        "value": null,
+        "threshold": ">= 0.90",
+        "reason": "acceptance audio not recorded / harness not run"
+      },
+      "unspoken_vocabulary": {
+        "status": "not_run",
+        "passed": false,
+        "value": null,
+        "threshold": "== 0",
+        "reason": "acceptance audio not recorded / harness not run"
+      },
+      "hard_failures": {
+        "status": "not_run",
+        "passed": false,
+        "value": null,
+        "threshold": "none",
+        "reason": "acceptance audio not recorded / harness not run"
+      },
+      "ear_review": {
+        "status": "pending",
+        "passed": false,
+        "threshold": "every transcript ear-passed"
+      },
+      "overall": {
+        "passed": false,
+        "status": "not_run",
+        "gates_evaluated": [
+          "aggregate_content_wer",
+          "max_clip_content_wer",
+          "strict_written_form",
+          "vocabulary_exact",
+          "unspoken_vocabulary",
+          "hard_failures",
+          "ear_review"
+        ]
+      }
+    },
+    "missing_audio_clips": [
+      "ac01_command",
+      "ac02_prose",
+      "ac03_jargon",
+      "ac04_numbers",
+      "ac05_identifiers",
+      "ac06_long",
+      "ac07_names",
+      "ac08_prose_short",
+      "ac09_no_speech",
+      "ac10_trailing_silence"
+    ],
+    "passed": false
+  },
+  "ab": {
+    "scored_file": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\07\\.scratch\\local-dictation\\validation\\results\\dry-run\\ab\\ab-scored.json",
+    "passed": false,
+    "requires_fallback": true,
+    "gates": {
+      "no_loops_or_hallucination": {
+        "passed": true,
+        "issues": [],
+        "description": "No repetition loops, hallucination candidates, dropped-sentence candidates, or unspoken Vocabulary in any arm."
+      },
+      "carry_retains_target": {
+        "passed": false,
+        "initial_only_retained_target": false,
+        "carry_on_retained_target": false,
+        "prompt_off_retained_target": true,
+        "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+      },
+      "prompt_on_jargon_not_worse": {
+        "passed": true,
+        "comparisons": {
+          "prompt_on_carry_off": {
+            "exact_matched": 8,
+            "off_exact_matched": 3,
+            "not_worse_exact": true,
+            "wer": 0.0594,
+            "off_wer": 0.0792,
+            "worse_wer": false
+          },
+          "prompt_on_carry_on": {
+            "exact_matched": 8,
+            "off_exact_matched": 3,
+            "not_worse_exact": true,
+            "wer": 0.0594,
+            "off_wer": 0.0792,
+            "worse_wer": false
+          }
+        },
+        "description": "Prompt-on improves or at least matches prompt-off exact-term spelling on jargon_60."
+      }
+    },
+    "fallback_triggers": {
+      "drop_to_initial_only": {
+        "triggered": false,
+        "issues": [],
+        "action": "drop carry, ship prompt initial-only (WithCarryInitialPrompt(false))"
+      },
+      "remove_terms": {
+        "triggered": true,
+        "terms": [
+          "Kubernetes"
+        ],
+        "action": "remove the worsened term(s) from the test Vocabulary and record as a known limitation"
+      },
+      "drop_prompt_path": {
+        "triggered": false,
+        "comparisons": {
+          "prompt_on_carry_off": {
+            "worse": false,
+            "wer": 0.0594,
+            "off_wer": 0.0792
+          },
+          "prompt_on_carry_on": {
+            "worse": false,
+            "wer": 0.0594,
+            "off_wer": 0.0792
+          }
+        },
+        "action": "drop the prompt path (ship prompt off) rather than ship a harmful nudge"
+      }
+    },
+    "jargon_metrics": {
+      "prompt_off": {
+        "exact_matched": 3,
+        "expected": 10,
+        "per_term": {
+          "Kubernetes": 1,
+          "gRPC": 0,
+          "Redis cache": 0,
+          "WebSocket": 0,
+          "OAuth2": 0,
+          "DATABASE_URL": 0,
+          "Let's Encrypt": 0,
+          "microservices": 1,
+          "read replica": 0,
+          "ingress controller": 1
+        },
+        "wer": 0.0792,
+        "transcript": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to grpc with protocol buffers version 3. The Kubernetes cluster runs on node pools tagged worker pool alpha, and the ingress controller is configured with TLS termination using let's encrypt certificates. Please update the environment variable database_url to point at the red replica, bump the container image to version 2.14.7 RC1, and rear on the integration test suite, especially the tests covering OAuth 2 token refresh and the web socket streaming layer. Also file a ticket about the memory leak in the REDIs cache eviction policy."
+      },
+      "prompt_on_carry_off": {
+        "exact_matched": 8,
+        "expected": 10,
+        "per_term": {
+          "Kubernetes": 1,
+          "gRPC": 1,
+          "Redis cache": 1,
+          "WebSocket": 1,
+          "OAuth2": 1,
+          "DATABASE_URL": 0,
+          "Let's Encrypt": 1,
+          "microservices": 1,
+          "read replica": 0,
+          "ingress controller": 1
+        },
+        "wer": 0.0594,
+        "transcript": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to gRPC with protocol buffers version 3. The Kubernetes cluster runs on node pools tagged worker pool alpha, and the ingress controller is configured with TLS termination using Let's Encrypt certificates. Please update the environment variable database_URL to point at the red replica, bump the container image to version 2.14.7RC1, and rear on the integration test suite, especially the tests covering OAuth2 token refresh and the WebSocket streaming layer. Also file a ticket about the memory leak in the Redis cache eviction policy."
+      },
+      "prompt_on_carry_on": {
+        "exact_matched": 8,
+        "expected": 10,
+        "per_term": {
+          "Kubernetes": 1,
+          "gRPC": 1,
+          "Redis cache": 1,
+          "WebSocket": 1,
+          "OAuth2": 1,
+          "DATABASE_URL": 0,
+          "Let's Encrypt": 1,
+          "microservices": 1,
+          "read replica": 0,
+          "ingress controller": 1
+        },
+        "wer": 0.0594,
+        "transcript": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to gRPC with protocol buffers version 3. The Kubernetes cluster runs on node pools tagged worker pool alpha, and the ingress controller is configured with TLS termination using Let's Encrypt certificates. Please update the environment variable database_URL to point at the red replica, bump the container image to version 2.14.7RC1, and rear on the integration test suite, especially the tests covering OAuth2 token refresh and the WebSocket streaming layer. Also file a ticket about the memory leak in the Redis cache eviction policy."
+      }
+    },
+    "long_metrics": {
+      "prompt_off": {
+        "clip_name": "ab_long",
+        "target": {
+          "term": "Kubernetes",
+          "present_exact": true,
+          "occurrences": 1,
+          "positions": [
+            0.939
+          ],
+          "near_end": true,
+          "fraction_threshold": 0.75
+        },
+        "wer": 0.0,
+        "hard_flags_passed": true,
+        "transcript": "Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple, a notebook, a glass of water, and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab, because switching between tasks quietly drains the energy you need for careful thinking. Around midday, step away from the screen for ten minutes. Walk to the window, stretch your shoulders, and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning, answer the messages that need a short reply, and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud, check the numbers twice, and ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved, and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside, and they cost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the Kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find."
+      },
+      "prompt_on_carry_off": {
+        "clip_name": "ab_long",
+        "target": {
+          "term": "Kubernetes",
+          "present_exact": false,
+          "occurrences": 0,
+          "positions": [],
+          "near_end": false,
+          "fraction_threshold": 0.75
+        },
+        "wer": 0.0305,
+        "hard_flags_passed": true,
+        "transcript": "Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple, a notebook, a glass of water, and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab, because switching between tasks quietly drains the energy you need for careful thinking. Around midday, step away from the screen for 10 minutes. Walk to the window, stretch your shoulders, and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning. Answer the messages that need a short reply, and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud. Check the numbers twice, and ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved, and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside, and they cost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the \"Cubernets cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find.\" The rollback plan is easy to find."
+      },
+      "prompt_on_carry_on": {
+        "clip_name": "ab_long",
+        "target": {
+          "term": "Kubernetes",
+          "present_exact": false,
+          "occurrences": 0,
+          "positions": [],
+          "near_end": false,
+          "fraction_threshold": 0.75
+        },
+        "wer": 0.0102,
+        "hard_flags_passed": true,
+        "transcript": "Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple, a notebook, a glass of water, and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab, because switching between tasks quietly drains the energy you need for careful thinking. around midday, step away from the screen for 10 minutes. Walk to the window, stretch your shoulders, and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning, answer the messages that need a short reply, and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud, check the numbers twice, and ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved, and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside, and they lost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the Kubernets cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find."
+      }
+    }
+  },
+  "ear_review": {
+    "status": "pending",
+    "passed": false
+  },
+  "side_effects_and_failures": [
+    {
+      "kind": "strict_written_form_failure",
+      "clip": "numbers_30",
+      "token": "2:15",
+      "token_kind": "time",
+      "detail": "Engine output differs from the Written Form reference token (not hidden by content WER)."
+    },
+    {
+      "kind": "ab_fallback_trigger",
+      "trigger": "remove_terms",
+      "detail": {
+        "triggered": true,
+        "terms": [
+          "Kubernetes"
+        ],
+        "action": "remove the worsened term(s) from the test Vocabulary and record as a known limitation"
+      }
+    },
+    {
+      "kind": "acceptance_not_run",
+      "detail": "Real-mic acceptance corpus not recorded (ticket 08 ready-for-human).",
+      "missing_clips": [
+        "ac01_command",
+        "ac02_prose",
+        "ac03_jargon",
+        "ac04_numbers",
+        "ac05_identifiers",
+        "ac06_long",
+        "ac07_names",
+        "ac08_prose_short",
+        "ac09_no_speech",
+        "ac10_trailing_silence"
+      ]
+    },
+    {
+      "kind": "ear_review_pending",
+      "detail": "Machine hard-failure checks ran; human ear pass is pending for every transcript."
+    },
+    {
+      "kind": "vad_model_provisioned_manually",
+      "detail": "ggml-silero-v6.2.0.bin downloaded manually to %LOCALAPPDATA%\\stt\\models\\ for dry run; no product network code."
+    }
+  ],
+  "overall": {
+    "dry_run_regression_wer_gate": true,
+    "dry_run_regression_overall": false,
+    "dry_run_ab_passed": false,
+    "dry_run_ab_requires_fallback": true,
+    "acceptance_status": "blocked_missing_audio",
+    "note": "Dry run only: regression WER gate + machine hard-failure checks ran; ear review pending, acceptance tier not recorded/run, A/B fallback trigger recorded."
+  }
+}
