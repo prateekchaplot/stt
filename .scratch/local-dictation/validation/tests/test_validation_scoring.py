@@ -152,6 +152,17 @@ class StrictWrittenFormTests(unittest.TestCase):
         self.assertIn("March 3, 2025", missing)
         self.assertIn("2:15", missing)
 
+    def test_currency_token_excludes_trailing_comma_punctuation(self):
+        ref = "The quarterly budget increased by 8.5% to \u20ac3,082,000, and the renewal is due later."
+        tokens = vs.extract_written_form_tokens(ref)
+        currency = [t for t in tokens if t["kind"] == "currency"]
+        self.assertEqual(currency, [{"token": "\u20ac3,082,000", "kind": "currency"}])
+        strict = vs.check_written_form(
+            ref,
+            "The quarterly budget increased by 8.5% to \u20ac3,082,000 and the renewal is due later.",
+        )
+        self.assertTrue(strict["all_present"], strict["missing"])
+
     def test_full_numbers_reference_passes_when_written_form_exact(self):
         hyp = (
             "Let me confirm the details. The invoice number is 447-2913, dated March 3, 2025. "
@@ -469,6 +480,50 @@ class ManifestAndCorpusContractTests(unittest.TestCase):
     def test_recording_script_and_synth_script_exist(self):
         self.assertTrue((VALIDATION / "scripts" / "record_acceptance.ps1").exists())
         self.assertTrue((VALIDATION / "scripts" / "synth_regression.ps1").exists())
+
+
+class RunTierCliTests(unittest.TestCase):
+    def test_harness_command_includes_vocabulary_and_carry_when_given(self):
+        import run_tier
+        cmd = run_tier.build_harness_cmd(
+            "dotnet", "harness.dll", "manifest.json", "model.bin", "vad.bin",
+            "on", "out.json", threshold=0.5, vocabulary="vocab.txt", carry=True,
+        )
+        self.assertIn("--vocabulary", cmd)
+        self.assertEqual(cmd[cmd.index("--vocabulary") + 1], "vocab.txt")
+        self.assertEqual(cmd[cmd.index("--carry") + 1], "on")
+        off = run_tier.build_harness_cmd(
+            "dotnet", "harness.dll", "manifest.json", "model.bin", "vad.bin",
+            "off", "out.json", threshold=0.5, vocabulary=None, carry=False,
+        )
+        self.assertNotIn("--vocabulary", off)
+        self.assertEqual(off[off.index("--carry") + 1], "off")
+
+
+class ValidationSummaryTests(unittest.TestCase):
+    def test_summary_rolls_up_gates_fallback_and_pending_ear_review(self):
+        import summarize_validation as sv
+        reg = {"gates": {"regression_vs_baseline": {"passed": True}, "ear_review": {"status": "pending", "passed": False}},
+               "passed": False, "run_metadata": {"ModelSha256": "abc", "ConfigUsed": {"VadEnabled": True}},
+               "strict_summary": {"written_form": {"missing": [{"clip": "numbers_30", "token": "2:15"}]}}}
+        acc = {"gates": {"strict_written_form": {"passed": False}, "ear_review": {"status": "pending", "passed": False}},
+               "passed": False, "run_metadata": {"ModelSha256": "abc", "ConfigUsed": {"PromptEnabled": True, "CarryInitialPrompt": True}},
+               "strict_summary": {"written_form": {"missing": [{"clip": "ac04_numbers", "token": "April 15"}]},
+                                  "vocabulary": {"exact_rate": 0.6667}}}
+        ab = {"gates": {}, "passed": False, "requires_fallback": False,
+              "fallback_triggers": {"drop_to_initial_only": {"triggered": False},
+                                    "remove_terms": {"triggered": False},
+                                    "drop_prompt_path": {"triggered": False}}}
+        out = sv.build_summary(reg, acc, ab, generated_at="2026-01-01T00:00:00Z")
+        self.assertFalse(out["validation_complete"])
+        self.assertEqual(out["ear_review"]["status"], "pending")
+        self.assertFalse(out["ear_review"]["passed"])
+        self.assertTrue(out["regression"]["gates"]["regression_vs_baseline"]["passed"])
+        self.assertFalse(out["acceptance"]["gates"]["strict_written_form"]["passed"])
+        self.assertFalse(out["ab"]["requires_fallback"])
+        self.assertEqual(out["model_sha256"], "abc")
+        self.assertEqual(out["ticket"], "09-accuracy-validation-report")
+        self.assertTrue(out["side_effects"])
 
 
 class CliTests(unittest.TestCase):

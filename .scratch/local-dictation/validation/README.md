@@ -9,7 +9,7 @@ Two-tier, repeatable accuracy validation for the shipped configuration:
 - **inference VAD on** (`vad.threshold` 0.5), using Whisper.net 1.9.1's separate silero VAD processor
 - starts from the ticket-13 `research/whispernet-harness` (WAV loader, GPU poller, result schema) and reuses its content-WER normalization verbatim (`research/whispernet-harness/wer.py`)
 
-See [report.md](report.md) for the report skeleton with the regression-tier dry-run results and explicit pass/fail fields.
+See [report.md](report.md) for the ticket-09 validation report: both tiers run against the shipped configuration, real-mic acceptance gates, prompt/carry A/B on real `ac06_long`, recorded strict/Vocabulary failures, VAD-on/off delta, and the PENDING ear-review checklist. Ticket 09 is not complete until the user ear-review sign-off (and failing acceptance gates are dispositioned).
 
 ## Layout
 
@@ -20,7 +20,7 @@ validation/
   manifest/ab.json            three-arm prompt/carry clips (jargon_60 + >=120 s ab_long) and arms
   references/regression/      checked-in Written Form references (numbers_30 corrected)
   references/acceptance/      checked-in Written Form references (~10 clips)
-  references/vocabulary.txt   test Vocabulary (one term per line, # comments; same format as app)
+  references/vocabulary.txt   test Vocabulary (15 terms matching acceptance manifest; same format as app)
   scripts/synth_regression.ps1  regenerate TTS regression audio + refs + silence variants
   scripts/synth_ab_fixture.ps1  TTS >=120 s A/B long fixture from ac06_long reference
   scripts/record_acceptance.ps1 recording kit (default Windows mic, 16 kHz mono 16-bit WAV)
@@ -30,6 +30,7 @@ validation/
   scripts/run_tier.py            one-command tier runner (VAD on + VAD off + scoring)
   scripts/ab_runner.py           three-arm prompt/carry A/B runner
   scripts/summarize_dry_run.py   combine dry-run artifacts into machine-readable summary
+  scripts/summarize_validation.py combine ticket-09 regression/acceptance/A/B scored results into results/summary.json
   harness/                       ValidationHarness.csproj + Program.cs (built DLL not committed)
   tests/test_validation_scoring.py  unittest suite (TDD seam: scoring module/CLI/manifests)
   audio/                         local-only WAVs (gitignored)
@@ -111,8 +112,9 @@ $model = 'C:\Users\prate\AppData\Local\Temp\opencode\stt-whispernet\models\ggml-
 python .scratch\local-dictation\validation\scripts\run_tier.py --tier regression --model $model `
   --out-dir .scratch\local-dictation\validation\results\dry-run
 
-# acceptance (blocks clearly until ticket 08 audio exists; --allow-missing writes not_run status)
+# acceptance (shipped prompt+carry on; VAD on + VAD off + scoring)
 python .scratch\local-dictation\validation\scripts\run_tier.py --tier acceptance --model $model `
+  --vocabulary .scratch\local-dictation\validation\references\vocabulary.txt --carry on `
   --out-dir .scratch\local-dictation\validation\results\acceptance
 ```
 
@@ -178,10 +180,19 @@ JSON file with `{"status": "passed"}` (or `"failed"`) via `--ear-review <json>` 
   `jargon_60`. Fallback triggers are recorded with actions (`drop_to_initial_only`, `remove_terms`,
   `drop_prompt_path`).
 
-## Dry-run result (2026-12-23/24 UTC)
+## Dry-run result (ticket 07, 2026-12-23/24 UTC — historical)
 
 Regression tier ran shipped configuration (VAD on) and VAD off; regression WER gate **PASS**, machine
 hard-failure check **PASS**, ear review **PENDING**; acceptance tier **BLOCKED (audio not recorded)**;
 A/B dry run **FAIL carry gate / requires_fallback=true (`remove_terms: Kubernetes`)**. Details in
 [report.md](report.md), machine results in `results/dry-run/` (`regression-scored.json`,
 `acceptance-scored.json`, `ab/ab-scored.json`, `summary.json`, raw VAD on/off harness results).
+
+## Ticket 09 result (2026-12-23/24 UTC)
+
+Both tiers and real-mic A/B were run; see [report.md](report.md) and `results/{regression,acceptance,ab}/
+plus `results/summary.json`. Regression WER gate PASS, acceptance aggregate/max WER PASS, but acceptance
+strict Written Form and Vocabulary exact FAIL (genuine engine output mismatches, recorded), A/B no
+fallback trigger fired, user ear review PENDING. Ticket 09 is not complete until user ear sign-off and
+failing-gate disposition. Test Vocabulary now has all 15 acceptance terms; currency strict-token regex
+trailing-comma bug fixed; `run_tier.py` accepts `--vocabulary`/`--carry`.

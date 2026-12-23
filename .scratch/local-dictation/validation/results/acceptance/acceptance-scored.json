@@ -1,0 +1,3956 @@
+{
+  "tier": "acceptance",
+  "manifest_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\manifest\\acceptance.json",
+  "results_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\acceptance\\acceptance-vad-on.json",
+  "vad_off_results_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\acceptance\\acceptance-vad-off.json",
+  "run_metadata": {
+    "Harness": "whispernet-validation-harness/1.0",
+    "Model": "C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-large-v3-turbo.bin",
+    "ModelSha256": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
+    "ModelBytes": 1624555275,
+    "RuntimeForced": "Cuda12",
+    "RuntimeLoaded": "Cuda12",
+    "Beam": "greedy",
+    "Threads": "default",
+    "WhisperNetVersion": "1.9.1.0",
+    "DotnetVersion": "10.0.16",
+    "OsVersion": "Microsoft Windows NT 10.0.26300.0",
+    "ModelLoad": {
+      "FromPathS": 9.87,
+      "BuildS": 0.02,
+      "TotalS": 9.88
+    },
+    "Gpu": {
+      "Samples": 283,
+      "PeakVramMb": 2727,
+      "AvgVramMb": 2577,
+      "SmClockAvgMhz": 1402,
+      "TempMaxC": 53,
+      "PowerAvgW": 18.8,
+      "UtilAvgPct": 39.6
+    },
+    "RamPeakRssMb": 484,
+    "VadEnabled": true,
+    "VadModel": "C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin",
+    "VadModelSha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987",
+    "VadThreshold": 0.5,
+    "Prompt": "Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller, Priya Raman, Mateusz Kowalczyk, Cloudflare, HTTPS_PROXY, ENABLE_ASYNC_V2.",
+    "Carry": true,
+    "Language": "en",
+    "ConfigUsed": {
+      "BackendRuntime": "cuda",
+      "Language": "en",
+      "Beam": "greedy",
+      "Sampling": "greedy",
+      "VadEnabled": true,
+      "VadThreshold": 0.5,
+      "PromptEnabled": true,
+      "VocabularyBias": "Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller, Priya Raman, Mateusz Kowalczyk, Cloudflare, HTTPS_PROXY, ENABLE_ASYNC_V2.",
+      "CarryInitialPrompt": true,
+      "Threads": "default"
+    },
+    "Environment": {
+      "DotnetVersion": "10.0.16",
+      "OsVersion": "Microsoft Windows NT 10.0.26300.0",
+      "MachineName": "PRATEEKCHAPLOT",
+      "WhisperNetVersion": "1.9.1.0",
+      "RuntimeForced": "Cuda12",
+      "RuntimeLoaded": "Cuda12",
+      "CudaRuntimeOnPath": "C:\\Users\\prate\\cuda12-runtime\\bin\\cudart64_12.dll",
+      "CommandLine": "--manifest C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\manifest\\acceptance.json --model C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-large-v3-turbo.bin --vad on --vad-model C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin --vad-threshold 0.5 --beam greedy --out C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\acceptance\\acceptance-vad-on.json --vocabulary C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\references\\vocabulary.txt --carry on",
+      "TimestampUtc": "2026-12-23T19:53:39.0577919Z"
+    },
+    "Errors": []
+  },
+  "missing_audio_clips": [],
+  "vocabulary": [
+    "Kubernetes",
+    "gRPC",
+    "Redis cache",
+    "WebSocket",
+    "OAuth2",
+    "DATABASE_URL",
+    "Let's Encrypt",
+    "microservices",
+    "read replica",
+    "ingress controller",
+    "Priya Raman",
+    "Mateusz Kowalczyk",
+    "Cloudflare",
+    "HTTPS_PROXY",
+    "ENABLE_ASYNC_V2"
+  ],
+  "clips": {
+    "ac01_command": {
+      "wer": 0.0,
+      "errors": 0,
+      "reference_words": 27,
+      "transcript": "Remind me to send the quarterly report to Priya Raman before the team meeting on Thursday and add a note to follow up about the vendor contract.",
+      "scored": true,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "expected_total": 1,
+        "exact_total": 1,
+        "exact_matched_total": 1,
+        "exact_rate": 1.0,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": true,
+        "passed_unspoken": true,
+        "passed": true
+      },
+      "strict_written_form_ok": true,
+      "strict_written_form_missing": [],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "expected_total": 1,
+          "exact_total": 1,
+          "exact_matched_total": 1,
+          "exact_rate": 1.0,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": true,
+          "passed_unspoken": true,
+          "passed": true
+        },
+        "written_form": {
+          "tokens": [],
+          "missing": [],
+          "total": 0,
+          "all_present": true
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "command",
+      "expected_no_speech": false,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac01_command.wav",
+      "reference": "Remind me to send the quarterly report to Priya Raman before the team meeting on Thursday, and add a note to follow up about the vendor contract.",
+      "duration_s": 14.67,
+      "wall_warm_s": 0.83,
+      "wall_cold_s": 2.22,
+      "rtf_warm": 0.0564,
+      "segments": 1,
+      "peak_vram_mb_warm": 2727,
+      "vad_segments": 2,
+      "vad_speech_s": 9.15,
+      "vad_detect_warm_s": 0.0457,
+      "process_called": true,
+      "vad_off": {
+        "wer": 0.0,
+        "transcript": "Remind me to send the quarterly report to Priya Raman before the team meeting on Thursday and add a note to follow up about the vendor contract.",
+        "wall_warm_s": 0.8,
+        "transcripts_identical": true
+      }
+    },
+    "ac02_prose": {
+      "wer": 0.0,
+      "errors": 0,
+      "reference_words": 54,
+      "transcript": "Every morning the city wakes slowly, one window at a time. Bakers unlock their doors, buses pull out of the depot, and the first trains carry people toward offices and classrooms. If you stand still for a minute, you can hear the rhythm of all those separate routines lining up into a single day.",
+      "scored": true,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "expected_total": 0,
+        "exact_total": 0,
+        "exact_matched_total": 0,
+        "exact_rate": null,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": true,
+        "passed_unspoken": true,
+        "passed": true
+      },
+      "strict_written_form_ok": true,
+      "strict_written_form_missing": [],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "expected_total": 0,
+          "exact_total": 0,
+          "exact_matched_total": 0,
+          "exact_rate": null,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": true,
+          "passed_unspoken": true,
+          "passed": true
+        },
+        "written_form": {
+          "tokens": [],
+          "missing": [],
+          "total": 0,
+          "all_present": true
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "prose",
+      "expected_no_speech": false,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac02_prose.wav",
+      "reference": "Every morning the city wakes slowly, one window at a time. Bakers unlock their doors, buses pull out of the depot, and the first trains carry people toward offices and classrooms. If you stand still for a minute, you can hear the rhythm of all those separate routines lining up into a single day.",
+      "duration_s": 35,
+      "wall_warm_s": 2.16,
+      "wall_cold_s": 1.87,
+      "rtf_warm": 0.0616,
+      "segments": 2,
+      "peak_vram_mb_warm": 2727,
+      "vad_segments": 6,
+      "vad_speech_s": 18.85,
+      "vad_detect_warm_s": 0.1041,
+      "process_called": true,
+      "vad_off": {
+        "wer": 0.037,
+        "transcript": "Every morning the city wakes slowly, one window at a time. Bakers unlock their doors, buses pull out of the depot and the first trains carry people toward offices and classrooms. If you stand still for a minute, you can hear the rhythm of all those separate routines lining up into a single day. Mm-hmm.",
+        "wall_warm_s": 1.89,
+        "transcripts_identical": false
+      }
+    },
+    "ac03_jargon": {
+      "wer": 0.1346,
+      "errors": 7,
+      "reference_words": 52,
+      "transcript": "Employ the microservices update to the Kubernetes ingress controller, rotate the OAuth client secret and verify that the gRPC health check and the web socket connection both recover after the read replica failover. Ask Priya Raman to confirm the Let's Encrypt certificate renewal and the Redis cache eviction settings before we update database URL.",
+      "scored": true,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 1,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 1,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 1,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 1,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 1,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 1,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "expected_total": 11,
+        "exact_total": 8,
+        "exact_matched_total": 8,
+        "exact_rate": 0.7273,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": false,
+        "passed_unspoken": true,
+        "passed": false
+      },
+      "strict_written_form_ok": true,
+      "strict_written_form_missing": [],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 1,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 1,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 1,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 1,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 1,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 1,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "expected_total": 11,
+          "exact_total": 8,
+          "exact_matched_total": 8,
+          "exact_rate": 0.7273,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": false,
+          "passed_unspoken": true,
+          "passed": false
+        },
+        "written_form": {
+          "tokens": [],
+          "missing": [],
+          "total": 0,
+          "all_present": true
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "names-technical-jargon",
+      "expected_no_speech": false,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac03_jargon.wav",
+      "reference": "Deploy the microservices update through the Kubernetes ingress controller, rotate the OAuth2 client secret, and verify that the gRPC health check and the WebSocket connection both recover after the read replica failover. Ask Priya Raman to confirm the Let's Encrypt certificate renewal and the Redis cache eviction settings before we update DATABASE_URL.",
+      "duration_s": 45,
+      "wall_warm_s": 2.14,
+      "wall_cold_s": 1.99,
+      "rtf_warm": 0.0476,
+      "segments": 2,
+      "peak_vram_mb_warm": 2727,
+      "vad_segments": 7,
+      "vad_speech_s": 24.38,
+      "vad_detect_warm_s": 0.1631,
+      "process_called": true,
+      "vad_off": {
+        "wer": 0.0962,
+        "transcript": "Deploy the microservices update through the Kubernetes ingress controller, rotate the OAuth client secret and verify that the gRPC health check and the web socket connection, both recover after the read replica failover. Ask Priya Raman to confirm the Let's Encrypt certificate renewal and the Redis cache eviction settings before we update database URL.",
+        "wall_warm_s": 2.36,
+        "transcripts_identical": false
+      }
+    },
+    "ac04_numbers": {
+      "wer": 0.1111,
+      "errors": 6,
+      "reference_words": 54,
+      "transcript": "This invoice for March 3, 2025 is $12,456.75 and is due on April 15th. Call the billing office at 447-2913 on Tuesday, November 18th at 2:15 or reference account A12B34. The quarterly budget increased by 8.5% to £3,082,000 and the renewal is dated December 31st, 2026.",
+      "scored": true,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "expected_total": 0,
+        "exact_total": 0,
+        "exact_matched_total": 0,
+        "exact_rate": null,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": true,
+        "passed_unspoken": true,
+        "passed": true
+      },
+      "strict_written_form_ok": false,
+      "strict_written_form_missing": [
+        "April 15",
+        "November 18",
+        "€3,082,000",
+        "December 31, 2026"
+      ],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "expected_total": 0,
+          "exact_total": 0,
+          "exact_matched_total": 0,
+          "exact_rate": null,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": true,
+          "passed_unspoken": true,
+          "passed": true
+        },
+        "written_form": {
+          "tokens": [
+            {
+              "token": "March 3, 2025",
+              "kind": "date",
+              "found_exact": true
+            },
+            {
+              "token": "$12,456.75",
+              "kind": "currency",
+              "found_exact": true
+            },
+            {
+              "token": "April 15",
+              "kind": "date",
+              "found_exact": false
+            },
+            {
+              "token": "447-2913",
+              "kind": "number",
+              "found_exact": true
+            },
+            {
+              "token": "November 18",
+              "kind": "date",
+              "found_exact": false
+            },
+            {
+              "token": "2:15",
+              "kind": "time",
+              "found_exact": true
+            },
+            {
+              "token": "8.5%",
+              "kind": "number",
+              "found_exact": true
+            },
+            {
+              "token": "€3,082,000",
+              "kind": "currency",
+              "found_exact": false
+            },
+            {
+              "token": "December 31, 2026",
+              "kind": "date",
+              "found_exact": false
+            }
+          ],
+          "missing": [
+            {
+              "token": "April 15",
+              "kind": "date",
+              "found_exact": false
+            },
+            {
+              "token": "November 18",
+              "kind": "date",
+              "found_exact": false
+            },
+            {
+              "token": "€3,082,000",
+              "kind": "currency",
+              "found_exact": false
+            },
+            {
+              "token": "December 31, 2026",
+              "kind": "date",
+              "found_exact": false
+            }
+          ],
+          "total": 9,
+          "all_present": false
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "numbers-dates-currency",
+      "expected_no_speech": false,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac04_numbers.wav",
+      "reference": "The invoice for March 3, 2025 is $12,456.75 and is due on April 15. Call the billing office at 447-2913 on Tuesday, November 18 at 2:15, or reference account A12-B34. The quarterly budget increased by 8.5% to €3,082,000, and the renewal is dated December 31, 2026.",
+      "duration_s": 40,
+      "wall_warm_s": 2.67,
+      "wall_cold_s": 2.62,
+      "rtf_warm": 0.0668,
+      "segments": 2,
+      "peak_vram_mb_warm": 2727,
+      "vad_segments": 13,
+      "vad_speech_s": 31.43,
+      "vad_detect_warm_s": 0.1811,
+      "process_called": true,
+      "vad_off": {
+        "wer": 0.1111,
+        "transcript": "This invoice for March 3, 2025 is $12,456.75 and is due on April 15th. Call the billing office at 447-2913 on Tuesday, November 18th at 2:15 or reference account A12B34. The quarterly budget increased by 8.5% to £3,082,000 and the renewal is dated December 31st, 2026.",
+        "wall_warm_s": 2.68,
+        "transcripts_identical": true
+      }
+    },
+    "ac05_identifiers": {
+      "wer": 0.1884,
+      "errors": 13,
+      "reference_words": 69,
+      "transcript": "Set the HTTP proxy environment variable to HTTPS:\\API.example.com/v2. Update the JWT issuer to HTTPS:\\Login.example.com and check that the UDP and TCP ports 8080 and 8443 are open. The service tag is PROD_US_EAST_1B. The image digest is SHA256:9F2C7A1B and the feature flag is Enable_ASYNC_V2. Ask the SRE on call about the CVE-20261234 patch.",
+      "scored": true,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 1,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 1,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 1,
+            "exact": 0,
+            "case_insensitive": 1,
+            "exact_matched": 0,
+            "missing": 1,
+            "extra": 0
+          }
+        },
+        "expected_total": 2,
+        "exact_total": 0,
+        "exact_matched_total": 0,
+        "exact_rate": 0.0,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": false,
+        "passed_unspoken": true,
+        "passed": false
+      },
+      "strict_written_form_ok": false,
+      "strict_written_form_missing": [
+        "2026-1234"
+      ],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 1,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 1,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 1,
+              "exact": 0,
+              "case_insensitive": 1,
+              "exact_matched": 0,
+              "missing": 1,
+              "extra": 0
+            }
+          },
+          "expected_total": 2,
+          "exact_total": 0,
+          "exact_matched_total": 0,
+          "exact_rate": 0.0,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": false,
+          "passed_unspoken": true,
+          "passed": false
+        },
+        "written_form": {
+          "tokens": [
+            {
+              "token": "8080",
+              "kind": "number",
+              "found_exact": true
+            },
+            {
+              "token": "8443",
+              "kind": "number",
+              "found_exact": true
+            },
+            {
+              "token": "2026-1234",
+              "kind": "number",
+              "found_exact": false
+            }
+          ],
+          "missing": [
+            {
+              "token": "2026-1234",
+              "kind": "number",
+              "found_exact": false
+            }
+          ],
+          "total": 3,
+          "all_present": false
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "embedded-identifiers-acronyms",
+      "expected_no_speech": false,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac05_identifiers.wav",
+      "reference": "Set the HTTPS_PROXY environment variable to https://api.example.com/v2, update the JWT issuer to https://login.example.com, and check that the UDP and TCP ports 8080 and 8443 are open. The service tag is prod-us-east-1b, the image digest is sha256:9f2c7a1b, and the feature flag is ENABLE_ASYNC_V2. Ask the SRE on call about the CVE-2026-1234 patch and the AWS IAM role.",
+      "duration_s": 45,
+      "wall_warm_s": 3.27,
+      "wall_cold_s": 3.64,
+      "rtf_warm": 0.0727,
+      "segments": 2,
+      "peak_vram_mb_warm": 2727,
+      "vad_segments": 14,
+      "vad_speech_s": 37.49,
+      "vad_detect_warm_s": 0.159,
+      "process_called": true,
+      "vad_off": {
+        "wer": 0.1884,
+        "transcript": "Set the HTTP proxy environment variable to https:\\api.example.com/v2, update the JWT issuer to https:\\login.example.com and check that the UDP and TCP ports 8080 and 8443 are open. The service tag is prod_us_east_1b, the image digest is SHA256:9f2c7a1b and the feature flag is Enable_ASYNC_V2. Ask the SRE on call about the CVE-20261234 patch.",
+        "wall_warm_s": 2.18,
+        "transcripts_identical": false
+      }
+    },
+    "ac06_long": {
+      "wer": 0.0068,
+      "errors": 2,
+      "reference_words": 295,
+      "transcript": "Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple, a notebook, a glass of water and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab because switching between tasks quietly drains the energy you need for careful thinking. Around midday, step away from the screen for 10 minutes, walk to the window, stretch your shoulders and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning, answer the messages that need a short reply and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud, check the numbers twice, ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside and they cost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the Kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find.",
+      "scored": true,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 1,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "expected_total": 1,
+        "exact_total": 1,
+        "exact_matched_total": 1,
+        "exact_rate": 1.0,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": true,
+        "passed_unspoken": true,
+        "passed": true
+      },
+      "strict_written_form_ok": true,
+      "strict_written_form_missing": [],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 1,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "expected_total": 1,
+          "exact_total": 1,
+          "exact_matched_total": 1,
+          "exact_rate": 1.0,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": true,
+          "passed_unspoken": true,
+          "passed": true
+        },
+        "written_form": {
+          "tokens": [],
+          "missing": [],
+          "total": 0,
+          "all_present": true
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "long-form",
+      "expected_no_speech": false,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac06_long.wav",
+      "reference": "Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple: a notebook, a glass of water, and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab, because switching between tasks quietly drains the energy you need for careful thinking. Around midday, step away from the screen for ten minutes. Walk to the window, stretch your shoulders, and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning, answer the messages that need a short reply, and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud, check the numbers twice, and ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved, and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside, and they cost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the Kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find.",
+      "duration_s": 165,
+      "wall_warm_s": 8.04,
+      "wall_cold_s": 8.43,
+      "rtf_warm": 0.0487,
+      "segments": 12,
+      "peak_vram_mb_warm": 2727,
+      "vad_segments": 28,
+      "vad_speech_s": 85.25,
+      "vad_detect_warm_s": 0.5593,
+      "process_called": true,
+      "vad_off": {
+        "wer": 0.0203,
+        "transcript": "Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple, a notebook, a glass of water and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab because switching between tasks quietly drains the energy you need for careful thinking. Around midday, step away from the screen for 10 minutes, walk to the window, stretch your shoulders and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning. Answer the messages that need a short reply and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud, check the numbers twice, ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside and they cost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the Kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find. Thank you. Thank you.",
+        "wall_warm_s": 29.97,
+        "transcripts_identical": false
+      }
+    },
+    "ac07_names": {
+      "wer": 0.0909,
+      "errors": 4,
+      "reference_words": 44,
+      "transcript": "On Wednesday, Mateusz Kowalczyk from Cloudflare will join the architecture review with Priya Raman and the platform team. Please send the agenda to Mateusz before noon and remind Priya that the Cloudflare migration checklist still needs an owner for the role backstips.",
+      "scored": true,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 2,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 1,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 2,
+            "exact": 1,
+            "case_insensitive": 1,
+            "exact_matched": 1,
+            "missing": 1,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 2,
+            "exact": 2,
+            "case_insensitive": 2,
+            "exact_matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "expected_total": 6,
+        "exact_total": 4,
+        "exact_matched_total": 4,
+        "exact_rate": 0.6667,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": false,
+        "passed_unspoken": true,
+        "passed": false
+      },
+      "strict_written_form_ok": true,
+      "strict_written_form_missing": [],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 2,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 1,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 2,
+              "exact": 1,
+              "case_insensitive": 1,
+              "exact_matched": 1,
+              "missing": 1,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 2,
+              "exact": 2,
+              "case_insensitive": 2,
+              "exact_matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "expected_total": 6,
+          "exact_total": 4,
+          "exact_matched_total": 4,
+          "exact_rate": 0.6667,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": false,
+          "passed_unspoken": true,
+          "passed": false
+        },
+        "written_form": {
+          "tokens": [],
+          "missing": [],
+          "total": 0,
+          "all_present": true
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "names-technical-jargon",
+      "expected_no_speech": false,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac07_names.wav",
+      "reference": "On Wednesday, Mateusz Kowalczyk from Cloudflare will join the architecture review with Priya Raman and the platform team. Please send the agenda to Mateusz Kowalczyk before noon, and remind Priya Raman that the Cloudflare migration checklist still needs an owner for the rollback steps.",
+      "duration_s": 35,
+      "wall_warm_s": 1.58,
+      "wall_cold_s": 2.06,
+      "rtf_warm": 0.045,
+      "segments": 2,
+      "peak_vram_mb_warm": 2727,
+      "vad_segments": 5,
+      "vad_speech_s": 15.81,
+      "vad_detect_warm_s": 0.1086,
+      "process_called": true,
+      "vad_off": {
+        "wer": 0.0682,
+        "transcript": "On Wednesday, Mateusz Kowalczyk from Cloudflare will join the architecture review with Priya Raman and the platform team. Please send the agenda to Mateusz before noon and remind Priya that the Cloudflare migration checklist still needs an owner for the rollback steps. *shrie*",
+        "wall_warm_s": 1.86,
+        "transcripts_identical": false
+      }
+    },
+    "ac08_prose_short": {
+      "wer": 0.0323,
+      "errors": 1,
+      "reference_words": 31,
+      "transcript": "Good writing is about clarity first and style second. Clear sentence respects the reader's time and a little patience during revision usually saves everyone a great deal of confusion later.",
+      "scored": true,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "expected_total": 0,
+        "exact_total": 0,
+        "exact_matched_total": 0,
+        "exact_rate": null,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": true,
+        "passed_unspoken": true,
+        "passed": true
+      },
+      "strict_written_form_ok": true,
+      "strict_written_form_missing": [],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "expected_total": 0,
+          "exact_total": 0,
+          "exact_matched_total": 0,
+          "exact_rate": null,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": true,
+          "passed_unspoken": true,
+          "passed": true
+        },
+        "written_form": {
+          "tokens": [],
+          "missing": [],
+          "total": 0,
+          "all_present": true
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "prose",
+      "expected_no_speech": false,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac08_prose_short.wav",
+      "reference": "Good writing is about clarity first and style second. A clear sentence respects the reader's time, and a little patience during revision usually saves everyone a great deal of confusion later.",
+      "duration_s": 25,
+      "wall_warm_s": 1.22,
+      "wall_cold_s": 1.33,
+      "rtf_warm": 0.049,
+      "segments": 1,
+      "peak_vram_mb_warm": 2727,
+      "vad_segments": 3,
+      "vad_speech_s": 10.46,
+      "vad_detect_warm_s": 0.0899,
+      "process_called": true,
+      "vad_off": {
+        "wer": 0.0,
+        "transcript": "Good writing is about clarity first and style second. A clear sentence respects the reader's time and a little patience during revision usually saves everyone a great deal of confusion later.",
+        "wall_warm_s": 1.05,
+        "transcripts_identical": false
+      }
+    },
+    "ac09_no_speech": {
+      "wer": null,
+      "errors": 0,
+      "reference_words": 0,
+      "transcript": "",
+      "scored": false,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "expected_total": 0,
+        "exact_total": 0,
+        "exact_matched_total": 0,
+        "exact_rate": null,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": true,
+        "passed_unspoken": true,
+        "passed": true
+      },
+      "strict_written_form_ok": true,
+      "strict_written_form_missing": [],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "expected_total": 0,
+          "exact_total": 0,
+          "exact_matched_total": 0,
+          "exact_rate": null,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": true,
+          "passed_unspoken": true,
+          "passed": true
+        },
+        "written_form": {
+          "tokens": [],
+          "missing": [],
+          "total": 0,
+          "all_present": true
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "no-speech",
+      "expected_no_speech": true,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac09_no_speech.wav",
+      "reference": "",
+      "duration_s": 8,
+      "wall_warm_s": 0.02,
+      "wall_cold_s": 0.04,
+      "rtf_warm": 0.0029,
+      "segments": 0,
+      "peak_vram_mb_warm": 0,
+      "vad_segments": 0,
+      "vad_speech_s": 0,
+      "vad_detect_warm_s": 0.0233,
+      "process_called": false,
+      "vad_off": {
+        "wer": 0.0,
+        "transcript": ".",
+        "wall_warm_s": 0.78,
+        "transcripts_identical": false
+      }
+    },
+    "ac10_trailing_silence": {
+      "wer": 0.0333,
+      "errors": 1,
+      "reference_words": 30,
+      "transcript": "Please cancel the afternoon meeting and move the discussion to Friday morning at 10:30. After you finish speaking, remain quiet for at least 5 seconds before stopping the recording.",
+      "scored": true,
+      "vocabulary": {
+        "terms": {
+          "Kubernetes": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "gRPC": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Redis cache": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "WebSocket": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "OAuth2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "DATABASE_URL": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Let's Encrypt": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "microservices": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "read replica": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ingress controller": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Priya Raman": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Mateusz Kowalczyk": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "Cloudflare": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "HTTPS_PROXY": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          },
+          "ENABLE_ASYNC_V2": {
+            "expected": 0,
+            "exact": 0,
+            "case_insensitive": 0,
+            "exact_matched": 0,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "expected_total": 0,
+        "exact_total": 0,
+        "exact_matched_total": 0,
+        "exact_rate": null,
+        "unspoken": {},
+        "unspoken_total": 0,
+        "passed_exact": true,
+        "passed_unspoken": true,
+        "passed": true
+      },
+      "strict_written_form_ok": true,
+      "strict_written_form_missing": [],
+      "strict": {
+        "vocabulary": {
+          "terms": {
+            "Kubernetes": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "gRPC": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Redis cache": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "WebSocket": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "OAuth2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "DATABASE_URL": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Let's Encrypt": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "microservices": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "read replica": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ingress controller": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Priya Raman": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Mateusz Kowalczyk": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "Cloudflare": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "HTTPS_PROXY": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "ENABLE_ASYNC_V2": {
+              "expected": 0,
+              "exact": 0,
+              "case_insensitive": 0,
+              "exact_matched": 0,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "expected_total": 0,
+          "exact_total": 0,
+          "exact_matched_total": 0,
+          "exact_rate": null,
+          "unspoken": {},
+          "unspoken_total": 0,
+          "passed_exact": true,
+          "passed_unspoken": true,
+          "passed": true
+        },
+        "written_form": {
+          "tokens": [
+            {
+              "token": "10:30",
+              "kind": "time",
+              "found_exact": true
+            }
+          ],
+          "missing": [],
+          "total": 1,
+          "all_present": true
+        }
+      },
+      "hard_failure_flags": {
+        "passed": true,
+        "repetition_loops": [],
+        "dropped_sentence_candidates": [],
+        "hallucination_candidates": [],
+        "unspoken_vocabulary": {},
+        "checklist": {
+          "repetition_loop": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Any repeated n-gram run (3+ repeats) or word run (4+)."
+          },
+          "hallucinated_or_unspoken_phrase": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Unspoken phrase or Vocabulary term appearing in transcript."
+          },
+          "dropped_sentence": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "A reference sentence largely absent from transcript."
+          },
+          "ear_pass": {
+            "machine_flagged": false,
+            "ear_review_required": true,
+            "description": "Every transcript receives one human ear pass."
+          }
+        }
+      },
+      "ear_review": {
+        "status": "pending",
+        "reviewer": null,
+        "reviewed_at": null,
+        "repetition_loop": null,
+        "hallucinated_or_unspoken_phrase": null,
+        "dropped_sentence": null,
+        "notes": null
+      },
+      "status": "scored",
+      "category": "trailing-silence",
+      "expected_no_speech": false,
+      "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\acceptance\\ac10_trailing_silence.wav",
+      "reference": "Please cancel the afternoon meeting and move the discussion to Friday morning at 10:30. After you finish speaking, remain quiet for at least five seconds before stopping the recording.",
+      "duration_s": 35,
+      "wall_warm_s": 1.28,
+      "wall_cold_s": 0.95,
+      "rtf_warm": 0.0366,
+      "segments": 2,
+      "peak_vram_mb_warm": 2727,
+      "vad_segments": 3,
+      "vad_speech_s": 9.07,
+      "vad_detect_warm_s": 0.1118,
+      "process_called": true,
+      "vad_off": {
+        "wer": 0.0333,
+        "transcript": "Please cancel the afternoon meeting and move the discussion to Friday morning at 10:30. After you finish speaking, remain quiet for at least 5 seconds before stopping the recording. .",
+        "wall_warm_s": 1.96,
+        "transcripts_identical": false
+      }
+    }
+  },
+  "strict_summary": {
+    "vocabulary": {
+      "expected_occurrences": 21,
+      "exact_occurrences": 14,
+      "exact_matched_occurrences": 14,
+      "exact_rate": 0.6667,
+      "unspoken_occurrences": 0,
+      "terms": {
+        "Kubernetes": {
+          "expected": 2,
+          "exact": 2,
+          "exact_matched": 2,
+          "unspoken": 0
+        },
+        "gRPC": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "Redis cache": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "WebSocket": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        },
+        "OAuth2": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        },
+        "DATABASE_URL": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        },
+        "Let's Encrypt": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "microservices": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "read replica": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "ingress controller": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "Priya Raman": {
+          "expected": 4,
+          "exact": 3,
+          "exact_matched": 3,
+          "unspoken": 0
+        },
+        "Mateusz Kowalczyk": {
+          "expected": 2,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "Cloudflare": {
+          "expected": 2,
+          "exact": 2,
+          "exact_matched": 2,
+          "unspoken": 0
+        },
+        "HTTPS_PROXY": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        },
+        "ENABLE_ASYNC_V2": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        }
+      },
+      "passed_exact_all": false,
+      "passed_unspoken": true
+    },
+    "written_form": {
+      "tokens_checked": 13,
+      "tokens_present_exact": 8,
+      "all_present": false,
+      "missing": [
+        {
+          "clip": "ac04_numbers",
+          "token": "April 15",
+          "kind": "date",
+          "found_exact": false
+        },
+        {
+          "clip": "ac04_numbers",
+          "token": "November 18",
+          "kind": "date",
+          "found_exact": false
+        },
+        {
+          "clip": "ac04_numbers",
+          "token": "€3,082,000",
+          "kind": "currency",
+          "found_exact": false
+        },
+        {
+          "clip": "ac04_numbers",
+          "token": "December 31, 2026",
+          "kind": "date",
+          "found_exact": false
+        },
+        {
+          "clip": "ac05_identifiers",
+          "token": "2026-1234",
+          "kind": "number",
+          "found_exact": false
+        }
+      ]
+    }
+  },
+  "vad_delta": {
+    "aggregate_wer_vad_on": 0.0518,
+    "aggregate_wer_vad_off": 0.0549,
+    "aggregate_wer_delta_on_minus_off": -0.0031,
+    "aggregate_wer_ticket13_baseline": null,
+    "aggregate_wer_delta_on_minus_baseline": null,
+    "note": "Ticket-13 baseline is Whisper.net fp16 greedy VAD-off; validation ships VAD on. Delta is reported explicitly, never folded into the baseline.",
+    "per_clip": {
+      "ac01_command": {
+        "wer_vad_on": 0.0,
+        "wall_warm_vad_on_s": 0.83,
+        "duration_s": 14.67,
+        "vad_segments_on": 2,
+        "vad_speech_s_on": 9.15,
+        "wer_vad_off": 0.0,
+        "wer_delta_on_minus_off": 0.0,
+        "wall_warm_vad_off_s": 0.8,
+        "transcripts_identical": true
+      },
+      "ac02_prose": {
+        "wer_vad_on": 0.0,
+        "wall_warm_vad_on_s": 2.16,
+        "duration_s": 35,
+        "vad_segments_on": 6,
+        "vad_speech_s_on": 18.85,
+        "wer_vad_off": 0.037,
+        "wer_delta_on_minus_off": -0.037,
+        "wall_warm_vad_off_s": 1.89,
+        "transcripts_identical": false
+      },
+      "ac03_jargon": {
+        "wer_vad_on": 0.1346,
+        "wall_warm_vad_on_s": 2.14,
+        "duration_s": 45,
+        "vad_segments_on": 7,
+        "vad_speech_s_on": 24.38,
+        "wer_vad_off": 0.0962,
+        "wer_delta_on_minus_off": 0.0384,
+        "wall_warm_vad_off_s": 2.36,
+        "transcripts_identical": false
+      },
+      "ac04_numbers": {
+        "wer_vad_on": 0.1111,
+        "wall_warm_vad_on_s": 2.67,
+        "duration_s": 40,
+        "vad_segments_on": 13,
+        "vad_speech_s_on": 31.43,
+        "wer_vad_off": 0.1111,
+        "wer_delta_on_minus_off": 0.0,
+        "wall_warm_vad_off_s": 2.68,
+        "transcripts_identical": true
+      },
+      "ac05_identifiers": {
+        "wer_vad_on": 0.1884,
+        "wall_warm_vad_on_s": 3.27,
+        "duration_s": 45,
+        "vad_segments_on": 14,
+        "vad_speech_s_on": 37.49,
+        "wer_vad_off": 0.1884,
+        "wer_delta_on_minus_off": 0.0,
+        "wall_warm_vad_off_s": 2.18,
+        "transcripts_identical": false
+      },
+      "ac06_long": {
+        "wer_vad_on": 0.0068,
+        "wall_warm_vad_on_s": 8.04,
+        "duration_s": 165,
+        "vad_segments_on": 28,
+        "vad_speech_s_on": 85.25,
+        "wer_vad_off": 0.0203,
+        "wer_delta_on_minus_off": -0.0135,
+        "wall_warm_vad_off_s": 29.97,
+        "transcripts_identical": false
+      },
+      "ac07_names": {
+        "wer_vad_on": 0.0909,
+        "wall_warm_vad_on_s": 1.58,
+        "duration_s": 35,
+        "vad_segments_on": 5,
+        "vad_speech_s_on": 15.81,
+        "wer_vad_off": 0.0682,
+        "wer_delta_on_minus_off": 0.0227,
+        "wall_warm_vad_off_s": 1.86,
+        "transcripts_identical": false
+      },
+      "ac08_prose_short": {
+        "wer_vad_on": 0.0323,
+        "wall_warm_vad_on_s": 1.22,
+        "duration_s": 25,
+        "vad_segments_on": 3,
+        "vad_speech_s_on": 10.46,
+        "wer_vad_off": 0.0,
+        "wer_delta_on_minus_off": 0.0323,
+        "wall_warm_vad_off_s": 1.05,
+        "transcripts_identical": false
+      },
+      "ac09_no_speech": {
+        "wer_vad_on": null,
+        "wall_warm_vad_on_s": 0.02,
+        "duration_s": 8,
+        "vad_segments_on": 0,
+        "vad_speech_s_on": 0,
+        "wer_vad_off": 0.0,
+        "wer_delta_on_minus_off": null,
+        "wall_warm_vad_off_s": 0.78,
+        "transcripts_identical": false
+      },
+      "ac10_trailing_silence": {
+        "wer_vad_on": 0.0333,
+        "wall_warm_vad_on_s": 1.28,
+        "duration_s": 35,
+        "vad_segments_on": 3,
+        "vad_speech_s_on": 9.07,
+        "wer_vad_off": 0.0333,
+        "wer_delta_on_minus_off": 0.0,
+        "wall_warm_vad_off_s": 1.96,
+        "transcripts_identical": false
+      }
+    }
+  },
+  "gates": {
+    "aggregate_content_wer": {
+      "value": 0.0518,
+      "threshold": "<= 0.10",
+      "passed": true,
+      "detail": "34 errors / 656 reference words"
+    },
+    "max_clip_content_wer": {
+      "value": 0.1884,
+      "clip": "ac05_identifiers",
+      "threshold": "<= 0.20",
+      "passed": true,
+      "per_clip": {
+        "ac01_command": 0.0,
+        "ac02_prose": 0.0,
+        "ac03_jargon": 0.1346,
+        "ac04_numbers": 0.1111,
+        "ac05_identifiers": 0.1884,
+        "ac06_long": 0.0068,
+        "ac07_names": 0.0909,
+        "ac08_prose_short": 0.0323,
+        "ac10_trailing_silence": 0.0333
+      }
+    },
+    "strict_written_form": {
+      "value": "missing tokens",
+      "threshold": "all numbers/dates/currency/times exact",
+      "passed": false,
+      "missing": [
+        {
+          "clip": "ac04_numbers",
+          "token": "April 15"
+        },
+        {
+          "clip": "ac04_numbers",
+          "token": "November 18"
+        },
+        {
+          "clip": "ac04_numbers",
+          "token": "€3,082,000"
+        },
+        {
+          "clip": "ac04_numbers",
+          "token": "December 31, 2026"
+        },
+        {
+          "clip": "ac05_identifiers",
+          "token": "2026-1234"
+        }
+      ]
+    },
+    "vocabulary_exact": {
+      "value": 0.6667,
+      "threshold": ">= 0.90",
+      "passed": false,
+      "exact": 14,
+      "expected": 21
+    },
+    "unspoken_vocabulary": {
+      "value": 0,
+      "threshold": "== 0",
+      "passed": true
+    },
+    "hard_failures": {
+      "value": "none",
+      "threshold": "none",
+      "passed": true,
+      "flagged_clips": []
+    },
+    "ear_review": {
+      "status": "pending",
+      "threshold": "every transcript ear-passed",
+      "passed": false
+    },
+    "overall": {
+      "passed": false,
+      "status": "fail_or_pending",
+      "gates_evaluated": [
+        "aggregate_content_wer",
+        "max_clip_content_wer",
+        "strict_written_form",
+        "vocabulary_exact",
+        "unspoken_vocabulary",
+        "hard_failures",
+        "ear_review"
+      ]
+    }
+  },
+  "passed": false
+}

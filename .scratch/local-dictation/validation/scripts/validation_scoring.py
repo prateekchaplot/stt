@@ -119,7 +119,7 @@ _MONTHS = (
     "January|February|March|April|May|June|July|August|September|October|"
     "November|December"
 )
-_RE_CURRENCY = re.compile(r"[$€£]\s?\d[\d,]*(?:\.\d+)?")
+_RE_CURRENCY = re.compile(r"[$€£]\s?\d(?:[\d,]*\d)?(?:\.\d+)?")
 _RE_DATE = re.compile(rf"\b(?:{_MONTHS})\s+\d{{1,2}}(?:,\s*\d{{4}})?\b")
 _RE_TIME = re.compile(r"\b\d{1,2}:\d{2}(?:\s?(?:AM|PM|am|pm))?\b")
 # Numeric tokens starting with a digit: plain numbers, decimals, comma groups,
