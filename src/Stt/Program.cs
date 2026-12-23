@@ -4,6 +4,7 @@ using Stt.Backend;
 using Stt.Clipboard;
 using Stt.Config;
 using Stt.Hotkeys;
+using Stt.Insertion;
 using Stt.Logging;
 using Stt.Sessions;
 using Stt.SingleInstance;
@@ -117,7 +118,15 @@ internal static class Program
 
         using var backend = new LocalWhisperBackend(LocalWhisperBackendOptions.FromConfig(config), log);
         var clipboardWriter = new WindowsClipboardWriter(new Win32ClipboardNative(), log);
-        var delivery = new ClipboardTranscriptDelivery(clipboardWriter, log);
+        var foreground = new Win32ForegroundWindowProvider();
+        var delivery = new InsertionTranscriptDelivery(
+            clipboardWriter,
+            foreground,
+            new ForegroundFocusVerifier(foreground),
+            new Win32IntegrityLevelChecker(),
+            new Win32ModifierStateProvider(),
+            new Win32SendInputWrapper(),
+            log);
         var feedback = new TraySessionFeedback(tray, form);
         using var controller = new DictationController(
             config,
