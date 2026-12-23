@@ -1,0 +1,12 @@
+# Validation audio and build outputs are local-only (never committed).
+# WAVs include self-recorded real-mic acceptance audio and regenerated TTS clips.
+audio/**/*.wav
+audio/*.wav
+harness/bin/
+harness/obj/
+scripts/__pycache__/
+tests/__pycache__/
+*.pyc
+results/**/*.log
+results/**/ab-harness-manifest.json
+!results/.gitkeep

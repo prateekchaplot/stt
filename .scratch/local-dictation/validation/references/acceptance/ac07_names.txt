@@ -1,0 +1,1 @@
+On Wednesday, Mateusz Kowalczyk from Cloudflare will join the architecture review with Priya Raman and the platform team. Please send the agenda to Mateusz Kowalczyk before noon, and remind Priya Raman that the Cloudflare migration checklist still needs an owner for the rollback steps.

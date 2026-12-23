@@ -1,0 +1,1 @@
+Deploy the microservices update through the Kubernetes ingress controller, rotate the OAuth2 client secret, and verify that the gRPC health check and the WebSocket connection both recover after the read replica failover. Ask Priya Raman to confirm the Let's Encrypt certificate renewal and the Redis cache eviction settings before we update DATABASE_URL.
