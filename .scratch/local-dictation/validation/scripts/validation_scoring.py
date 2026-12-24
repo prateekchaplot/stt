@@ -1,6 +1,6 @@
 """Scoring primitives for ticket 07 validation (shared by CLI and tests).
 
-Content WER normalization is copied verbatim from
+Content WER normalization is copied unchanged from
 `research/whispernet-harness/wer.py` (which itself copies ticket 10's
 `bench.py`) so validation numbers stay directly comparable with the measured
 baseline. Strict Vocabulary and Written Form checks are evaluated separately
@@ -13,8 +13,12 @@ import re
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
-# Content WER: verbatim semantics from research/whispernet-harness/wer.py
+# Content WER: standalone copy of research/whispernet-harness/wer.py semantics.
+# Kept standalone so the validation scorer has no import-time dependency on the
+# research harness; test_validation_scoring.py asserts byte-for-byte equivalence
+# (same norm_words/wer results) with the research copy.
 # ---------------------------------------------------------------------------
+VOCABULARY_EXACT_GATE_MIN_RATE = 0.90
 
 
 def norm_words(text):
@@ -519,8 +523,8 @@ def evaluate_acceptance_gates(clips, ear_review_status="pending"):
         },
         "vocabulary_exact": {
             "value": vocab_rate,
-            "threshold": ">= 0.90",
-            "passed": vocab_rate is not None and vocab_rate >= 0.90,
+            "threshold": f">= {VOCABULARY_EXACT_GATE_MIN_RATE:.2f}",
+            "passed": vocab_rate is not None and vocab_rate >= VOCABULARY_EXACT_GATE_MIN_RATE,
             "exact": vocab_exact,
             "expected": vocab_expected,
         },
@@ -569,79 +573,70 @@ def find_term_near_end(hyp, term, fraction=0.75):
     }
 
 
-def evaluate_ab_gates(arms, manifest):
-    jargon_name = "jargon_60"
-    target = manifest.get("long_target_term")
-    jargon_terms = manifest.get("jargon_target_terms") or []
-    fraction = float(manifest.get("long_target_near_end_fraction", 0.75))
-    arm_names = ["prompt_off", "prompt_on_carry_off", "prompt_on_carry_on"]
+def _manifest_ab_clips(manifest):
+    jargon_name = manifest.get("jargon_clip")
+    long_name = manifest.get("long_clip")
+    if not jargon_name or not long_name:
+        raise ValueError("AB manifest must name both jargon_clip and long_clip")
+    return jargon_name, long_name
 
-    def long_clip_for(arm):
-        clips = arms[arm]["clips"]
-        names = [n for n in clips if n != jargon_name]
-        return clips[names[0]] if names else None
 
-    flag_details = []
-    for arm in arm_names:
-        if arm not in arms:
-            flag_details.append({"arm": arm, "issue": "missing arm"})
-            continue
-        for clip_name, clip in arms[arm]["clips"].items():
-            flags = clip.get("hard_failure_flags") or {}
-            loops = flags.get("repetition_loops") or []
-            hallu = flags.get("hallucination_candidates") or []
-            dropped = flags.get("dropped_sentence_candidates") or []
-            unspoken = flags.get("unspoken_vocabulary") or {}
-            if loops:
-                flag_details.append({"arm": arm, "clip": clip_name, "kind": "repetition_loop", "details": loops})
-            if hallu:
-                flag_details.append({"arm": arm, "clip": clip_name, "kind": "hallucination_candidate", "details": hallu})
-            if dropped:
-                flag_details.append({"arm": arm, "clip": clip_name, "kind": "dropped_sentence_candidate", "details": dropped})
-            if unspoken:
-                flag_details.append({"arm": arm, "clip": clip_name, "kind": "unspoken_vocabulary", "details": unspoken})
-    no_loops_or_hallucination = {
-        "passed": len(flag_details) == 0,
-        "issues": flag_details,
-        "description": "No repetition loops, hallucination candidates, dropped-sentence candidates, or unspoken Vocabulary in any arm.",
-    }
+def _clip_flag_issues(clip_name, clip):
+    flags = clip.get("hard_failure_flags") or {}
+    issues = []
+    for kind, key in (
+        ("repetition_loop", "repetition_loops"),
+        ("hallucination_candidate", "hallucination_candidates"),
+        ("dropped_sentence_candidate", "dropped_sentence_candidates"),
+        ("unspoken_vocabulary", "unspoken_vocabulary"),
+    ):
+        details = flags.get(key)
+        if details:
+            issues.append({"clip": clip_name, "kind": kind, "details": details})
+    return issues
 
-    # Jargon exact-term spelling and WER per arm
-    jargon_metrics = {}
+
+def _jargon_metrics(arms, arm_names, jargon_name, jargon_terms):
+    metrics = {}
     for arm in arm_names:
         if arm not in arms or jargon_name not in arms[arm]["clips"]:
             continue
         clip = arms[arm]["clips"][jargon_name]
         terms = (clip.get("strict") or {}).get("vocabulary", {}).get("terms", {})
         per_term = {t: terms.get(t, {}).get("exact_matched", 0) for t in jargon_terms}
-        jargon_metrics[arm] = {
+        metrics[arm] = {
             "exact_matched": sum(per_term.values()),
             "expected": sum(terms.get(t, {}).get("expected", 0) for t in jargon_terms),
             "per_term": per_term,
             "wer": clip.get("wer"),
             "transcript": clip.get("transcript"),
         }
+    return metrics
 
-    # Long-clip target term at the end per arm
-    long_metrics = {}
+
+def _long_metrics(arms, arm_names, long_name, target, fraction):
+    metrics = {}
     for arm in arm_names:
         if arm not in arms:
             continue
-        clip = long_clip_for(arm)
+        clip = arms[arm]["clips"].get(long_name)
         if clip is None:
             continue
-        long_metrics[arm] = {
-            "clip_name": [n for n in arms[arm]["clips"] if n != jargon_name][0],
+        metrics[arm] = {
+            "clip_name": long_name,
             "target": find_term_near_end(clip.get("transcript", ""), target, fraction) if target else None,
             "wer": clip.get("wer"),
             "hard_flags_passed": (clip.get("hard_failure_flags") or {}).get("passed"),
             "transcript": clip.get("transcript"),
         }
+    return metrics
 
+
+def _evaluate_carry_gate(long_metrics):
     off_long_target = (long_metrics.get("prompt_off", {}).get("target") or {}).get("near_end", False)
     init_target = (long_metrics.get("prompt_on_carry_off", {}).get("target") or {}).get("near_end", False)
     carry_target = (long_metrics.get("prompt_on_carry_on", {}).get("target") or {}).get("near_end", False)
-    carry_gate = {
+    return {
         "passed": (not init_target) and carry_target,
         "initial_only_retained_target": init_target,
         "carry_on_retained_target": carry_target,
@@ -649,6 +644,8 @@ def evaluate_ab_gates(arms, manifest):
         "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it.",
     }
 
+
+def _prompt_comparisons(jargon_metrics):
     off_jargon = jargon_metrics.get("prompt_off", {})
     off_exact = off_jargon.get("exact_matched", 0)
     off_wer = off_jargon.get("wer")
@@ -665,28 +662,16 @@ def evaluate_ab_gates(arms, manifest):
             "off_wer": off_wer,
             "worse_wer": (m["wer"] is not None and off_wer is not None and m["wer"] > off_wer + 1e-9),
         }
-    prompt_gate_passed = bool(comparisons) and all(c["not_worse_exact"] for c in comparisons.values())
-    prompt_gate = {
-        "passed": prompt_gate_passed,
-        "comparisons": comparisons,
-        "description": "Prompt-on improves or at least matches prompt-off exact-term spelling on jargon_60.",
-    }
+    return comparisons
 
-    # Fallback triggers (spec 9.5)
+
+def _fallback_triggers(arms, jargon_name, jargon_metrics, long_metrics, comparisons, target):
     carry_arm_issues = []
     if "prompt_on_carry_on" in arms:
         for clip_name, clip in arms["prompt_on_carry_on"]["clips"].items():
             if clip_name == jargon_name:
                 continue
-            flags = clip.get("hard_failure_flags") or {}
-            if flags.get("repetition_loops"):
-                carry_arm_issues.append({"clip": clip_name, "kind": "repetition_loop", "details": flags["repetition_loops"]})
-            if flags.get("hallucination_candidates"):
-                carry_arm_issues.append({"clip": clip_name, "kind": "hallucination_candidate", "details": flags["hallucination_candidates"]})
-            if flags.get("unspoken_vocabulary"):
-                carry_arm_issues.append({"clip": clip_name, "kind": "unspoken_vocabulary", "details": flags["unspoken_vocabulary"]})
-            if flags.get("dropped_sentence_candidates"):
-                carry_arm_issues.append({"clip": clip_name, "kind": "dropped_sentence_candidate", "details": flags["dropped_sentence_candidates"]})
+            carry_arm_issues.extend(_clip_flag_issues(clip_name, clip))
     drop_to_initial = {
         "triggered": len(carry_arm_issues) > 0,
         "issues": carry_arm_issues,
@@ -694,6 +679,7 @@ def evaluate_ab_gates(arms, manifest):
     }
 
     worse_terms = set()
+    off_jargon = jargon_metrics.get("prompt_off", {})
     if off_jargon:
         for arm, m in jargon_metrics.items():
             if arm == "prompt_off":
@@ -702,8 +688,7 @@ def evaluate_ab_gates(arms, manifest):
                 if m["per_term"].get(term, 0) < off_count:
                     worse_terms.add(term)
     if target:
-        off_long_target = (long_metrics.get("prompt_off", {}).get("target") or {})
-        off_exact_end = off_long_target.get("near_end", False)
+        off_exact_end = (long_metrics.get("prompt_off", {}).get("target") or {}).get("near_end", False)
         if off_exact_end:
             for arm in ("prompt_on_carry_off", "prompt_on_carry_on"):
                 arm_target = (long_metrics.get(arm, {}).get("target") or {})
@@ -715,13 +700,53 @@ def evaluate_ab_gates(arms, manifest):
         "action": "remove the worsened term(s) from the test Vocabulary and record as a known limitation",
     }
 
-    drop_prompt_comparisons = {}
-    for arm, c in comparisons.items():
-        drop_prompt_comparisons[arm] = {"worse": c["worse_wer"], "wer": c["wer"], "off_wer": c["off_wer"]}
+    drop_prompt_comparisons = {
+        arm: {"worse": c["worse_wer"], "wer": c["wer"], "off_wer": c["off_wer"]}
+        for arm, c in comparisons.items()
+    }
     drop_prompt = {
         "triggered": any(v["worse"] for v in drop_prompt_comparisons.values()),
         "comparisons": drop_prompt_comparisons,
         "action": "drop the prompt path (ship prompt off) rather than ship a harmful nudge",
+    }
+
+    return {
+        "drop_to_initial_only": drop_to_initial,
+        "remove_terms": remove_terms,
+        "drop_prompt_path": drop_prompt,
+    }
+
+
+def evaluate_ab_gates(arms, manifest):
+    jargon_name, long_name = _manifest_ab_clips(manifest)
+    target = manifest.get("long_target_term")
+    jargon_terms = manifest.get("jargon_target_terms") or []
+    fraction = float(manifest.get("long_target_near_end_fraction", 0.75))
+    arm_names = ["prompt_off", "prompt_on_carry_off", "prompt_on_carry_on"]
+
+    flag_details = []
+    for arm in arm_names:
+        if arm not in arms:
+            flag_details.append({"arm": arm, "issue": "missing arm"})
+            continue
+        for clip_name, clip in arms[arm]["clips"].items():
+            for issue in _clip_flag_issues(clip_name, clip):
+                flag_details.append({"arm": arm, **issue})
+    no_loops_or_hallucination = {
+        "passed": len(flag_details) == 0,
+        "issues": flag_details,
+        "description": "No repetition loops, hallucination candidates, dropped-sentence candidates, or unspoken Vocabulary in any arm.",
+    }
+
+    jargon_metrics = _jargon_metrics(arms, arm_names, jargon_name, jargon_terms)
+    long_metrics = _long_metrics(arms, arm_names, long_name, target, fraction)
+    carry_gate = _evaluate_carry_gate(long_metrics)
+    comparisons = _prompt_comparisons(jargon_metrics)
+    prompt_gate_passed = bool(comparisons) and all(c["not_worse_exact"] for c in comparisons.values())
+    prompt_gate = {
+        "passed": prompt_gate_passed,
+        "comparisons": comparisons,
+        "description": f"Prompt-on improves or at least matches prompt-off exact-term spelling on {jargon_name}.",
     }
 
     gates = {
@@ -729,14 +754,9 @@ def evaluate_ab_gates(arms, manifest):
         "carry_retains_target": carry_gate,
         "prompt_on_jargon_not_worse": prompt_gate,
     }
-    passed = all(g["passed"] for g in gates.values())
-    fallback = {
-        "drop_to_initial_only": drop_to_initial,
-        "remove_terms": remove_terms,
-        "drop_prompt_path": drop_prompt,
-    }
+    fallback = _fallback_triggers(arms, jargon_name, jargon_metrics, long_metrics, comparisons, target)
     return {
-        "passed": passed,
+        "passed": all(g["passed"] for g in gates.values()),
         "gates": gates,
         "fallback_triggers": fallback,
         "requires_fallback": any(f["triggered"] for f in fallback.values()),
@@ -781,9 +801,6 @@ def load_manifest(path):
 
     if "baseline_results" in data and data["baseline_results"]:
         data["baseline_results_path"] = str((base / data["baseline_results"]).resolve())
-
-    if "long_target_term" in data:
-        data["long_target_term"] = data["long_target_term"]
 
     clips = data.get("clips")
     if isinstance(clips, dict):

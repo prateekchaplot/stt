@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 — Silence Rule and no-speech sessions
 
-**Status:** ready-for-agent
+**Status:** closed
 
 - [x] At Insertion start, the foreground window is captured as the Focus App and its HWND is re-verified immediately before injecting. The tool never calls SetForegroundWindow and never holds focus at insertion time.
 - [x] Insertion writes the transcript as CF_UNICODETEXT, verifies the payload with the clipboard sequence number, releases held modifiers, and sends synthetic Ctrl+V. The transcript remains on the clipboard after success and failure; there is no save, restore, or clear.

@@ -4,80 +4,9 @@ using Stt.Sessions;
 
 namespace Stt.Tests;
 
+// Uses shared fakes from TestSupport.cs.
 public sealed class InsertionDeliveryTests
 {
-    private sealed class FakeClipboardWriter : IClipboardWriter
-    {
-        public ClipboardWriteResult Result { get; set; } = new(ClipboardWriteStatus.Success, 1);
-        public List<string> Written { get; } = new();
-        public int Calls { get; private set; }
-
-        public Task<ClipboardWriteResult> WriteTextAsync(string text, CancellationToken cancellationToken = default)
-        {
-            Calls++;
-            Written.Add(text);
-            return Task.FromResult(Result);
-        }
-    }
-
-    private sealed class FakeForegroundWindowProvider : IForegroundWindowProvider
-    {
-        public IntPtr Window { get; set; } = new(0x1234);
-        public int Calls { get; private set; }
-
-        public IntPtr GetForegroundWindow()
-        {
-            Calls++;
-            return Window;
-        }
-    }
-
-    private sealed class FakeFocusVerifier : IFocusVerifier
-    {
-        public List<IntPtr> Checked { get; } = new();
-        public Func<IntPtr, bool>? OnIsFocused { get; set; }
-
-        public bool IsFocused(IntPtr windowHandle)
-        {
-            Checked.Add(windowHandle);
-            return OnIsFocused?.Invoke(windowHandle) ?? true;
-        }
-    }
-
-    private sealed class FakeIntegrityLevelChecker : IIntegrityLevelChecker
-    {
-        public HashSet<IntPtr> Elevated { get; } = new();
-        public List<IntPtr> Checked { get; } = new();
-
-        public bool IsElevated(IntPtr windowHandle)
-        {
-            Checked.Add(windowHandle);
-            return Elevated.Contains(windowHandle);
-        }
-    }
-
-    private sealed class FakeModifierStateProvider : IModifierStateProvider
-    {
-        public List<HeldModifier> Held { get; } = new();
-
-        public IReadOnlyList<HeldModifier> GetHeldModifiers() => Held;
-    }
-
-    private sealed class FakeSendInputWrapper : ISendInputWrapper
-    {
-        public uint? ResultOverride { get; set; }
-        public Queue<uint>? Results { get; set; }
-        public List<IReadOnlyList<SyntheticInput>> Batches { get; } = new();
-
-        public uint Send(IReadOnlyList<SyntheticInput> inputs)
-        {
-            Batches.Add(inputs.ToArray());
-            if (Results is { Count: > 0 })
-                return Results.Dequeue();
-            return ResultOverride ?? (uint)inputs.Count;
-        }
-    }
-
     private sealed class Harness
     {
         public FakeClipboardWriter Clipboard { get; } = new();

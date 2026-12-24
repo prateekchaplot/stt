@@ -54,38 +54,19 @@ internal static class Program
         var exePath = Environment.ProcessPath ?? Application.ExecutablePath;
         log.Info($"lifecycle: stt {version} starting; exe={exePath}");
         log.Info($"lifecycle: dataDir={paths.DataDirectory}; logsDir={paths.LogsDirectory}");
-
-        try
-        {
-            Directory.CreateDirectory(paths.DataDirectory);
-        }
-        catch (Exception ex)
-        {
-            log.Error("lifecycle: failed to create data directory", ex);
-        }
+        EnsureDataDirectory(paths, log);
 
         var configResult = ConfigLoader.LoadOrCreate(paths.ConfigPath, log);
         var config = configResult.Config;
-        log.Info(
-            $"config: hotkey={config.Hotkey} beamSize={config.BeamSize} " +
-            $"silence.timeoutSeconds={config.Silence.TimeoutSeconds} silence.rmsThreshold={config.Silence.RmsThreshold} " +
-            $"vad.threshold={config.Vad.Threshold} backend.runtime={config.Backend.Runtime.ToString().ToLowerInvariant()} " +
-            $"autostart={config.Autostart} model.file={config.ResolveModelPath()}");
-
+        LogConfig(config, log);
         var vocabulary = VocabularyFile.LoadOrSeed(paths.VocabularyPath, log);
 
-        var startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
-        var autostart = new AutostartManager(new WshShortcutStore(), startupFolder, log);
-        autostart.Sync(config.Autostart, exePath);
-
-        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, e) => log.Error("unhandled: UI thread exception", e.Exception);
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => log.Error("unhandled: process exception", e.ExceptionObject as Exception);
+        SyncAutostart(exePath, config.Autostart, log);
+        ConfigureExceptionHandlers(log);
 
         using var tray = new TrayIconController();
         using var form = new MainForm();
         _ = form.Handle; // create the handle before background flash signals can be marshalled
-
         tray.ExitRequested += (_, _) => form.Close();
         tray.SetState(TrayState.Idle);
         tray.Show();
@@ -96,30 +77,98 @@ internal static class Program
         using var hotkeyRegistrar = new Win32HotkeyRegistrar(form.Handle);
         var hotkeyBinding = HotkeyBinder.Bind(hotkeyRegistrar, config.Hotkey.ToString(), log);
         if (hotkeyBinding is null)
-        {
-            tray.SetState(TrayState.Failed);
-            tray.ShowNotification("stt", "could not register hotkey — exiting", ToolTipIcon.Error);
-            log.Error("hotkey: no combo could be registered; showing tray error and exiting");
-            var exitTimer = new System.Windows.Forms.Timer { Interval = 2500 };
-            exitTimer.Tick += (_, _) =>
-            {
-                exitTimer.Stop();
-                exitTimer.Dispose();
-                form.Close();
-            };
-            exitTimer.Start();
-            Application.Run(form);
-            log.Info("lifecycle: shutdown complete");
-            return 1;
-        }
+            return RunHotkeyRegistrationFailure(tray, form, log);
 
         tray.SetHotkey(hotkeyBinding.ActiveLabel);
         log.Info($"tray: active hotkey={hotkeyBinding.ActiveLabel}");
 
         using var backend = new LocalWhisperBackend(LocalWhisperBackendOptions.FromConfig(config), log);
+        using var controller = CreateController(config, backend, tray, form, log, vocabulary.Text);
+
+        var onHotkeyPressed = CreateToggleHandler(controller, log);
+        hotkeyRegistrar.HotkeyPressed += onHotkeyPressed;
+        AttachFlashHandler(guard, form, tray, log);
+
+        log.Info("tray: shell initialized (state=idle)");
+        // Start delivering flash signals only after the tray and handler exist. An AutoReset
+        // event keeps a second-launch signal that arrived during startup pending.
+        guard.StartListening();
+        NotifyConfigInvalid(configResult, tray, log);
+
+        Application.Run(form);
+
+        hotkeyRegistrar.HotkeyPressed -= onHotkeyPressed;
+        try
+        {
+            controller.ShutdownAsync().GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            log.Error("lifecycle: shutdown error", ex);
+        }
+
+        log.Info("lifecycle: shutdown complete");
+        return 0;
+    }
+
+    private static void EnsureDataDirectory(AppPaths paths, IAppLog log)
+    {
+        try
+        {
+            Directory.CreateDirectory(paths.DataDirectory);
+        }
+        catch (Exception ex)
+        {
+            log.Error("lifecycle: failed to create data directory", ex);
+        }
+    }
+
+    private static void LogConfig(AppConfig config, IAppLog log)
+    {
+        log.Info(
+            $"config: hotkey={config.Hotkey} beamSize={config.BeamSize} " +
+            $"silence.timeoutSeconds={config.Silence.TimeoutSeconds} silence.rmsThreshold={config.Silence.RmsThreshold} " +
+            $"vad.threshold={config.Vad.Threshold} backend.runtime={AppConfig.RuntimeName(config.Backend.Runtime)} " +
+            $"autostart={config.Autostart} model.file={config.ResolveModelPath()}");
+    }
+
+    private static void SyncAutostart(string exePath, bool enabled, IAppLog log)
+    {
+        var startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+        var autostart = new AutostartManager(new WshShortcutStore(), startupFolder, log);
+        autostart.Sync(enabled, exePath);
+    }
+
+    private static void ConfigureExceptionHandlers(IAppLog log)
+    {
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => log.Error("unhandled: UI thread exception", e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => log.Error("unhandled: process exception", e.ExceptionObject as Exception);
+    }
+
+    private static int RunHotkeyRegistrationFailure(TrayIconController tray, Form form, IAppLog log)
+    {
+        tray.SetState(TrayState.Failed);
+        tray.ShowNotification("stt", "could not register hotkey — exiting", ToolTipIcon.Error);
+        log.Error("hotkey: no combo could be registered; showing tray error and exiting");
+        var exitTimer = new System.Windows.Forms.Timer { Interval = 2500 };
+        exitTimer.Tick += (_, _) =>
+        {
+            exitTimer.Stop();
+            exitTimer.Dispose();
+            form.Close();
+        };
+        exitTimer.Start();
+        Application.Run(form);
+        log.Info("lifecycle: shutdown complete");
+        return 1;
+    }
+
+    private static InsertionTranscriptDelivery CreateDelivery(IAppLog log)
+    {
         var clipboardWriter = new WindowsClipboardWriter(new Win32ClipboardNative(), log);
         var foreground = new Win32ForegroundWindowProvider();
-        var delivery = new InsertionTranscriptDelivery(
+        return new InsertionTranscriptDelivery(
             clipboardWriter,
             foreground,
             new ForegroundFocusVerifier(foreground),
@@ -127,17 +176,27 @@ internal static class Program
             new Win32ModifierStateProvider(),
             new Win32SendInputWrapper(),
             log);
-        var feedback = new TraySessionFeedback(tray, form);
-        using var controller = new DictationController(
+    }
+
+    private static DictationController CreateController(
+        AppConfig config,
+        ITranscriptionBackend backend,
+        TrayIconController tray,
+        Form form,
+        IAppLog log,
+        string? vocabularyBias) =>
+        new(
             config,
             backend,
             new DefaultAudioCaptureFactory(),
-            delivery,
-            feedback,
+            CreateDelivery(log),
+            new TraySessionFeedback(tray, form),
             new SystemSoundCues(),
             log,
-            vocabulary.Text);
+            vocabularyBias);
 
+    private static Action CreateToggleHandler(DictationController controller, IAppLog log)
+    {
         async void OnHotkeyPressed()
         {
             try
@@ -150,8 +209,15 @@ internal static class Program
             }
         }
 
-        hotkeyRegistrar.HotkeyPressed += OnHotkeyPressed;
+        return OnHotkeyPressed;
+    }
 
+    private static void AttachFlashHandler(
+        SingleInstanceGuard guard,
+        Form form,
+        TrayIconController tray,
+        IAppLog log)
+    {
         guard.FlashRequested += () =>
         {
             try
@@ -170,32 +236,13 @@ internal static class Program
                 // App is shutting down; the second launch still exits cleanly.
             }
         };
+    }
 
-        log.Info("tray: shell initialized (state=idle)");
-
-        // Start delivering flash signals only after the tray and handler exist. An AutoReset
-        // event keeps a second-launch signal that arrived during startup pending.
-        guard.StartListening();
-
-        if (configResult.ConfigInvalid)
-        {
-            tray.ShowNotification("stt", "config invalid — using defaults", ToolTipIcon.Warning);
-            log.Info("tray: config invalid notification shown");
-        }
-
-        Application.Run(form);
-
-        hotkeyRegistrar.HotkeyPressed -= OnHotkeyPressed;
-        try
-        {
-            controller.ShutdownAsync().GetAwaiter().GetResult();
-        }
-        catch (Exception ex)
-        {
-            log.Error("lifecycle: shutdown error", ex);
-        }
-
-        log.Info("lifecycle: shutdown complete");
-        return 0;
+    private static void NotifyConfigInvalid(ConfigLoadResult configResult, TrayIconController tray, IAppLog log)
+    {
+        if (!configResult.ConfigInvalid)
+            return;
+        tray.ShowNotification("stt", "config invalid — using defaults", ToolTipIcon.Warning);
+        log.Info("tray: config invalid notification shown");
     }
 }

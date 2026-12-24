@@ -8,12 +8,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-
-def load(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+from summary_common import (  # noqa: E402
+    load_json as load,
+    metadata_summary,
+    written_form_side_effects,
+)
 
 
 def main():
@@ -28,17 +33,11 @@ def main():
     vad_on = load(d / "regression-vad-on.json")
 
     meta = reg.get("run_metadata") or {}
-    env = meta.get("Environment") or {}
     side_effects = []
-    missing_wf = (reg.get("strict_summary") or {}).get("written_form", {}).get("missing", [])
-    for m in missing_wf:
-        side_effects.append({
-            "kind": "strict_written_form_failure",
-            "clip": m.get("clip"),
-            "token": m.get("token"),
-            "token_kind": m.get("kind"),
-            "detail": "Engine output differs from the Written Form reference token (not hidden by content WER).",
-        })
+    side_effects.extend(written_form_side_effects(
+        "regression", reg,
+        detail="Engine output differs from the Written Form reference token (not hidden by content WER).",
+    ))
     ab_eval = ab.get("ab_evaluation") or {}
     for name, trig in (ab_eval.get("fallback_triggers") or {}).items():
         if trig.get("triggered"):
@@ -66,22 +65,7 @@ def main():
         "dry_run": True,
         "ticket": "07-validation-harness",
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "environment": {
-            "model": meta.get("Model"),
-            "model_sha256": meta.get("ModelSha256"),
-            "model_bytes": meta.get("ModelBytes"),
-            "runtime_forced": meta.get("RuntimeForced"),
-            "runtime_loaded": meta.get("RuntimeLoaded"),
-            "whisper_net_version": meta.get("WhisperNetVersion"),
-            "dotnet_version": meta.get("DotnetVersion"),
-            "os_version": meta.get("OsVersion"),
-            "vad_model": meta.get("VadModel"),
-            "vad_model_sha256": meta.get("VadModelSha256"),
-            "vad_model_bytes": meta.get("VadModelBytes"),
-            "vad_threshold": meta.get("VadThreshold"),
-            "cuda_runtime_on_path": env.get("CudaRuntimeOnPath"),
-            "gpu": meta.get("Gpu"),
-        },
+        "environment": metadata_summary(meta, include_vad_model_bytes=True),
         "config_used": meta.get("ConfigUsed"),
         "regression": {
             "scored_file": str((d / "regression-scored.json").resolve()),

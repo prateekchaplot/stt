@@ -22,8 +22,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import subprocess
 import sys
 import wave
 from datetime import datetime, timezone
@@ -34,6 +32,13 @@ VALIDATION = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 import validation_scoring as vs  # noqa: E402
 import score_validation as sv  # noqa: E402
+from harness_runner import (  # noqa: E402
+    build_harness_cmd as _build_harness_cmd,
+    default_dotnet,
+    default_model,
+    default_vad_model,
+    run_harness_cmd,
+)
 
 
 def wav_duration(path):
@@ -41,35 +46,14 @@ def wav_duration(path):
         return r.getnframes() / r.getframerate()
 
 
-def default_dotnet():
-    env = os.environ.get("DOTNET_EXE")
-    if env:
-        return env
-    local = Path.home() / ".dotnet" / "dotnet.exe"
-    if local.exists():
-        return str(local)
-    return "dotnet"
-
-
-def default_model():
-    env = os.environ.get("STT_MODEL_PATH")
-    if env:
-        return env
-    return str(Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "stt" / "models" / "ggml-large-v3-turbo.bin")
-
-
-def default_vad_model():
-    env = os.environ.get("STT_VAD_MODEL_PATH")
-    if env:
-        return env
-    return str(Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "stt" / "models" / "ggml-silero-v6.2.0.bin")
-
-
 def build_harness_manifest(manifest, out_path, long_clip=None, long_reference=None):
+    long_name = manifest.get("long_clip")
+    if not long_name:
+        raise ValueError("AB manifest must name long_clip")
     clips = []
     for clip in manifest["clips"]:
         wav = clip["wav_path"]
-        if long_clip and clip["name"] != "jargon_60":
+        if long_clip and clip["name"] == long_name:
             wav = str(Path(long_clip).resolve())
         wav_path = Path(wav)
         if not wav_path.exists():
@@ -97,32 +81,16 @@ def run_arm(arm, manifest_path, harness_manifest, model, vad_model, out_dir, dot
     arm_name = arm["name"]
     out_json = out_dir / f"ab-{arm_name}.json"
     log_path = out_dir / f"ab-{arm_name}.log"
-    cmd = [
-        dotnet, str(harness_dll),
-        "--manifest", str(harness_manifest),
-        "--model", str(model),
-        "--vad", "on",
-        "--vad-model", str(vad_model),
-        "--beam", "greedy",
-        "--out", str(out_json),
-    ]
-    if arm.get("prompt"):
-        if not vocab_path:
-            raise ValueError("prompt arm requires vocabulary_file in manifest")
-        cmd += ["--vocabulary", str(vocab_path)]
-        cmd += ["--carry", "on" if arm.get("carry") else "off"]
-    else:
-        cmd += ["--carry", "off"]
-    print(f"[ab] arm={arm_name}: {' '.join(cmd)}")
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    log_path.write_text(
-        f"$ {' '.join(cmd)}\n\n--- stdout ---\n{proc.stdout}\n--- stderr ---\n{proc.stderr}\n",
-        encoding="utf-8",
+    prompt_arm = bool(arm.get("prompt"))
+    if prompt_arm and not vocab_path:
+        raise ValueError("prompt arm requires vocabulary_file in manifest")
+    cmd = _build_harness_cmd(
+        dotnet, harness_dll, harness_manifest, model, vad_model, "on", out_json,
+        vocabulary=vocab_path if prompt_arm else None,
+        carry=bool(arm.get("carry")) if prompt_arm else False,
     )
-    if proc.returncode != 0:
-        tail = "\n".join((proc.stdout + "\n" + proc.stderr).splitlines()[-25:])
-        raise RuntimeError(f"harness failed for arm {arm_name} (exit {proc.returncode}); log: {log_path}\n{tail}")
-    results = json.loads(out_json.read_text(encoding="utf-8"))
+    print(f"[ab] arm={arm_name}: starting")
+    results = run_harness_cmd(cmd, out_json, log_path, label=f"arm={arm_name}")
     return out_json, results
 
 
@@ -133,13 +101,13 @@ def run(manifest_path, out_dir, model, vad_model, dotnet, harness_dll, long_clip
     if long_reference:
         lt = manifest.get("long_target_term")
         long_ref = Path(long_reference).resolve()
-        np = manifest["clips_by_name"]
-        for c in manifest["clips"]:
-            if c["name"] != "jargon_60":
-                c["reference_path"] = str(long_ref)
-                c["reference"] = long_ref.read_text(encoding="utf-8").strip()
-        manifest["clips_by_name"] = np
-        if lt and lt not in next(c["reference"] for c in manifest["clips"] if c["name"] != "jargon_60"):
+        long_clip_name = manifest.get("long_clip")
+        long_clip_entry = manifest["clips_by_name"].get(long_clip_name)
+        if long_clip_entry is None:
+            raise ValueError(f"long_clip {long_clip_name!r} not found in manifest clips")
+        long_clip_entry["reference_path"] = str(long_ref)
+        long_clip_entry["reference"] = long_ref.read_text(encoding="utf-8").strip()
+        if lt and lt not in long_clip_entry["reference"]:
             raise ValueError(f"long reference does not contain target term {lt!r}: {long_ref}")
 
     harness_manifest = build_harness_manifest(manifest, out_dir / "ab-harness-manifest.json", long_clip, long_reference)

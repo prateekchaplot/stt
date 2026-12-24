@@ -29,7 +29,7 @@ public sealed record HotkeyGesture(IReadOnlyList<KeyModifier> Modifiers, string 
         }
 
         var keyToken = parts[^1].Trim();
-        if (keyToken.Length == 1 && keyToken[0] is >= 'A' and <= 'Z' || keyToken.Length == 1 && keyToken[0] is >= 'a' and <= 'z')
+        if (keyToken.Length == 1 && IsAsciiLetter(keyToken[0]))
         {
             gesture = new HotkeyGesture(modifiers.ToArray(), keyToken.ToUpperInvariant());
             return true;
@@ -43,6 +43,9 @@ public sealed record HotkeyGesture(IReadOnlyList<KeyModifier> Modifiers, string 
 
         return false;
     }
+
+    public static bool IsAsciiLetter(char value) =>
+        value is >= 'A' and <= 'Z' or >= 'a' and <= 'z';
 
     public static HotkeyGesture Parse(string text) =>
         TryParse(text, out var gesture) && gesture is not null

@@ -15,13 +15,12 @@ public sealed class AudioCaptureBuffer
     private readonly object _gate = new();
     private readonly PcmFormat _format;
     private readonly List<float> _monoSamples = new();
-    private readonly byte[] _pendingFrame;
-    private int _pendingCount;
+    private readonly PcmFrameSplitter _frameSplitter;
 
     public AudioCaptureBuffer(PcmFormat format)
     {
         _format = format ?? throw new ArgumentNullException(nameof(format));
-        _pendingFrame = new byte[format.FrameSize];
+        _frameSplitter = new PcmFrameSplitter(format);
     }
 
     public PcmFormat Format => _format;
@@ -42,33 +41,7 @@ public sealed class AudioCaptureBuffer
 
         lock (_gate)
         {
-            var frameSize = _format.FrameSize;
-
-            if (_pendingCount > 0)
-            {
-                var needed = frameSize - _pendingCount;
-                var take = Math.Min(needed, bytes.Length);
-                bytes[..take].CopyTo(_pendingFrame.AsSpan(_pendingCount));
-                _pendingCount += take;
-                bytes = bytes[take..];
-                if (_pendingCount == frameSize)
-                {
-                    AppendFrame(_pendingFrame);
-                    _pendingCount = 0;
-                }
-            }
-
-            while (bytes.Length >= frameSize)
-            {
-                AppendFrame(bytes[..frameSize]);
-                bytes = bytes[frameSize..];
-            }
-
-            if (bytes.Length > 0)
-            {
-                bytes.CopyTo(_pendingFrame);
-                _pendingCount = bytes.Length;
-            }
+            _frameSplitter.Process(bytes, AppendFrame);
         }
     }
 
@@ -82,7 +55,7 @@ public sealed class AudioCaptureBuffer
         {
             if (_monoSamples.Count == 0)
             {
-                _pendingCount = 0;
+                _frameSplitter.Reset();
                 return Array.Empty<float>();
             }
 
@@ -117,9 +90,7 @@ public sealed class AudioCaptureBuffer
         if (_monoSamples.Count > 0)
             CollectionsMarshal.AsSpan(_monoSamples).Clear();
         _monoSamples.Clear();
-        _pendingCount = 0;
-        if (_pendingFrame.Length > 0)
-            _pendingFrame.AsSpan().Clear();
+        _frameSplitter.Reset();
     }
 
     private void AppendFrame(ReadOnlySpan<byte> frame)

@@ -62,6 +62,54 @@ public sealed class LocalWhisperBackendTests
     }
 
     [Fact]
+    public void Shipped_runtime_packages_deploy_cpu_cuda12_and_vulkan_windows_natives()
+    {
+        var root = AppContext.BaseDirectory;
+        foreach (var relative in new[]
+                 {
+                     Path.Combine("runtimes", "win-x64", "whisper.dll"),
+                     Path.Combine("runtimes", "cuda12", "win-x64", "whisper.dll"),
+                     Path.Combine("runtimes", "vulkan", "win-x64", "whisper.dll"),
+                 })
+        {
+            Assert.True(File.Exists(Path.Combine(root, relative)), $"missing shipped runtime native: {relative}");
+        }
+    }
+
+    [Fact]
+    public void Runtime_pin_sets_only_requested_runtime_and_rejects_mismatch_without_fallback()
+    {
+        var originalOrder = Whisper.net.LibraryLoader.RuntimeOptions.RuntimeLibraryOrder?.ToList();
+        try
+        {
+            WhisperRuntimePin.Pin(Whisper.net.LibraryLoader.RuntimeLibrary.Cpu);
+
+            Assert.Equal(
+                new[] { Whisper.net.LibraryLoader.RuntimeLibrary.Cpu },
+                Whisper.net.LibraryLoader.RuntimeOptions.RuntimeLibraryOrder);
+
+            WhisperRuntimePin.EnsureLoaded(
+                Whisper.net.LibraryLoader.RuntimeLibrary.Cpu,
+                Whisper.net.LibraryLoader.RuntimeLibrary.Cpu);
+
+            var mismatch = Assert.Throws<TranscriptionModelLoadException>(() =>
+                WhisperRuntimePin.EnsureLoaded(
+                    Whisper.net.LibraryLoader.RuntimeLibrary.Cpu,
+                    Whisper.net.LibraryLoader.RuntimeLibrary.Cuda12));
+            Assert.Contains("no silent fallback", mismatch.Message, StringComparison.OrdinalIgnoreCase);
+
+            var none = Assert.Throws<TranscriptionModelLoadException>(() =>
+                WhisperRuntimePin.EnsureLoaded(Whisper.net.LibraryLoader.RuntimeLibrary.Cpu, null));
+            Assert.Contains("not proven loaded", none.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            if (originalOrder is not null)
+                Whisper.net.LibraryLoader.RuntimeOptions.RuntimeLibraryOrder = originalOrder;
+        }
+    }
+
+    [Fact]
     public void Construction_does_not_load_model_lazily()
     {
         using var temp = new TempDirectory();

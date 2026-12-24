@@ -56,7 +56,7 @@ declined further re-recording and accepts proceeding without a numeric gate pass
 remain honestly false where thresholds fail; ticket 09 is resolved by this explicit user waiver note,
 not by a numeric validation pass. Product code was **not** altered to fake a pass: spec §6 forbids
 post-processing/transformation and §4.7 forbids grammar (`WithGrammar`); engine output is reported
-verbatim.
+as produced.
 
 **Scoring corrections retained from the follow-up re-score (§2):** strict Written Form date matching
 accepts ordinal day suffixes as the same standardized Written Form date value (`April 15` ==
@@ -156,8 +156,19 @@ Full `config_used` / `environment` fields are in the raw `*-vad-on.json` / `*-va
    added red→green covering CVE exclusion, phone/percentage/decimal retention, and manifest reference
    token expectations. Results were re-scored from existing raw harness JSON (no inference rerun);
    `results/ab/ab-scored.json` carries `rescore_note` and `rescored_at_utc`.
+7. **Post-review harness VAD alignment and strict-gate ratification (2026-12-25).** The validation
+   harness now links product `VadSpeechTrimmer.cs` (floor/ceil, clamp, sort, merge adjacent/overlapping
+   segments, splice) instead of appending raw VAD segments, so silence trimming matches the shipped
+   backend; content-WER normalization remains a standalone copy of `wer.py` documented in the script
+   and asserted equivalent by tests. Rebuilt harness runs into temporary output dirs produced **0
+   transcript and 0 VadSpeechS differences** across all regression and acceptance clips (VAD on and
+   off), and the real-mic A/B produced identical transcripts, WER, gates, and fallback triggers;
+   checked-in results therefore remain valid and unchanged. Strict-gate semantics already described
+   in §2 items 5–6 (ordinal date suffix accepted; digits inside larger alphanumeric identifiers
+   excluded from standalone numeric tokens) are ratified in spec §9.2 and §12; genuine failures remain
+   recorded and waived, not hidden or converted to PASS.
 
-No product code under `src/Stt` was changed. `VocabularyBiasPolicy.CarryInitialPrompt` remains `true`.
+No product code under `src/Stt` was changed for validation scoring. `VocabularyBiasPolicy.CarryInitialPrompt` remains `true`.
 
 ## 3. Regression tier — shipped config (VAD on) vs VAD-off vs ticket-13 baseline
 
@@ -375,7 +386,9 @@ path and 15-term test Vocabulary.
   identifier digits excluded); latest acceptance raw results were produced by the shipped harness on
   the latest re-recorded clips and scored with the corrected checks; A/B raw results retained because
   `ac06_long` is unchanged (2026-12-24T13:49:43Z run); regression raw results unchanged and retained.
-  No product/audio/reference/Vocabulary change was made.
+  No product/audio/reference/Vocabulary change was made. The strict-gate interpretation is ratified
+  in spec §9.2/§12, and post-review harness VAD alignment (§2 item 7) was verified behavior-equivalent
+  on the corpus without changing checked-in numeric results.
 
 ## 8. Ear-review disposition (accepted_with_known_failures / waived by user — not line-by-line verified)
 
@@ -448,7 +461,7 @@ Appendix A/B remain available if the user later chooses to do a line-by-line pas
    21:40 take introduced `HTTPS_PROXY_ENVIRMENT`, `HTTPSAPI.example.com/v2`, `GWT-SHURE`,
    `HTTPSlogin.example.com`, `CVE-221861234`, `AWS IAM rule`; aggregate WER 0.0412 passes. Earlier
    19:10 `ac05` take scored 0.1884 (pass); latest take regressed. No post-processing/grammar allowed
-   (spec §6/§4.7); output left verbatim. **Accepted by the user as a known limitation (2026-12-24);
+   (spec §6/§4.7); output left as produced. **Accepted by the user as a known limitation (2026-12-24);
    numeric gate remains FAIL.**
 3. **Acceptance Vocabulary exact FAIL (17/21 = 0.8095 < 0.90):** remaining misses are `WebSocket`
    (`web socket`) and `DATABASE_URL` (`database URL`) in `ac03_jargon`; `HTTPS_PROXY`

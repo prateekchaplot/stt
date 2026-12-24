@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** closed
 
 - [x] Self-contained win-x64 app publishes as a single directory to a fixed personal folder and launches hidden with a tray icon and Exit menu.
 - [x] First run writes the default config template once at `%LOCALAPPDATA%\stt\config.json` and never rewrites or reorders it; later runs read it once at startup.

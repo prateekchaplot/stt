@@ -33,6 +33,22 @@ def _result_clip(results, name):
     return clips.get(name)
 
 
+def _score_result_clips(manifest, results, include_wall=False):
+    scores = {}
+    for clip in manifest["clips"]:
+        rc = _result_clip(results, clip["name"])
+        if rc is None:
+            continue
+        ref = clip.get("reference") or ""
+        hyp = rc.get("Text") or ""
+        entry = {"wer": vs.wer(ref, hyp), "transcript": hyp}
+        if include_wall:
+            entry["wall_warm_s"] = rc.get("WallWarmS")
+            entry["duration_s"] = rc.get("DurationS", clip.get("duration_s"))
+        scores[clip["name"]] = entry
+    return scores
+
+
 def _metadata(results):
     if not results:
         return None
@@ -47,33 +63,11 @@ def _metadata(results):
 
 
 def _baseline_scores(manifest, baseline_path):
-    raw = load_json(baseline_path)
-    scores = {}
-    for clip in manifest["clips"]:
-        rc = _result_clip(raw, clip["name"])
-        if rc is None:
-            continue
-        ref = clip.get("reference") or ""
-        hyp = rc.get("Text") or ""
-        scores[clip["name"]] = {"wer": vs.wer(ref, hyp), "transcript": hyp}
-    return scores
+    return _score_result_clips(manifest, load_json(baseline_path))
 
 
 def _vad_off_scores(manifest, results):
-    scores = {}
-    for clip in manifest["clips"]:
-        rc = _result_clip(results, clip["name"])
-        if rc is None:
-            continue
-        ref = clip.get("reference") or ""
-        hyp = rc.get("Text") or ""
-        scores[clip["name"]] = {
-            "wer": vs.wer(ref, hyp),
-            "transcript": hyp,
-            "wall_warm_s": rc.get("WallWarmS"),
-            "duration_s": rc.get("DurationS", clip.get("duration_s")),
-        }
-    return scores
+    return _score_result_clips(manifest, results, include_wall=True)
 
 
 def score_manifest(manifest, results=None, vad_off_results=None, baseline_path=None,
@@ -302,13 +296,14 @@ def score_manifest(manifest, results=None, vad_off_results=None, baseline_path=N
             }
     elif tier == "acceptance":
         if all_not_run:
-            not_run = lambda name, threshold: {
-                "status": "not_run",
-                "passed": False,
-                "value": None,
-                "threshold": threshold,
-                "reason": "acceptance audio not recorded / harness not run",
-            }
+            def not_run(_name, threshold):
+                return {
+                    "status": "not_run",
+                    "passed": False,
+                    "value": None,
+                    "threshold": threshold,
+                    "reason": "acceptance audio not recorded / harness not run",
+                }
             gates = {
                 "aggregate_content_wer": not_run("aggregate", "<= 0.10"),
                 "max_clip_content_wer": not_run("max clip", "<= 0.20"),

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — First Dictation Session to clipboard via local Transcription Backend
 
-**Status:** ready-for-agent
+**Status:** closed
 
 - [x] Silence Rule ends the Dictation Session after the configured silence period measured as RMS energy on the normalized capture stream: default 3 seconds at threshold 0.01; `0` disables auto-stop while manual Toggle stop still works.
 - [x] Manual stop and Silence Rule stop use the same single stop beep; capture stops before the normal post-stop transcription path.

@@ -149,4 +149,12 @@ public sealed class HotkeyBindingTests
         Assert.Equal(0x0004u | 0x0008u | 0x4000u, HotkeyWin32.ToModifiers(shiftWinA));
         Assert.Equal(0x41u, HotkeyWin32.ToVirtualKey(shiftWinA));
     }
+
+    [Fact]
+    public void Non_ascii_key_is_rejected_consistently_by_parser_and_win32_mapping()
+    {
+        Assert.False(HotkeyGesture.TryParse("Ctrl+Alt+é", out _));
+        var unicodeKey = new HotkeyGesture(new[] { KeyModifier.Ctrl, KeyModifier.Alt }, "é");
+        Assert.Throws<FormatException>(() => HotkeyWin32.ToVirtualKey(unicodeKey));
+    }
 }

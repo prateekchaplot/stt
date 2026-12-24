@@ -20,10 +20,9 @@ public sealed record HotkeyBindingResult(HotkeyGesture ActiveGesture, bool UsedF
 /// </summary>
 public static class HotkeyBinder
 {
-    public const string PrimaryDefaultText = "Ctrl+Alt+D";
     public const string FallbackText = "Ctrl+Alt+Space";
 
-    private static readonly HotkeyGesture PrimaryDefault = HotkeyGesture.Parse(PrimaryDefaultText);
+    private static readonly HotkeyGesture PrimaryDefault = HotkeyGesture.Parse(AppConfig.DefaultHotkey);
     private static readonly HotkeyGesture Fallback = HotkeyGesture.Parse(FallbackText);
 
     public static HotkeyBindingResult? Bind(IHotkeyRegistrar registrar, string? configuredHotkey, Stt.Logging.IAppLog log)
@@ -38,7 +37,7 @@ public static class HotkeyBinder
         }
         else
         {
-            log.Info($"hotkey: unparseable configured hotkey '{configuredHotkey}'; falling back to {PrimaryDefaultText}");
+            log.Info($"hotkey: unparseable configured hotkey '{configuredHotkey}'; falling back to {AppConfig.DefaultHotkey}");
             configured = PrimaryDefault;
         }
 

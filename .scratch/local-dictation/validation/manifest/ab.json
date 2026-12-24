@@ -4,6 +4,8 @@
   "vocabulary_file": "../references/vocabulary.txt",
   "long_target_term": "Kubernetes",
   "long_target_near_end_fraction": 0.75,
+  "jargon_clip": "jargon_60",
+  "long_clip": "ab_long",
   "jargon_target_terms": [
     "Kubernetes",
     "gRPC",

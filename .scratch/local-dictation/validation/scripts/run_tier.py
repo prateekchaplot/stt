@@ -31,26 +31,13 @@ VALIDATION = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 import validation_scoring as vs  # noqa: E402
 import score_validation as sv  # noqa: E402
-from ab_runner import default_dotnet, default_model, default_vad_model  # noqa: E402
-
-
-def build_harness_cmd(dotnet, harness_dll, manifest, model, vad_model, vad, out_json,
-                      threshold=0.5, vocabulary=None, carry=False):
-    cmd = [
-        dotnet, str(harness_dll),
-        "--manifest", str(manifest),
-        "--model", str(model),
-        "--vad", vad,
-        "--vad-model", str(vad_model),
-        "--vad-threshold", str(threshold),
-        "--beam", "greedy",
-        "--out", str(out_json),
-    ]
-    if vocabulary:
-        cmd += ["--vocabulary", str(vocabulary), "--carry", "on" if carry else "off"]
-    else:
-        cmd += ["--carry", "off"]
-    return cmd
+from harness_runner import (  # noqa: E402
+    build_harness_cmd,
+    default_dotnet,
+    default_model,
+    default_vad_model,
+    run_harness_cmd,
+)
 
 
 def run_harness(dotnet, harness_dll, manifest, model, vad_model, vad, out_json, log_path,
@@ -59,16 +46,7 @@ def run_harness(dotnet, harness_dll, manifest, model, vad_model, vad, out_json, 
         dotnet, harness_dll, manifest, model, vad_model, vad, out_json,
         threshold=threshold, vocabulary=vocabulary, carry=carry,
     )
-    print(f"[run] vad={vad}: {' '.join(cmd)}")
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    log_path.write_text(
-        f"$ {' '.join(cmd)}\n\n--- stdout ---\n{proc.stdout}\n--- stderr ---\n{proc.stderr}\n",
-        encoding="utf-8",
-    )
-    if proc.returncode != 0:
-        tail = "\n".join((proc.stdout + "\n" + proc.stderr).splitlines()[-25:])
-        raise RuntimeError(f"harness failed (vad={vad}, exit {proc.returncode}); log: {log_path}\n{tail}")
-    return json.loads(out_json.read_text(encoding="utf-8"))
+    return run_harness_cmd(cmd, out_json, log_path, label=f"vad={vad}")
 
 
 def main(argv=None):

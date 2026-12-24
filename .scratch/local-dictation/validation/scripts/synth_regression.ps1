@@ -54,12 +54,9 @@ $references["numbers_30"] = @'
 Let me confirm the details. The invoice number is 447-2913, dated March 3, 2025. The total amount due is $12,456.75. Please schedule the follow-up call for Tuesday, November 18, at 2:15 in the afternoon, Eastern Time. The reference code is A12-B34, and the account balance as of December 31 was __EURO__3,082.
 '@.Trim().Replace('__EURO__', [string][char]0x20AC)
 
-$dll = Get-ChildItem 'C:\Windows\Microsoft.NET\assembly\GAC_MSIL\System.Speech' -Recurse -Filter *.dll |
-  Select-Object -First 1 -ExpandProperty FullName
-if (-not $dll) { throw 'System.Speech assembly not found' }
-[void][Reflection.Assembly]::LoadFrom($dll)
+. (Join-Path $PSScriptRoot 'synth_common.ps1')
+Import-SystemSpeechAssembly
 
-$asm = [Reflection.Assembly]::LoadFrom($dll)
 $fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(
   16000,
   [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen,
