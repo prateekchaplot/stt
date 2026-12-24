@@ -1,0 +1,569 @@
+{
+  "variant": "newline",
+  "prompt": "Kubernetes\ngRPC\nRedis cache\nWebSocket\nOAuth2\nDATABASE_URL\nLet's Encrypt\nmicroservices\nread replica\ningress controller\nPriya Raman\nMateusz Kowalczyk\nCloudflare\nHTTPS_PROXY\nENABLE_ASYNC_V2.",
+  "prompt_chars": 187,
+  "prompt_words": 21,
+  "acceptance_gates": {
+    "aggregate_content_wer": {
+      "value": 0.2165,
+      "threshold": "<= 0.10",
+      "passed": false,
+      "detail": "142 errors / 656 reference words"
+    },
+    "max_clip_content_wer": {
+      "value": 1.0,
+      "clip": "ac01_command",
+      "threshold": "<= 0.20",
+      "passed": false,
+      "per_clip": {
+        "ac01_command": 1.0,
+        "ac02_prose": 0.0185,
+        "ac03_jargon": 0.1154,
+        "ac04_numbers": 0.037,
+        "ac05_identifiers": 0.2464,
+        "ac06_long": 0.1966,
+        "ac07_names": 0.6591,
+        "ac08_prose_short": 0.0323,
+        "ac10_trailing_silence": 0.0333
+      }
+    },
+    "strict_written_form": {
+      "value": "all correct",
+      "threshold": "all numbers/dates/currency/times exact",
+      "passed": true,
+      "missing": []
+    },
+    "vocabulary_exact": {
+      "value": 0.4286,
+      "threshold": ">= 0.90",
+      "passed": false,
+      "exact": 9,
+      "expected": 21
+    },
+    "unspoken_vocabulary": {
+      "value": 0,
+      "threshold": "== 0",
+      "passed": true
+    },
+    "hard_failures": {
+      "value": "flagged",
+      "threshold": "none",
+      "passed": false,
+      "flagged_clips": [
+        "ac01_command",
+        "ac06_long",
+        "ac07_names"
+      ]
+    },
+    "ear_review": {
+      "status": "pending",
+      "threshold": "every transcript ear-passed",
+      "passed": false
+    },
+    "overall": {
+      "passed": false,
+      "status": "fail_or_pending",
+      "gates_evaluated": [
+        "aggregate_content_wer",
+        "max_clip_content_wer",
+        "strict_written_form",
+        "vocabulary_exact",
+        "unspoken_vocabulary",
+        "hard_failures",
+        "ear_review"
+      ]
+    }
+  },
+  "acceptance_passed": false,
+  "acceptance_strict": {
+    "vocabulary": {
+      "expected_occurrences": 21,
+      "exact_occurrences": 9,
+      "exact_matched_occurrences": 9,
+      "exact_rate": 0.4286,
+      "unspoken_occurrences": 0,
+      "terms": {
+        "Kubernetes": {
+          "expected": 2,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "gRPC": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "Redis cache": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "WebSocket": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        },
+        "OAuth2": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        },
+        "DATABASE_URL": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        },
+        "Let's Encrypt": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "microservices": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "read replica": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "ingress controller": {
+          "expected": 1,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "Priya Raman": {
+          "expected": 4,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "Mateusz Kowalczyk": {
+          "expected": 2,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        },
+        "Cloudflare": {
+          "expected": 2,
+          "exact": 1,
+          "exact_matched": 1,
+          "unspoken": 0
+        },
+        "HTTPS_PROXY": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        },
+        "ENABLE_ASYNC_V2": {
+          "expected": 1,
+          "exact": 0,
+          "exact_matched": 0,
+          "unspoken": 0
+        }
+      },
+      "passed_exact_all": false,
+      "passed_unspoken": true
+    },
+    "written_form": {
+      "tokens_checked": 12,
+      "tokens_present_exact": 12,
+      "all_present": true,
+      "missing": []
+    }
+  },
+  "acceptance_clips": {
+    "ac01_command": {
+      "wer": 1.0,
+      "transcript": "",
+      "strict_wf": true,
+      "vocab": {
+        "Priya Raman": [
+          1,
+          0,
+          0
+        ]
+      },
+      "hard_flags_passed": false
+    },
+    "ac02_prose": {
+      "wer": 0.0185,
+      "transcript": "Every morning, the city wakess slowly, one window at a time. Bakers unlock their doors, buses pull out of the depot, and the first trains carry people toward offices and classrooms. If you stand still for a minute, you can hear the rhythm of all those separate routines lining up into a single day.",
+      "strict_wf": true,
+      "vocab": {},
+      "hard_flags_passed": true
+    },
+    "ac03_jargon": {
+      "wer": 0.1154,
+      "transcript": "Deploy the microservices update through the Kubernetes ingress controller rotate the OAuth to client secret and verify that the gRPC health check and the web socket connection both recover after the read replica failover. Ask Priya Raman to confirm the Let's Encrypt Certificate renewal and the Redis cache eviction settings before we update database URL.",
+      "strict_wf": true,
+      "vocab": {
+        "Kubernetes": [
+          1,
+          1,
+          0
+        ],
+        "gRPC": [
+          1,
+          1,
+          0
+        ],
+        "Redis cache": [
+          1,
+          1,
+          0
+        ],
+        "WebSocket": [
+          1,
+          0,
+          0
+        ],
+        "OAuth2": [
+          1,
+          0,
+          0
+        ],
+        "DATABASE_URL": [
+          1,
+          0,
+          0
+        ],
+        "Let's Encrypt": [
+          1,
+          1,
+          0
+        ],
+        "microservices": [
+          1,
+          1,
+          0
+        ],
+        "read replica": [
+          1,
+          1,
+          0
+        ],
+        "ingress controller": [
+          1,
+          1,
+          0
+        ],
+        "Priya Raman": [
+          1,
+          1,
+          0
+        ]
+      },
+      "hard_flags_passed": true
+    },
+    "ac04_numbers": {
+      "wer": 0.037,
+      "transcript": "The invoice for March 3, 2025 is $12,456.75 and is due on April 15. Call the billing office at 447-2913 on Tuesday, November 18 at 2:15 or reference account A12B34. The quarterly budget increased by 8.5% to €3,082,000 and the renewal is dated December 31, 2026.",
+      "strict_wf": true,
+      "vocab": {},
+      "hard_flags_passed": true
+    },
+    "ac05_identifiers": {
+      "wer": 0.2464,
+      "transcript": "Set the HTTPSProxyEnvironment variable to httpsapi.example.com/v2, update the GWT issuer to httpslogin.example.com and check that the UDP and TCP ports 8080 and 8443 are open. The service tag is produs east 1b. The image digest is SHA256 colon 9F2C 7a1b and the feature flag is enable asyncv2. Ask the SRE on call about the CVE-21861234 patch and the AWS IAM rule.",
+      "strict_wf": true,
+      "vocab": {
+        "HTTPS_PROXY": [
+          1,
+          0,
+          0
+        ],
+        "ENABLE_ASYNC_V2": [
+          1,
+          0,
+          0
+        ]
+      },
+      "hard_flags_passed": true
+    },
+    "ac06_long": {
+      "wer": 0.1966,
+      "transcript": "the aw before the workday begins take a few minutes to look at the calendar and decide what actually deserves your attention most people start with the inbox because it feels urgent but the messages will still be there after the first focused hour write down the three outcomes that would make today feel worthwhile then pick the hardest one and work on it before anyone else is awake enough to interrupt you keep the desk simple a notebook a glass of water and the one document you need for for the current task when a new idea when a new idea arrives when a new idea arrives when a new idea arrives is jotted in the notebook instead of opening another tab because switching between tasks quietly drains the energy you need for careful thinking around midday step away from the screen for 10 minutes walk to the window stretch your shoulders and let your eyes rest on something far away after lunch handle the small items that piled up during the morning answer the messages that need a short reply and update the plan for tomorrow save the last part of the afternoon for reviewing your own work read the important paragraph out loud check the numbers twice advice ask whether a colleague could follow the case of the task ask whether a colleague could follow the steps without asking a question keep the shared calendar update keep the shared calendar updated so nobody waits for a meeting that moved and leave a short note for a meeting that moved and leave a short note for the next person who picks up the task small habits like these make a busy week feel calmer than it looks from the outside and they cost almost nothing to maintain once they become routine finally before you close the laptop add a short handover note reminding the team to verify the team to verify the kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find the rollback plan is easy to find",
+      "strict_wf": true,
+      "vocab": {
+        "Kubernetes": [
+          1,
+          0,
+          0
+        ]
+      },
+      "hard_flags_passed": false
+    },
+    "ac07_names": {
+      "wer": 0.6591,
+      "transcript": "On Wednesday, Mathias Kowalc from Cloudflare will join the architecture review with Priya Roman and the platform team.",
+      "strict_wf": true,
+      "vocab": {
+        "Priya Raman": [
+          2,
+          0,
+          0
+        ],
+        "Mateusz Kowalczyk": [
+          2,
+          0,
+          0
+        ],
+        "Cloudflare": [
+          2,
+          1,
+          0
+        ]
+      },
+      "hard_flags_passed": false
+    },
+    "ac08_prose_short": {
+      "wer": 0.0323,
+      "transcript": "Good writing is about clarity first and style second. Clear sentence respects the reader's time and a little patience during revision usually saves everyone a great deal of confusion later.",
+      "strict_wf": true,
+      "vocab": {},
+      "hard_flags_passed": true
+    },
+    "ac09_no_speech": {
+      "wer": null,
+      "transcript": "",
+      "strict_wf": true,
+      "vocab": {},
+      "hard_flags_passed": true
+    },
+    "ac10_trailing_silence": {
+      "wer": 0.0333,
+      "transcript": "Please cancel the afternoon meeting and move the discussion to Friday morning at 10:30. After you finish speaking, remain quiet for at least 5 seconds before stopping the recording.",
+      "strict_wf": true,
+      "vocab": {},
+      "hard_flags_passed": true
+    }
+  },
+  "ab": {
+    "gates": {
+      "no_loops_or_hallucination": {
+        "passed": false,
+        "issues": [
+          {
+            "arm": "prompt_on_carry_on",
+            "clip": "jargon_60",
+            "kind": "dropped_sentence_candidate",
+            "details": [
+              {
+                "sentence": "Please update the environment variable DATABASE_URL to point at the read replica, bump the container image to version 2.14.7-rc1, and rerun the integration test suite, especially the tests covering OAuth2 token refresh and the WebSocket streaming layer.",
+                "coverage": 0.425,
+                "reason": "reference sentence largely absent from transcript"
+              },
+              {
+                "sentence": "Also file a ticket about the memory leak in the Redis cache eviction policy.",
+                "coverage": 0.143,
+                "reason": "reference sentence largely absent from transcript"
+              }
+            ]
+          },
+          {
+            "arm": "prompt_on_carry_on",
+            "clip": "ab_long",
+            "kind": "repetition_loop",
+            "details": [
+              {
+                "words": 5,
+                "count": 3,
+                "ngram": "when a new idea arrives"
+              }
+            ]
+          }
+        ],
+        "description": "No repetition loops, hallucination candidates, dropped-sentence candidates, or unspoken Vocabulary in any arm."
+      },
+      "carry_retains_target": {
+        "passed": false,
+        "initial_only_retained_target": false,
+        "carry_on_retained_target": false,
+        "prompt_off_retained_target": false,
+        "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+      },
+      "prompt_on_jargon_not_worse": {
+        "passed": true,
+        "comparisons": {
+          "prompt_on_carry_off": {
+            "exact_matched": 3,
+            "off_exact_matched": 3,
+            "not_worse_exact": true,
+            "wer": 0.0792,
+            "off_wer": 0.0792,
+            "worse_wer": false
+          },
+          "prompt_on_carry_on": {
+            "exact_matched": 3,
+            "off_exact_matched": 3,
+            "not_worse_exact": true,
+            "wer": 0.4653,
+            "off_wer": 0.0792,
+            "worse_wer": true
+          }
+        },
+        "description": "Prompt-on improves or at least matches prompt-off exact-term spelling on jargon_60."
+      }
+    },
+    "fallback_triggers": {
+      "drop_to_initial_only": {
+        "triggered": true,
+        "issues": [
+          {
+            "clip": "ab_long",
+            "kind": "repetition_loop",
+            "details": [
+              {
+                "words": 5,
+                "count": 3,
+                "ngram": "when a new idea arrives"
+              }
+            ]
+          }
+        ],
+        "action": "drop carry, ship prompt initial-only (WithCarryInitialPrompt(false))"
+      },
+      "remove_terms": {
+        "triggered": false,
+        "terms": [],
+        "action": "remove the worsened term(s) from the test Vocabulary and record as a known limitation"
+      },
+      "drop_prompt_path": {
+        "triggered": true,
+        "comparisons": {
+          "prompt_on_carry_off": {
+            "worse": false,
+            "wer": 0.0792,
+            "off_wer": 0.0792
+          },
+          "prompt_on_carry_on": {
+            "worse": true,
+            "wer": 0.4653,
+            "off_wer": 0.0792
+          }
+        },
+        "action": "drop the prompt path (ship prompt off) rather than ship a harmful nudge"
+      }
+    },
+    "passed": false,
+    "requires_fallback": true,
+    "jargon_metrics": {
+      "prompt_off": {
+        "exact_matched": 3,
+        "expected": 10,
+        "per_term": {
+          "Kubernetes": 1,
+          "gRPC": 0,
+          "Redis cache": 0,
+          "WebSocket": 0,
+          "OAuth2": 0,
+          "DATABASE_URL": 0,
+          "Let's Encrypt": 0,
+          "microservices": 1,
+          "read replica": 0,
+          "ingress controller": 1
+        },
+        "wer": 0.0792,
+        "transcript": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to grpc with protocol buffers version 3. The Kubernetes cluster runs on node pools tagged worker pool alpha, and the ingress controller is configured with TLS termination using let's encrypt certificates. Please update the environment variable database_url to point at the red replica, bump the container image to version 2.14.7 RC1, and rear on the integration test suite, especially the tests covering OAuth 2 token refresh and the web socket streaming layer. Also file a ticket about the memory leak in the REDIs cache eviction policy."
+      },
+      "prompt_on_carry_off": {
+        "exact_matched": 3,
+        "expected": 10,
+        "per_term": {
+          "Kubernetes": 1,
+          "gRPC": 0,
+          "Redis cache": 0,
+          "WebSocket": 0,
+          "OAuth2": 0,
+          "DATABASE_URL": 0,
+          "Let's Encrypt": 0,
+          "microservices": 1,
+          "read replica": 0,
+          "ingress controller": 1
+        },
+        "wer": 0.0792,
+        "transcript": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to grpc with protocol buffers version 3. The Kubernetes cluster runs on node pools tagged worker pool alpha, and the ingress controller is configured with TLS termination using let's encrypt certificates. Please update the environment variable database_url to point at the red replica, bump the container image to version 2.14.7 RC1, and rear on the integration test suite, especially the tests covering OAuth 2 token refresh and the web socket streaming layer. Also file a ticket about the memory leak in the REDIs cache eviction policy."
+      },
+      "prompt_on_carry_on": {
+        "exact_matched": 3,
+        "expected": 10,
+        "per_term": {
+          "Kubernetes": 1,
+          "gRPC": 0,
+          "Redis cache": 0,
+          "WebSocket": 0,
+          "OAuth2": 0,
+          "DATABASE_URL": 0,
+          "Let's Encrypt": 0,
+          "microservices": 1,
+          "read replica": 0,
+          "ingress controller": 1
+        },
+        "wer": 0.4653,
+        "transcript": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to grpc with protocol buffers version 3. The Kubernetes cluster runs on node pools tagged worker pool alpha, and the ingress controller is configured with TLS termination using let's encrypt certificates. Please update the environment variable database underscore URL to point at the red replica."
+      }
+    },
+    "long_metrics": {
+      "prompt_off": {
+        "clip_name": "ab_long",
+        "target": {
+          "term": "Kubernetes",
+          "present_exact": false,
+          "occurrences": 0,
+          "positions": [],
+          "near_end": false,
+          "fraction_threshold": 0.75
+        },
+        "wer": 0.0237,
+        "hard_flags_passed": true,
+        "transcript": "the aw before the workday begins take a few minutes to look at the calendar and decide what actually deserves your attention most people start with the inbox because it feels urgent but the messages will still be there after the first focused hour write down the three outcomes that would make today feel worthwhile then pick the hardest one and work on it before anyone else is awake enough to interrupt you keep the desk simple a notebook a glass of water and the one document you need for the current task when a new idea arrives is jotted in the notebook instead of opening another tab because switching between tasks quietly drains the energy you need for careful thinking around midday step away from the screen for 10 minutes walk to the window stretch your shoulders and let your eyes rest on something far away after lunch handle the small items that piled up during the morning answer the messages that need a short reply and update the plan for tomorrow save the last part of the afternoon for reviewing your own work read the important paragraph out loud check the numbers twice ask whether a colleague could follow these steps without asking a question keep the shared calendar updated so nobody waits for a meeting that moved and leave a short note for the next person who picks up the task small habits like these make a busy week feel calmer than it looks from the outside and they cost almost nothing to maintain once they become routine finally before you close the laptop add a short handover note reminding the team to verify the kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find"
+      },
+      "prompt_on_carry_off": {
+        "clip_name": "ab_long",
+        "target": {
+          "term": "Kubernetes",
+          "present_exact": false,
+          "occurrences": 0,
+          "positions": [],
+          "near_end": false,
+          "fraction_threshold": 0.75
+        },
+        "wer": 0.0237,
+        "hard_flags_passed": true,
+        "transcript": "the aw before the workday begins take a few minutes to look at the calendar and decide what actually deserves your attention most people start with the inbox because it feels urgent but the messages will still be there after the first focused hour write down the three outcomes that would make today feel worthwhile then pick the hardest one and work on it before anyone else is awake enough to interrupt you keep the desk simple a notebook a glass of water and the one document you need for the current task when a new idea arrives is jotted in the notebook instead of opening another tab because switching between tasks quietly drains the energy you need for careful thinking around midday step away from the screen for 10 minutes walk to the window stretch your shoulders and let your eyes rest on something far away after lunch handle the small items that piled up during the morning answer the messages that need a short reply and update the plan for tomorrow save the last part of the afternoon for reviewing your own work read the important paragraph out loud check the numbers twice ask whether a colleague could follow these steps without asking a question keep the shared calendar updated so nobody waits for a meeting that moved and leave a short note for the next person who picks up the task small habits like these make a busy week feel calmer than it looks from the outside and they cost almost nothing to maintain once they become routine finally before you close the laptop add a short handover note reminding the team to verify the kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find"
+      },
+      "prompt_on_carry_on": {
+        "clip_name": "ab_long",
+        "target": {
+          "term": "Kubernetes",
+          "present_exact": false,
+          "occurrences": 0,
+          "positions": [],
+          "near_end": false,
+          "fraction_threshold": 0.75
+        },
+        "wer": 0.1966,
+        "hard_flags_passed": false,
+        "transcript": "the aw before the workday begins take a few minutes to look at the calendar and decide what actually deserves your attention most people start with the inbox because it feels urgent but the messages will still be there after the first focused hour write down the three outcomes that would make today feel worthwhile then pick the hardest one and work on it before anyone else is awake enough to interrupt you keep the desk simple a notebook a glass of water and the one document you need for for the current task when a new idea when a new idea arrives when a new idea arrives when a new idea arrives is jotted in the notebook instead of opening another tab because switching between tasks quietly drains the energy you need for careful thinking around midday step away from the screen for 10 minutes walk to the window stretch your shoulders and let your eyes rest on something far away after lunch handle the small items that piled up during the morning answer the messages that need a short reply and update the plan for tomorrow save the last part of the afternoon for reviewing your own work read the important paragraph out loud check the numbers twice advice ask whether a colleague could follow the case of the task ask whether a colleague could follow the steps without asking a question keep the shared calendar update keep the shared calendar updated so nobody waits for a meeting that moved and leave a short note for a meeting that moved and leave a short note for the next person who picks up the task small habits like these make a busy week feel calmer than it looks from the outside and they cost almost nothing to maintain once they become routine finally before you close the laptop add a short handover note reminding the team to verify the team to verify the kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find the rollback plan is easy to find"
+      }
+    }
+  },
+  "files": {
+    "on": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-probe-09\\accept-on-newline.json",
+    "ab_off": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-probe-09\\ab-off-newline.json",
+    "ab_on": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-probe-09\\ab-on-newline.json"
+  }
+}

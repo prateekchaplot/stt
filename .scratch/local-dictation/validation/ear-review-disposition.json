@@ -1,0 +1,37 @@
+{
+  "status": "accepted_with_known_failures",
+  "waived_by_user": true,
+  "reviewer": "user",
+  "reviewed_at": "2026-12-24",
+  "verified_line_by_line": false,
+  "waived_further_rerecording": true,
+  "accepts_proceeding_without_numeric_gate_pass": true,
+  "comfortable_with_manual_corrections": true,
+  "notes": "User disposition 2026-12-24: comfortable with a few recognition errors; wants to proceed using the tool and correct mistakes manually when needed; declined further re-recording; accepts proceeding without a numeric gate pass. Remaining genuine failures are accepted as known limitations. This is a waiver/disposition, NOT a statement that the user verified every transcript line-by-line, and it does not convert any failing numeric gate to PASS.",
+  "known_failures": [
+    {
+      "tier": "acceptance",
+      "gate": "max_clip_content_wer",
+      "clip": "ac05_identifiers",
+      "value": 0.2174,
+      "threshold": "<= 0.20",
+      "detail": "15 errors / 69 reference words; latest 2026-12-24 21:40 recording take; accepted as known limitation"
+    },
+    {
+      "tier": "acceptance",
+      "gate": "vocabulary_exact",
+      "value": 0.8095,
+      "exact": 17,
+      "expected": 21,
+      "threshold": ">= 0.90",
+      "detail": "misses WebSocket and DATABASE_URL (ac03_jargon), HTTPS_PROXY and ENABLE_ASYNC_V2 (ac05_identifiers); accepted as known limitation"
+    },
+    {
+      "tier": "regression",
+      "gate": "strict_written_form",
+      "clip": "numbers_30",
+      "token": "2:15",
+      "detail": "engine wrote 2.15 vs reference 2:15; content WER 0.0; regression WER gate still PASS; accepted as known limitation"
+    }
+  ]
+}

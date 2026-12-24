@@ -1,60 +1,97 @@
 # Accuracy validation report — ticket 09
 
-**Status: VALIDATION INCOMPLETE — ticket 09 NOT complete.** Both tiers were run against the shipped
+**Status: VALIDATION RUN COMPLETE — NUMERIC GATES NOT ALL PASS; TICKET 09 RESOLVED BY EXPLICIT USER
+WAIVER/DISPOSITION (`accepted_with_known_failures`).** Both tiers were run against the shipped
 configuration with VAD on and with the comparison VAD-off runs; the prompt/carry A/B ran on the real
-recorded `ac06_long` and `jargon_60`. Results:
+recorded `ac06_long` and `jargon_60`. The user re-recorded `ac03_jargon` and `ac05_identifiers` again
+on 2026-12-24 21:39–21:40 local (on top of the earlier re-recordings of `ac03`, `ac04`, `ac05`,
+`ac07`); acceptance + VAD-off were re-run against those local-only clips (no product, reference, or
+Vocabulary changes; A/B retained because `ac06_long` is unchanged). **User disposition 2026-12-24:**
+comfortable with a few recognition errors, wants to proceed using the tool and correct mistakes
+manually when needed, declined further re-recording, and accepts proceeding without a numeric gate
+pass. Remaining genuine failures are accepted by the user as known limitations. This disposition is a
+waiver, **not** a numeric PASS and **not** a claim that the user verified every transcript
+line-by-line. Results:
 
 - **Regression tier:** WER gate **PASS** (no clip regresses > 0.02 absolute vs the ticket-13
   Whisper.net fp16 greedy VAD-off baseline); machine hard-failure candidates **PASS**; **human ear
-  review PENDING**; strict Written Form has the known `numbers_30` `2:15` vs `2.15` mismatch recorded,
-  not hidden. Overall regression tier **incomplete (ear review pending)**.
-- **Acceptance tier:** aggregate content WER **PASS** (0.0518 ≤ 0.10); max clip content WER **PASS**
-  (0.1884 ≤ 0.20); unspoken Vocabulary **PASS** (0); machine hard-failure candidates **PASS**;
-  **strict Written Form FAIL** (after follow-up re-score, the only remaining genuine strict mismatch is
-  `ac04_numbers` currency: engine wrote `£3,082,000` vs reference `€3,082,000`; ordinal dates
-  `April 15th` / `November 18th` / `December 31st, 2026` are accepted as the same date value per §2 and
-  `CVE-2026-1234` identifier digits are no longer mislabeled as strict numeric tokens — see §2/§9);
-  **Vocabulary exact FAIL** (14/21 = 0.6667 < 0.90); **human ear review PENDING**. Overall acceptance
-  tier **FAIL / pending**.
-- **Prompt/carry A/B (real mic):** no repetition loops, hallucination, dropped-sentence or unspoken
-  Vocabulary candidates in any arm; prompt-on improved or matched prompt-off exact-term spelling on
-  `jargon_60` (3/10 → 8/10 exact, WER 0.0792 → 0.0594); prompt-on retained exact `Kubernetes` near the
-  end of real `ac06_long` (both prompt-on arms 1/1 exact; prompt-off 0/1 exact, wrote lowercase
-  `kubernetes`). **No fallback trigger fired** (`drop_to_initial_only=false`, `remove_terms=false`,
-  `drop_prompt_path=false`); product prompt + carry-on path unchanged. The A/B `carry_retains_target`
-  gate is **false as literally worded** because initial-only also retained the target on this recording
-  (the "initial-only loses it" condition did not occur); recorded honestly, no fallback required by
-  §9.5 triggers.
-- **Ear review:** every transcript in regression, acceptance, and A/B is **PENDING user ear review**
-  (§8 checklist). This agent cannot sign off for the user. No `{"status":"passed"}` was written.
+  review `accepted_with_known_failures` / waived by user (not line-by-line verified; passed=false)**;
+  strict Written Form has the known `numbers_30` `2:15` vs `2.15` mismatch recorded, not hidden.
+  Overall regression tier **WER gate PASS; known strict mismatch and ear waiver recorded**.
+- **Acceptance tier (latest takes):** aggregate content WER **PASS** (0.0412 ≤ 0.10); **max clip
+  content WER FAIL** (0.2174 for `ac05_identifiers` > 0.20 — latest 21:40 take introduced
+  `HTTPS_PROXY_ENVIRMENT`, `GWT-SHURE`, `CVE-221861234`, etc.); **strict Written Form PASS** (12/12
+  tokens exact — `ac04_numbers` outputs `€3,082,000` and exact dates; scoring rationale §2); unspoken
+  Vocabulary **PASS** (0); machine hard-failure candidates **PASS** (0/10 flagged); **Vocabulary exact
+  FAIL** (17/21 = 0.8095 < 0.90); **human ear review `accepted_with_known_failures` / waived by user**
+  (not line-by-line verified; passed=false). Overall acceptance tier **numeric FAIL** on max clip WER
+  (ac05) and Vocabulary exact — **gate fields remain false**; failures accepted as known limitations
+  by the explicit user waiver (not a numeric PASS; proceeding with manual correction accepted).
+- **Prompt/carry A/B (real mic, retained):** run 2026-12-24T13:49:43Z on unchanged `ac06_long` +
+  `jargon_60`; no repetition loops, hallucination, dropped-sentence or unspoken Vocabulary candidates in
+  any arm; prompt-on improved or matched prompt-off exact-term spelling on `jargon_60` (3/10 → 8/10
+  exact, WER 0.0792 → 0.0594); prompt-on retained exact `Kubernetes` near the end of real `ac06_long`
+  (both prompt-on arms 1/1 exact; prompt-off 0/1 exact, wrote lowercase `kubernetes`). **No fallback
+  trigger fired** (`drop_to_initial_only=false`, `remove_terms=false`, `drop_prompt_path=false`); product
+  prompt + carry-on path unchanged. The A/B `carry_retains_target` gate is **false as literally worded**
+  because initial-only also retained the target on this recording (the "initial-only loses it"
+  condition did not occur); recorded honestly, no fallback required by §9.5 triggers.
+- **Ear review:** recorded as **`accepted_with_known_failures` / waived by the user (2026-12-24)**
+  in `ear-review-disposition.json`; `verified_line_by_line=false` — this is **not** a claim that the
+  user verified every transcript line-by-line, and no `{"status":"passed"}` was written. The
+  checklist in §8 remains unverified line-by-line and is retained for reference; `ear_review.passed`
+  remains false.
+- **Prompt-assembly probe (diagnostic, 2026-12-24):** 8 prompt-string formats (current comma+period,
+  no trailing period, newline, `Vocabulary:` prefix, `Spell exactly:` prefix, per-term periods,
+  repeated terms, semicolon) were run directly on the latest acceptance audio and real A/B clips with
+  shipped config otherwise identical. **No variant passed the gates or improved the failing
+  max-clip/WER or Vocabulary exact rate**; best variants tied current at max WER 0.2174 and exact 17/21,
+  newline broke hard-failure/A-B checks. Product prompt assembly unchanged; details in §10.
 
-This report does not fabricate or soften a pass. Ticket 09's acceptance gates (strict Written Form and
-Vocabulary exact) genuinely fail on the real-mic corpus, and the user ear pass is absent. Product code
-was **not** altered to fake a pass: spec §6 forbids post-processing/transformation and §4.7 forbids
-grammar (`WithGrammar`); the engine output is reported verbatim.
+This report does not fabricate or soften a pass. Remaining genuine failures — acceptance **max clip
+WER 0.2174 (`ac05_identifiers`, 15/69 errors > 0.20)**, acceptance **Vocabulary exact 17/21 = 0.8095**
+(needs ≥ 19/21), and TTS regression strict Written Form **`numbers_30` `2:15` → `2.15`** — are
+**accepted by the user as known limitations** with the explicit 2026-12-24 disposition; the user
+declined further re-recording and accepts proceeding without a numeric gate pass. Numeric gate fields
+remain honestly false where thresholds fail; ticket 09 is resolved by this explicit user waiver note,
+not by a numeric validation pass. Product code was **not** altered to fake a pass: spec §6 forbids
+post-processing/transformation and §4.7 forbids grammar (`WithGrammar`); engine output is reported
+verbatim.
 
-**Follow-up re-score (same raw harness outputs; no inference rerun):** strict Written Form date
-matching now accepts ordinal day suffixes as the same standardized Written Form date value (explicit
-and recorded), and numeric extraction excludes digits embedded in larger alphanumeric/hyphenated
+**Scoring corrections retained from the follow-up re-score (§2):** strict Written Form date matching
+accepts ordinal day suffixes as the same standardized Written Form date value (`April 15` ==
+`April 15th`), and numeric extraction excludes digits embedded in larger alphanumeric/hyphenated
 identifiers (`CVE-2026-1234`, `A12-B34`, `prod-us-east-1b`, version-like `2.14.7-rc1`) so identifier
-errors stay in content WER instead of being mislabeled as number/date/currency strict failures. Time
-`2:15` vs `2.15`, currency `£` vs `€`, percentages, decimals and phone-like `447-2913` remain strict.
-The acceptance gate result after re-score: strict Written Form still **FAIL** on the single genuine
-currency mismatch `€3,082,000` (`ac04_numbers`); Vocabulary exact still **FAIL** 14/21 = 0.6667. No
-references, audio, or Vocabulary were changed.
+errors remain in content WER. Time `2:15` vs `2.15`, currency `£` vs `€`, percentages, decimals and
+phone-like `447-2913` remain strict. The `ac04_numbers` recording produced exact `€3,082,000` and exact
+dates; `ac07_names` is 6/6 exact. Latest `ac03` take produced the same transcript as the previous
+updated take (exact 9/11, misses `WebSocket`→`web socket`, `DATABASE_URL`→`database URL`); latest `ac05`
+take still misses `HTTPS_PROXY` (`HTTPS_PROXY_ENVIRMENT`) and `ENABLE_ASYNC_V2` (`Enable_ASYNC_V2`) and
+worsened content WER to 0.2174.
 
-- Validation date: 2026-12-23/24 UTC (harness timestamps `2026-12-23T19:50:53Z` regression,
-  `2026-12-23T19:53:39Z` acceptance, A/B `2026-12-23T19:58:12Z`)
+- Validation dates (UTC): 2026-12-23/24 initial run (`2026-12-23T19:50:53Z` regression,
+  `2026-12-23T19:53:39Z` acceptance, `2026-12-23T19:58:12Z` A/B); first updated acceptance run
+  `2026-12-24T13:44:16Z` (VAD on) / `2026-12-24T13:46:10Z` (VAD off); A/B re-run
+  `2026-12-24T13:49:43Z` (retained; `ac06_long` unchanged); latest acceptance run after 21:39–21:40
+  re-record `2026-12-24T16:13:35Z` (VAD on) / `2026-12-24T16:15:15Z` (VAD off); summary
+  `2026-12-24T16:15:59Z`
 - Spec: `.scratch/local-dictation/spec.md` §4.7–4.9, §6, §8, §9 all, §10; decisions 12, 13, 15, 16
 - Machine results:
   - `results/regression/regression-scored.json` (+ `regression-vad-on.json`, `regression-vad-off.json`)
   - `results/acceptance/acceptance-scored.json` (+ `acceptance-vad-on.json`, `acceptance-vad-off.json`)
   - `results/ab/ab-scored.json` (+ raw `ab-prompt_off.json`, `ab-prompt_on_carry_off.json`, `ab-prompt_on_carry_on.json`)
-  - `results/summary.json` (combined pass/fail fields, `validation_complete: false`)
+  - `results/summary.json` (combined pass/fail fields, `validation_complete: false`, numeric gate
+    fields unchanged/false where thresholds fail, `ear_review.status: accepted_with_known_failures`,
+    `user_disposition` waiver recorded)
+  - `ear-review-disposition.json` (explicit user disposition/waiver record dated 2026-12-24)
   - Ticket-07 dry-run evidence preserved under `results/dry-run/`
 - Local-only audio (gitignored, not committed): `audio/regression/*.wav` regenerated by
-  `scripts/synth_regression.ps1`; `audio/acceptance/*.wav` from ticket 08 (10 clips, copied into this
-  worktree from the main checkout for the run; not committed).
+  `scripts/synth_regression.ps1`; `audio/acceptance/*.wav` from ticket 08, with the latest re-recorded
+  clips copied from the main checkout into this worktree before each run; not committed. Latest local
+  clip metadata: `ac03_jargon.wav` 1,428,844 bytes / 44.65 s (SHA-256 prefix `e73a91c10fd2`),
+  `ac05_identifiers.wav` 1,440,044 bytes / 45.0 s (`26cd71122b37`); earlier updated `ac04_numbers.wav`
+  1,279,982 bytes / 39.998 s (`f9cfc617f602`), `ac07_names.wav` 1,120,044 bytes / 35.0 s
+  (`3ff191b98c7a`); unchanged `ac06_long` 165 s `f303e8cdf922`; other clips unchanged.
 - Harness source: `harness/Program.cs` (Whisper.net 1.9.1 validation harness)
 - Repeatability scripts: `scripts/run_tier.py`, `scripts/ab_runner.py`, `scripts/score_validation.py`,
   `scripts/validation_scoring.py`, `scripts/summarize_validation.py`
@@ -72,9 +109,9 @@ references, audio, or Vocabulary were changed.
 | VAD | **on**, threshold 0.5, `VadEnabled=true`; silero model `C:\Users\prate\AppData\Local\stt\models\ggml-silero-v6.2.0.bin`, SHA-256 `2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987` |
 | Regression prompt/carry | prompt off / carry off (no Vocabulary; matches ticket-13 baseline decode) |
 | Acceptance prompt/carry | prompt on / carry on (shipped `VocabularyBiasPolicy.CarryInitialPrompt = true`), test Vocabulary `references/vocabulary.txt` (15 terms matching `manifest/acceptance.json`) |
-| Model load | regression 11.80 s FromPath + 0.04 s Build = 11.83 s; acceptance 9.87 s + 0.02 s = 9.88 s (VAD-on runs; see JSON for VAD-off) |
-| Peak VRAM / RAM | regression 2,735 MB / 498 MB RSS; acceptance 2,727 MB / 484 MB RSS |
-| GPU | RTX 4060 Laptop; regression on avg util 36.3%, SM avg 1,371 MHz, max temp 55 °C, avg 19.4 W; acceptance on avg util 39.6%, SM avg 1,402 MHz, max temp 53 °C, avg 18.8 W |
+| Model load | regression 11.80 s FromPath + 0.04 s Build = 11.83 s; latest acceptance 15.39 s + 0.02 s = 15.40 s (VAD-on run; VAD-off 1.93 s; see JSON) |
+| Peak VRAM / RAM | regression 2,735 MB / 498 MB RSS; latest acceptance 2,988 MB / 476 MB RSS (VAD-off 2,902 MB / 517 MB) |
+| GPU | RTX 4060 Laptop; regression on avg util 36.3%, SM avg 1,371 MHz, max temp 55 °C, avg 19.4 W; latest acceptance on avg util 24.6%, SM avg 2,217 MHz, max temp 66 °C, avg 30.5 W (VAD-off avg util 32.1%, SM 1,661 MHz, temp 68 °C, 27.9 W) |
 | .NET | 10.0.16 (`C:\Users\prate\.dotnet\dotnet.exe`) |
 | OS | Microsoft Windows NT 10.0.26300.0 |
 | CUDA runtime | `C:\Users\prate\cuda12-runtime\bin\cudart64_12.dll` on PATH |
@@ -96,12 +133,14 @@ Full `config_used` / `environment` fields are in the raw `*-vad-on.json` / `*-va
 2. **Currency strict-token trailing-comma bug fixed.** `validation_scoring.py` `_RE_CURRENCY` captured
    the comma after `€3,082,000,` in the reference, producing a false missing token. Fixed to
    `[$€£]\s?\d(?:[\d,]*\d)?(?:\.\d+)?` with a red→green unittest. This did **not** remove the genuine
-   failure: the engine emitted `£3,082,000` (pound sign), not `€3,082,000`; strict check still flags it.
+   failure in the original take: the engine had emitted `£3,082,000` (pound sign), not `€3,082,000`;
+   strict check flagged it. The updated `ac04_numbers` recording (2026-12-24) outputs exact
+   `€3,082,000`, so acceptance strict Written Form now passes 12/12 (§4).
 3. **`run_tier.py` supports `--vocabulary` / `--carry`** (tested red→green) so the acceptance tier runs
    with shipped Vocabulary bias and both VAD-on/off runs use the same shipped config. Regression still
    defaults to prompt off for baseline comparability.
 4. **`summarize_validation.py`** added (tested red→green) to combine the three scored result files into
-   `results/summary.json` with explicit pass/fail fields and pending ear review.
+   `results/summary.json` with explicit pass/fail fields and optional user ear-review/disposition record.
 5. **Ordinal date suffix accepted as same date value (follow-up re-score).** `validation_scoring.py`
    `token_present_exact` / `_date_token_pattern` now accept `st|nd|rd|th` after the day number for date
    tokens only: ref `April 15` matches `April 15th`; ref `December 31, 2026` matches
@@ -148,8 +187,8 @@ Warm RTF (these runs): VAD on 25.86 s / 388.28 s = 0.0666; VAD off 25.68 s / 388
 |---|---|---|---|
 | regression vs ticket-13 baseline | max Δ = −0.0099; all clips ≤ 0 | no clip regresses > 0.02 absolute | **PASS** |
 | machine hard-failure candidates | none flagged (0/8 clips) | none | **PASS** (machine only) |
-| human ear review | pending | every transcript ear-passed | **PENDING** |
-| overall regression tier | — | all gates pass | **INCOMPLETE (ear pending)** |
+| human ear review | accepted_with_known_failures / waived by user (not line-by-line verified; passed=false) | every transcript ear-passed | **WAIVED / accepted_with_known_failures (not passed)** |
+| overall regression tier | — | all gates pass | **WER gate PASS; strict mismatch + ear waiver accepted by user (not a full numeric pass)** |
 
 ### Regression strict checks (separate from content WER)
 
@@ -167,91 +206,94 @@ Warm RTF (these runs): VAD on 25.86 s / 388.28 s = 0.0666; VAD off 25.68 s / 388
   separately; prompt effect is measured by A/B and acceptance.
 - **Machine hard-failure candidates:** 0/8 clips flagged; ear pass still required.
 
-## 4. Acceptance tier — shipped config (VAD on, prompt on, carry on)
+## 4. Acceptance tier — shipped config (VAD on, prompt on, carry on) — latest takes
 
 Corpus: 10 real-mic clips recorded in ticket 08, local-only under `audio/acceptance/` (16 kHz mono
-16-bit PCM WAV, not committed). `manifest/acceptance.json`; test Vocabulary `references/vocabulary.txt`
-15 terms. VAD-off comparison uses the same prompt/carry config so the delta is explicit.
+16-bit PCM WAV, not committed). Latest user re-recordings: `ac03_jargon` and `ac05_identifiers` on
+2026-12-24 21:39–21:40 local (on top of `ac04`/`ac07` from 19:09–19:11); copied from the main checkout
+before this run. `ac06_long` and other six clips unchanged. Re-run 2026-12-24T16:13:35Z VAD on /
+16:15:15Z VAD off, shipped config (CUDA, greedy, VAD on threshold 0.5, prompt on/carry on, test
+Vocabulary 15 terms). VAD-off comparison uses the same prompt/carry config.
 
 | clip | category | dur (s) | VAD-on WER | VAD-off WER | Δ on−off | wall on (s) | wall off (s) | VAD segs | speech (s) | strict WF | Vocab exact | unspoken | machine hard |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---|
-| ac01_command | command | 14.67 | 0.0000 | 0.0000 | 0.0000 | 0.83 | 0.80 | 2 | 9.15 | pass | 1/1 | 0 | pass |
-| ac02_prose | prose | 35.00 | 0.0000 | 0.0370 | −0.0370 | 2.16 | 1.89 | 6 | 18.85 | pass | 0/0 | 0 | pass |
-| ac03_jargon | names-technical-jargon | 45.00 | 0.1346 | 0.0962 | +0.0384 | 2.14 | 2.36 | 7 | 24.38 | pass | 8/11 | 0 | pass |
-| ac04_numbers | numbers-dates-currency | 40.00 | 0.1111 | 0.1111 | 0.0000 | 2.67 | 2.68 | 13 | 31.43 | **FAIL** (currency `£` vs `€`) | 0/0 | 0 | pass |
-| ac05_identifiers | embedded-identifiers-acronyms | 45.00 | 0.1884 | 0.1884 | 0.0000 | 3.27 | 2.18 | 14 | 37.49 | pass (identifiers in content WER) | 0/2 | 0 | pass |
-| ac06_long | long-form ≥120 s, target near end | 165.00 | 0.0068 | 0.0203 | −0.0135 | 8.04 | 29.97 | 28 | 85.25 | pass | 1/1 | 0 | pass |
-| ac07_names | names-technical-jargon | 35.00 | 0.0909 | 0.0682 | +0.0227 | 1.58 | 1.86 | 5 | 15.81 | pass | 4/6 | 0 | pass |
-| ac08_prose_short | prose | 25.00 | 0.0323 | 0.0000 | +0.0323 | 1.22 | 1.05 | 3 | 10.46 | pass | 0/0 | 0 | pass |
-| ac09_no_speech | no-speech | 8.00 | n/a (empty) | n/a (non-empty `.`) | — | 0.02 | 0.78 | 0 | 0 | pass (expected empty) | 0/0 | 0 | pass |
-| ac10_trailing_silence | trailing-silence | 35.00 | 0.0333 | 0.0333 | 0.0000 | 1.28 | 1.96 | 3 | 9.07 | pass | 0/0 | 0 | pass |
-| **aggregate** | | **447.67** | **0.0518** | **0.0549** | **−0.0031** | **23.21** | **45.53** | | | **FAIL** | **14/21 = 0.6667** | **0** | **pass** |
+| ac01_command | command | 14.67 | 0.0000 | 0.0000 | 0.0000 | 0.83 | 0.94 | 2 | 9.15 | pass | 1/1 | 0 | pass |
+| ac02_prose | prose | 35.00 | 0.0000 | 0.0370 | −0.0370 | 2.00 | 1.53 | 6 | 18.85 | pass | 0/0 | 0 | pass |
+| ac03_jargon | names-technical-jargon | 44.65 | 0.0769 | 0.1346 | −0.0577 | 2.12 | 6.73 | 7 | 23.23 | pass | 9/11 | 0 | pass |
+| ac04_numbers | numbers-dates-currency | 40.00 | 0.0370 | 0.0370 | 0.0000 | 1.69 | 1.75 | 8 | 29.68 | pass | 0/0 | 0 | pass |
+| ac05_identifiers | embedded-identifiers-acronyms | 45.00 | 0.2174 | 0.2029 | +0.0145 | 3.17 | 2.72 | 9 | 40.45 | pass | 0/2 | 0 | pass |
+| ac06_long | long-form ≥120 s, target near end | 165.00 | 0.0068 | 0.0203 | −0.0135 | 5.79 | 25.82 | 28 | 85.25 | pass | 1/1 | 0 | pass |
+| ac07_names | names-technical-jargon | 35.00 | 0.0455 | 0.0000 | +0.0455 | 1.19 | 1.57 | 8 | 17.85 | pass | 6/6 | 0 | pass |
+| ac08_prose_short | prose | 25.00 | 0.0323 | 0.0000 | +0.0323 | 0.80 | 0.93 | 3 | 10.46 | pass | 0/0 | 0 | pass |
+| ac09_no_speech | no-speech | 8.00 | n/a (empty) | n/a (`.` wordless) | — | 0.02 | 0.62 | 0 | 0 | pass (expected empty) | 0/0 | 0 | pass |
+| ac10_trailing_silence | trailing-silence | 35.00 | 0.0333 | 0.0333 | 0.0000 | 1.15 | 1.23 | 3 | 9.07 | pass | 0/0 | 0 | pass |
+| **aggregate** | | **447.32** | **0.0412** | **0.0488** | **−0.0076** | **18.76** | **43.84** | | | **PASS** | **17/21 = 0.8095** | **0** | **pass** |
 
-Warm RTF (these runs): VAD on 23.21 s / 447.67 s = 0.0518; VAD off 45.53 s / 447.67 s = 0.1017
-(VAD-on trims silence; VAD-off `ac06_long` took 29.97 s).
+Warm RTF (latest run): VAD on 18.76 s / 447.32 s = 0.0419; VAD off 43.84 s / 447.32 s = 0.0980
+(VAD-on trims silence; VAD-off `ac03_jargon` took 6.73 s and `ac06_long` 25.82 s).
 
-### Acceptance pass/fail fields (spec §9.3)
+### Acceptance pass/fail fields (spec §9.3, latest takes)
 
 | gate | value | threshold | status |
 |---|---|---|---|
-| aggregate content WER | 0.0518 (34 errors / 656 reference words) | ≤ 0.10 | **PASS** |
-| max clip content WER | 0.1884 (`ac05_identifiers`) | ≤ 0.20 | **PASS** |
-| strict Written Form numbers/dates/currency/times | 11/12 exact; missing only `€3,082,000` (`ac04_numbers`, engine wrote `£3,082,000`) | all exact | **FAIL** |
-| Vocabulary exact occurrences | 14/21 = 0.6667 | ≥ 0.90 | **FAIL** |
+| aggregate content WER | 0.0412 (27 errors / 656 reference words) | ≤ 0.10 | **PASS** |
+| max clip content WER | **0.2174 (`ac05_identifiers`; 15/69 errors)** | ≤ 0.20 | **FAIL** |
+| strict Written Form numbers/dates/currency/times | 12/12 exact; none missing (`ac04_numbers` outputs `€3,082,000` and exact dates) | all exact | **PASS** |
+| Vocabulary exact occurrences | 17/21 = 0.8095 | ≥ 0.90 | **FAIL** |
 | unspoken Vocabulary occurrences | 0 | == 0 | **PASS** |
 | hard failures (machine candidates) | none flagged | none | **PASS** (machine only; ear review authoritative) |
-| ear review | pending | every transcript ear-passed | **PENDING** |
-| overall acceptance | — | all gates pass | **FAIL / pending** |
+| ear review | accepted_with_known_failures / waived by user; not line-by-line verified (`passed=false`) | every transcript ear-passed | **WAIVED / accepted_with_known_failures (not passed)** |
+| overall acceptance | — | all gates pass | **NUMERIC FAIL** (max clip WER + Vocabulary exact) — **gate fields remain false**; accepted as known limitations by explicit user waiver (not a numeric PASS) |
 
-### Acceptance strict failures (recorded, not hidden)
+### Remaining acceptance failures (recorded, not hidden)
 
-- **Written Form (after follow-up re-score, §2):** `ac04_numbers` engine output `£3,082,000`
-  (**pound sign**; ref `€3,082,000`) is the **only remaining strict failure**. Dates pass as the same
-  standardized Written Form value: refs `April 15`, `November 18`, `December 31, 2026` match engine
-  `April 15th`, `November 18th`, `December 31st, 2026` (ordinal day suffix accepted explicitly; wrong
-  date values still fail). `ac05_identifiers` strict tokens are only ports `8080`/`8443` (both exact);
-  `CVE-2026-1234` is an identifier, not a standalone number/date/currency token, so `CVE-20261234`
-  (`ac05_identifiers`) and `A12B34` vs `A12-B34` (`ac04_numbers`) are **not** mislabeled strict numeric
-  failures — they remain visible in content WER (ac05 WER 0.1884, ac04 WER 0.1111). Content WER
-  normalization hides case/punctuation/currency symbols, so the `£` vs `€` currency mismatch is only
-  visible in the strict check. No post-processing/grammar fix is permitted by spec §6/§4.7; reported as
-  a genuine failure.
-- **Vocabulary exact (14/21):** misses were `WebSocket` (`web socket`), `OAuth2` (`OAuth`),
-  `DATABASE_URL` (`database URL`) in `ac03_jargon`; `HTTPS_PROXY` (`HTTP proxy`), `ENABLE_ASYNC_V2`
-  (`Enable_ASYNC_V2`) in `ac05_identifiers`; `Priya Raman` 3/4 (second occurrence `Priya` missing
-  `Raman`) and `Mateusz Kowalczyk` 1/2 (second occurrence `Mateusz` missing `Kowalczyk`) in
-  `ac07_names`. Exact matches: Kubernetes 2/2, gRPC 1/1, Redis cache 1/1, Let's Encrypt 1/1,
-  microservices 1/1, read replica 1/1, ingress controller 1/1, Priya Raman 3/4, Mateusz Kowalczyk 1/2,
-  Cloudflare 2/2. Unspoken occurrences = 0.
-- **Hard-failure candidates:** 0/10 clips flagged by machine checks. `ac09_no_speech` has empty
-  transcript with VAD on (0 VAD segments, `ProcessCalled=false`); VAD off produced `.` (see §7). Ear
-  review must confirm all clips; `ac07_names` changed `rollback steps` → `role backstips`, and
-  `ac08_prose_short` dropped `A`; these are not machine hard-failure flags but are user ear-review
-  items.
+- **Max clip content WER FAIL — `ac05_identifiers` 0.2174 (15/69 errors) > 0.20.** The latest 21:40
+  take still misses vocabulary terms and introduced additional content errors: `HTTPS_PROXY_ENVIRMENT`
+  (ref `HTTPS_PROXY`), `HTTPSAPI.example.com/v2` (ref `https://api.example.com/v2`), `GWT-SHURE` (ref
+  `JWT issuer`), `HTTPSlogin.example.com` (ref `https://login.example.com`), `CVE-221861234` (ref
+  `CVE-2026-1234`), `AWS IAM rule` (ref `AWS IAM role`). Strict Written Form still passes because only
+  numeric strict tokens are ports `8080`/`8443` (both exact) and `CVE-2026-1234` is an identifier in
+  content WER. `ac05` WER is above the 0.20 single-clip ceiling; aggregate WER remains well within
+  0.10 at 0.0412.
+- **Vocabulary exact 17/21 = 0.8095 (< 0.90):** 4 misses:
+  - `ac03_jargon`: `WebSocket` → `web socket`; `DATABASE_URL` → `database URL` (latest `ac03` take has
+    the same transcript as the prior updated take; `OAuth2` and `Priya Raman` exact).
+  - `ac05_identifiers`: `HTTPS_PROXY` → `HTTPS_PROXY_ENVIRMENT` (strict boundary/case mismatch);
+    `ENABLE_ASYNC_V2` → `Enable_ASYNC_V2` (case mismatch).
+  - Exact matches: Kubernetes 2/2, gRPC 1/1, Redis cache 1/1, OAuth2 1/1, Let's Encrypt 1/1,
+    microservices 1/1, read replica 1/1, ingress controller 1/1, Priya Raman 4/4, Mateusz Kowalczyk
+    2/2, Cloudflare 2/2. Unspoken occurrences = 0.
+- **Strict Written Form: PASS (12/12)** across all clips. `ac04_numbers` matches `$12,456.75`,
+  `April 15`, `447-2913`, `November 18`, `2:15`, `8.5%`, `€3,082,000`, `December 31, 2026`; `ac03`
+  has no strict numeric tokens; `ac05` strict tokens `8080`/`8443` exact; `ac10` `10:30` exact.
+- **Hard-failure candidates:** 0/10 clips flagged by machine checks. `ac09_no_speech` empty with VAD on
+  (`ProcessCalled=false`); VAD off produced `.`. Ear review must confirm all clips; latest `ac05`
+  errors, `ac07_names` `rollback steps` → `rolled back steps` (WER 0.0455), `ac08_prose_short` dropped
+  `A`, and `ac04` `A12-B34`→`A12B34` remain ear-review items; none are machine hard-failure flags.
 
-### Could acceptance pass if affected clips were re-recorded/improved?
+### Remaining failures and user disposition (2026-12-24)
 
-Reported for decision; not a request to alter speech, audio, references, or Vocabulary, and no
-guarantee new recordings would produce different engine output. With current raw outputs:
+**User disposition (recorded in `ear-review-disposition.json` and `results/summary.json`):**
+comfortable with a few recognition errors, wants to proceed using the tool and correct mistakes
+manually when needed; declined further re-recording; accepts proceeding without a numeric gate pass.
+The remaining failures below are accepted by the user as known limitations. This is not a numeric
+PASS and not a line-by-line ear verification. Numeric detail retained for the record; **no further
+re-recording is requested**.
 
-- **Strict Written Form** needs `ac04_numbers` to yield exact `€3,082,000` instead of `£3,082,000`;
-  all other strict tokens now pass after the follow-up re-score (including ordinal dates and removal of
-  the `CVE-2026-1234` identifier false positive). Re-recording `ac04_numbers` more clearly/at a different
-  pace could change the currency symbol output, but the engine's `£`/`€` behavior is acoustic/model
-  dependent; the recording must still follow the checked-in Written Form reference unchanged and be
-  re-validated.
-- **Vocabulary exact** is 14/21 = 0.6667 and needs **≥ 90% = at least 19/21** exact occurrences. The 7
-  misses are: `ac03_jargon` 3 (`WebSocket`→`web socket`, `OAuth2`→`OAuth`, `DATABASE_URL`→`database URL`),
-  `ac05_identifiers` 2 (`HTTPS_PROXY`→`HTTP proxy`, `ENABLE_ASYNC_V2`→`Enable_ASYNC_V2`), `ac07_names` 2
-  (second `Priya Raman`→`Priya`, second `Mateusz Kowalczyk`→`Mateusz`). Re-recording/enunciating those
-  terms more clearly could recover the needed 5+ occurrences (e.g. all 3 in `ac03` + both in `ac05`
-  reaches 19/21), but prompt biasing is a spelling/tokenization nudge, not acoustic correction, and the
-  same prompt (15 terms, carry on) must be re-run; no Vocabulary term removal or reference edit is
-  assumed.
-- **Other gates** currently pass (aggregate WER 0.0518 with 34/656 errors, max clip 0.1884, unspoken
-  0, machine hard failures 0) and would need to stay within limits after any re-recording: aggregate
-  ≤ 0.10, no clip > 0.20, zero unspoken Vocabulary terms, no hard failures. **Even if numeric/strict
-  gates pass, the user ear pass remains mandatory** and ticket 09 stays incomplete until sign-off.
+- **Max clip content WER** needs `ac05_identifiers` ≤ 0.20 (currently 0.2174; 1 error reduction below
+  threshold, e.g. 14/69 = 0.2029 still >0.20, 13/69 = 0.1884 passes). The latest `ac05` take regressed
+  relative to the 19:10 take (was 0.1884 pass) with `GWT-SHURE`, `CVE-221861234`, `HTTPSAPI`, `AWS IAM
+  rule`; a clearer take following the unchanged Written Form reference could recover this.
+- **Vocabulary exact** needs ≥ 90% = at least 19/21 (currently 17/21, so 2 more exact occurrences). The
+  four misses are `WebSocket`/`DATABASE_URL` in `ac03_jargon` and `HTTPS_PROXY`/`ENABLE_ASYNC_V2` in
+  `ac05_identifiers`; re-covering any 2 (e.g. a cleaner `ac05` that also fixes its WER, or `ac03`
+  terms) could reach 19/21, but prompt biasing is a spelling/tokenization nudge, not acoustic
+  correction. No Vocabulary removal/reference edit is assumed; §9.5 triggers did not fire.
+- **Other gates** currently pass: aggregate WER 0.0412 (27/656), strict Written Form 12/12, unspoken 0,
+  machine hard-failure candidates 0. Any further take must keep these passing and preserve
+  `ac09_no_speech` empty under VAD on. **Ear review status is `accepted_with_known_failures` /
+  waived by user (not line-by-line verified)**; ticket 09 is resolved by the explicit user waiver note
+  dated 2026-12-24, not by a numeric pass.
 
 ## 5. VAD-on vs VAD-off delta (explicit; never folded into baseline)
 
@@ -265,14 +307,17 @@ corrected references. Validation ships **VAD on**; deltas are reported separatel
   `feed` → `feet`, removed trailing `Thank you.`, converted `thirty` → `30` which is a content error
   against the unchanged prose reference); other 5 clips identical transcripts/WER. Wall time on/off
   25.86 s / 25.68 s.
-- **Acceptance:** aggregate WER VAD on **0.0518** vs VAD off **0.0549**, delta **−0.0031**. Per clip:
-  VAD on improved `ac02_prose` 0.0370 → 0.0000 (VAD-off trailing `Mm-hmm.` hallucination removed) and
-  `ac06_long` 0.0203 → 0.0068 (VAD-off trailing `Thank you. Thank you.` removed; VAD-off wall 29.97 s);
-  VAD on worsened `ac03_jargon` 0.0962 → 0.1346 (`Deploy … through` → `Employ … to`), `ac07_names`
-  0.0682 → 0.0909 (`rollback steps` → `role backstips`; VAD-off also had trailing `*shrie*`), and
-  `ac08_prose_short` 0.0000 → 0.0323 (dropped `A`); `ac04`, `ac05`, `ac10` WER unchanged; `ac09_no_speech`
+- **Acceptance (latest takes):** aggregate WER VAD on **0.0412** vs VAD off **0.0488**, delta
+  **−0.0076**. Per clip: VAD on improved `ac02_prose` 0.0370 → 0.0000 (VAD-off trailing `Mm-hmm.`
+  hallucination removed), `ac03_jargon` 0.1346 → 0.0769 (VAD-off appended hallucinated phrase
+  `"The Redis cache"`; VAD-off wall 6.73 s), and `ac06_long` 0.0203 → 0.0068 (VAD-off trailing
+  `Thank you. Thank you.` removed; VAD-off wall 25.82 s); VAD on slightly worsened `ac05_identifiers`
+  0.2029 → 0.2174 (`CVE-20261234` → `CVE-221861234`, `GWT issuer` → `GWT-SHURE`, etc.), `ac07_names`
+  0.0000 → 0.0455 (`rollback steps` → `rolled back steps`; VAD-off trailing `.`), and
+  `ac08_prose_short` 0.0000 → 0.0323 (dropped `A`); `ac01`, `ac04`, `ac10` WER unchanged; `ac09_no_speech`
   VAD on empty / VAD off `.`. VAD-on transcripts are not identical to VAD-off on most clips; raw
-  VAD-off transcripts are in `results/acceptance/acceptance-vad-off.json`.
+  VAD-off transcripts are in `results/acceptance/acceptance-vad-off.json`. Wall time on/off 18.76 s /
+  43.84 s.
 - VAD-on vs VAD-off is reported in `results/regression/regression-scored.json` and
   `results/acceptance/acceptance-scored.json` under `vad_delta`.
 
@@ -309,134 +354,206 @@ prompt-on arms retain exact `Kubernetes` near the end; prompt-off wrote lowercas
 | `remove_terms` (specific term made worse by prompt) | **false** | prompt-off long target exact 0/1 (`kubernetes` lowercase); both prompt-on arms exact 1/1; jargon exact 3/10 → 8/10. No tested term worsened vs prompt-off in this real-mic run. Dry-run TTS had triggered Kubernetes removal; real-mic evidence supersedes it. No vocabulary term removed; test Vocabulary expanded to 15 terms per §2. |
 | `drop_prompt_path` (prompt-on worse overall on jargon clip) | **false** | jargon WER improved 0.0792 → 0.0594 in both prompt-on arms; exact improved 3/10 → 8/10. Prompt path stays. |
 
-No product code change resulted from the A/B; therefore no product-code re-run was required. The
-acceptance run was executed after the test-Vocabulary alignment and uses the unchanged prompt+carry
-product path.
+No product code change resulted from the A/B; therefore no product-code re-run was required. The A/B
+was last re-run on 2026-12-24T13:49:43Z with the updated branch (unchanged real `ac06_long` +
+`jargon_60`), with identical metrics and triggers; it is retained for the latest acceptance run (only
+`ac03`/`ac05` changed, `ac06_long` unchanged). Acceptance uses the same unchanged prompt+carry product
+path and 15-term test Vocabulary.
 
 ## 7. Strict checks summary (all tiers)
 
 - Regression: Written Form 6/7 exact, missing `2:15` (`numbers_30` output `2.15`); Vocabulary exact
   6/20 (prompt off by design); unspoken 0.
-- Acceptance: Written Form 11/12 exact, missing only `€3,082,000` (`ac04_numbers` output
-  `£3,082,000`); Vocabulary exact 14/21 = 0.6667; unspoken 0.
-- A/B: strict Written Form passes on all arms/clips after the follow-up identifier fix (the
-  `jargon_60` reference `2.14.7-rc1` is an identifier, not a strict number token; `2.14.7RC1` spelling
-  difference remains in content WER). A/B gates do not use Written Form strict; full detail preserved
-  in `results/ab/ab-scored.json`.
-- Currency strict bug fix (§2) changes `€3,082,000,` reference token to `€3,082,000`; acceptance still
-  fails because output is `£3,082,000`.
-- Follow-up scoring fixes (§2 items 5–6) were applied to `validation_scoring.py` via TDD and the
-  existing raw harness outputs were re-scored (`results/regression/regression-scored.json`,
-  `results/acceptance/acceptance-scored.json`, `results/ab/ab-scored.json`, `results/summary.json`);
-  no inference was re-run and no product/audio/reference/Vocabulary change was made.
+- Acceptance (latest takes): Written Form **12/12 exact, all pass** (no strict Written Form
+  failures); Vocabulary exact 17/21 = 0.8095; unspoken 0.
+- A/B: strict Written Form passes on all arms/clips (the `jargon_60` reference `2.14.7-rc1` is an
+  identifier, not a strict number token; `2.14.7RC1` spelling difference remains in content WER). A/B
+  gates do not use Written Form strict; full detail preserved in `results/ab/ab-scored.json`.
+- Currency strict bug fix (§2) changes `€3,082,000,` reference token to `€3,082,000`; the updated
+  `ac04_numbers` recording now outputs `€3,082,000` exact so acceptance strict Written Form passes.
+- Follow-up scoring fixes (§2 items 5–6) remain in `validation_scoring.py` (ordinal dates accepted;
+  identifier digits excluded); latest acceptance raw results were produced by the shipped harness on
+  the latest re-recorded clips and scored with the corrected checks; A/B raw results retained because
+  `ac06_long` is unchanged (2026-12-24T13:49:43Z run); regression raw results unchanged and retained.
+  No product/audio/reference/Vocabulary change was made.
 
-## 8. Ear-review checklist (PENDING — user sign-off required)
+## 8. Ear-review disposition (accepted_with_known_failures / waived by user — not line-by-line verified)
 
 Definitions: **repetition loop** = repeated n-gram run (≥3 repeats) or word run (≥4); **hallucinated /
 unspoken phrase** = phrase not spoken / not supported by reference, unspoken Vocabulary term, or
 non-empty transcript on no-speech; **dropped sentence** = reference sentence largely absent. Machine
-candidates are aids; the human ear pass is authoritative for **every transcript**. User must inspect
-each transcript below (and listen against the local WAV) and sign off `passed`/`failed` per transcript
-and per tier. `results/summary.json.ear_review` is `pending`; `{"status":"passed"}` was **not** written.
+candidates are aids; the human ear pass is authoritative for **every transcript**. **User disposition
+2026-12-24:** ear review is recorded as `accepted_with_known_failures` / waived by the user with
+`verified_line_by_line=false`; the user did **not** claim to verify every transcript line-by-line, and
+no `{"status":"passed"}` was written. The checklist rows below are retained for reference and are
+marked waived (not line-by-line verified); `results/summary.json.ear_review.passed` is false.
 
 ### Regression tier (8 transcripts)
 
 | clip | repetition loop | hallucinated/unspoken phrase | dropped sentence | machine verdict | ear pass (user) |
 |---|---|---|---|---|---|
-| cmd_short | none | none | none | PASS | ☐ pending |
-| jargon_60 | none | none | none | PASS | ☐ pending |
-| jargon_60_silence | none | none | none | PASS | ☐ pending |
-| numbers_30 | none | none | none | PASS | ☐ pending |
-| prose_120 | none | none | none | PASS (VAD-on removed VAD-off trailing `Thank you.`) | ☐ pending |
-| prose_30 | none | none | none | PASS | ☐ pending |
-| prose_30_silence | none | none | none | PASS | ☐ pending |
-| prose_60 | none | none | none | PASS | ☐ pending |
+| cmd_short | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| jargon_60 | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| jargon_60_silence | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| numbers_30 | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prose_120 | none | none | none | PASS (VAD-on removed VAD-off trailing `Thank you.`) | waived — accepted_with_known_failures (not line-by-line verified) |
+| prose_30 | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prose_30_silence | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prose_60 | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
 
 ### Acceptance tier (10 transcripts)
 
 | clip | category | machine check | ear pass (user) |
 |---|---|---|---|
-| ac01_command | command | PASS | ☐ pending |
-| ac02_prose | prose | PASS | ☐ pending |
-| ac03_jargon | names-technical-jargon | PASS | ☐ pending |
-| ac04_numbers | numbers-dates-currency | PASS (strict WF FAIL: `£` vs `€` — see §4) | ☐ pending |
-| ac05_identifiers | embedded-identifiers-acronyms | PASS (strict WF pass after re-score; identifier differences in content WER) | ☐ pending |
-| ac06_long | long-form ≥120 s | PASS | ☐ pending |
-| ac07_names | names-technical-jargon | PASS | ☐ pending |
-| ac08_prose_short | prose | PASS | ☐ pending |
-| ac09_no_speech | no-speech | PASS (empty with VAD on) | ☐ pending |
-| ac10_trailing_silence | trailing-silence | PASS | ☐ pending |
+| ac01_command | command | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac02_prose | prose | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac03_jargon | names-technical-jargon | PASS (latest 21:39 take; same transcript, Vocab exact 9/11) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac04_numbers | numbers-dates-currency | PASS (updated recording; strict WF pass) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac05_identifiers | embedded-identifiers-acronyms | PASS (latest 21:40 take; strict WF pass; **max clip WER 0.2174 FAIL**, Vocab exact 0/2) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac06_long | long-form ≥120 s | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac07_names | names-technical-jargon | PASS (updated recording; Vocab exact 6/6) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac08_prose_short | prose | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac09_no_speech | no-speech | PASS (empty with VAD on) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac10_trailing_silence | trailing-silence | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
 
 ### A/B tier (6 transcripts)
 
 | arm / clip | machine check | ear pass (user) |
 |---|---|---|
-| prompt_off / jargon_60 | PASS | ☐ pending |
-| prompt_off / ac06_long | PASS | ☐ pending |
-| prompt_on_carry_off / jargon_60 | PASS | ☐ pending |
-| prompt_on_carry_off / ac06_long | PASS | ☐ pending |
-| prompt_on_carry_on / jargon_60 | PASS | ☐ pending |
-| prompt_on_carry_on / ac06_long | PASS | ☐ pending |
+| prompt_off / jargon_60 | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_off / ac06_long | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_on_carry_off / jargon_60 | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_on_carry_off / ac06_long | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_on_carry_on / jargon_60 | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_on_carry_on / ac06_long | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
 
-**What user must inspect/sign off:** (1) every transcript in Appendix A (regression, acceptance) and
-Appendix B (A/B) for repetition loops, hallucinated/unspoken phrases (including any unspoken Vocabulary
-terms), and dropped sentences; (2) accept/record the genuine strict Written Form failure (`2:15` vs
-`2.15` on TTS `numbers_30`; `£3,082,000` vs `€3,082,000` on acceptance `ac04_numbers`) and the
-Vocabulary exact failure (14/21) — these are not waived by ear sign-off and require a
-pass/fail/remediation decision; ordinal dates and `CVE-2026-1234` identifier are no longer strict
-failures after the follow-up re-score (rationale §2); (3) confirm the A/B `carry_retains_target`
-literal-gate interpretation and that no fallback change is wanted given no trigger fired; (4) sign
-ear-review status JSON only if satisfied. Ticket 09 remains incomplete until then and until failing
-numeric/strict gates are resolved or explicitly dispositioned per spec/ticket gates.
+**User disposition recorded (2026-12-24):** the user accepted the remaining genuine failures as known
+limitations — acceptance max clip WER `ac05_identifiers` 0.2174 > 0.20, acceptance Vocabulary exact
+17/21 = 0.8095 < 0.90 (misses `WebSocket`, `DATABASE_URL`, `HTTPS_PROXY`, `ENABLE_ASYNC_V2`), and TTS
+regression strict Written Form `2:15`→`2.15` — declined further re-recording, and accepts proceeding
+without a numeric gate pass (comfortable correcting recognition mistakes manually). This was recorded
+as `accepted_with_known_failures` / waived by user with `verified_line_by_line=false`; it is **not** a
+line-by-line transcript verification or numeric PASS. Ticket 09 is resolved by this explicit user
+waiver note; numeric failures remain documented and gate `passed` fields remain false. Transcripts in
+Appendix A/B remain available if the user later chooses to do a line-by-line pass.
 
 ## 9. Recorded failures, side effects, and dry-run history
 
-1. **Acceptance strict Written Form FAIL (genuine, after follow-up re-score):** only
-   `ac04_numbers` currency `£3,082,000` vs reference `€3,082,000` remains. Ordinal dates
-   `April 15th`, `November 18th`, `December 31st, 2026` are accepted as the same standardized Written
-   Form date value (rationale §2 item 5); `CVE-20261234` and `A12B34` are identifiers whose differences
-   remain in content WER, no longer mislabeled strict numeric failures (rationale §2 item 6). Content
-   WER hides punctuation/case/currency-symbol differences; strict check does not. No
-   post-processing/grammar allowed (spec §6/§4.7); product output left verbatim.
-2. **Acceptance Vocabulary exact FAIL (14/21 = 0.6667 < 0.90):** misses on `WebSocket`, `OAuth2`,
-   `DATABASE_URL`, `HTTPS_PROXY`, `ENABLE_ASYNC_V2`, partial names (`Priya Raman` 3/4, `Mateusz
-   Kowalczyk` 1/2). Prompt biasing is a spelling/tokenization nudge; turbo tokenizer divergence and
-   acoustic misses persist. Unspoken Vocabulary = 0.
+1. **Acceptance strict Written Form: PASS on latest takes (no remaining strict failure).**
+   `ac04_numbers` outputs exact `€3,082,000`, exact dates, and all 12/12 strict tokens pass; latest
+   `ac05_identifiers` strict tokens are ports `8080`/`8443` (both exact) with identifier differences
+   (`CVE-221861234`, `CVE-2026-1234`, `A12B34` vs `A12-B34`) tracked in content WER. Ordinal dates and
+   identifier digits are classified per §2.
+2. **Acceptance max clip content WER FAIL — `ac05_identifiers` 0.2174 (15/69 errors) > 0.20.** Latest
+   21:40 take introduced `HTTPS_PROXY_ENVIRMENT`, `HTTPSAPI.example.com/v2`, `GWT-SHURE`,
+   `HTTPSlogin.example.com`, `CVE-221861234`, `AWS IAM rule`; aggregate WER 0.0412 passes. Earlier
+   19:10 `ac05` take scored 0.1884 (pass); latest take regressed. No post-processing/grammar allowed
+   (spec §6/§4.7); output left verbatim. **Accepted by the user as a known limitation (2026-12-24);
+   numeric gate remains FAIL.**
+3. **Acceptance Vocabulary exact FAIL (17/21 = 0.8095 < 0.90):** remaining misses are `WebSocket`
+   (`web socket`) and `DATABASE_URL` (`database URL`) in `ac03_jargon`; `HTTPS_PROXY`
+   (`HTTPS_PROXY_ENVIRMENT`) and `ENABLE_ASYNC_V2` (`Enable_ASYNC_V2`) in `ac05_identifiers`. Latest
+   `ac03` take has the same transcript as the previous updated take; `OAuth2` and all names in `ac07`
+   remain exact. Prompt biasing is a spelling/tokenization nudge; tokenizer/formatting divergences
+   persist. Unspoken Vocabulary = 0. **Accepted by the user as a known limitation (2026-12-24);
+   numeric gate remains FAIL.**
 3. **Regression strict Written Form failure:** `numbers_30` `2:15` → `2.15` (content WER 0.0). Recorded
    from ticket-07 dry run and unchanged; not hidden. Regression WER gate still PASS. Version-like
    `2.14.7-rc1` in `jargon_60` is an identifier, no longer a strict number token after the follow-up
-   re-score.
-4. **Prompt-length/tokenization side effect:** with 10-term ticket-07 Vocabulary probe, acceptance
-   aggregate WER was 0.0732, max clip 0.3768 (ac05), Vocabulary exact 0.5714 (9/21); after aligning
-   test Vocabulary to the full 15 acceptance terms, aggregate WER 0.0518, max clip 0.1884, Vocabulary
-   exact 0.6667 (14/21), but `ac03_jargon` strict `WebSocket` became `web socket` and WER worsened to
-   0.1346 vs 0.0962 prompt-off/VAD-off. The 15-term test Vocabulary matches the manifest and is the
-   shipped-config test setup; both measurements are recorded honestly. No product change was made.
+   re-score. **Accepted by the user as a known limitation (2026-12-24).**
+4. **Prompt-length/tokenization side effect:** with 10-term ticket-07 Vocabulary probe (original
+   recordings), acceptance aggregate WER was 0.0732, max clip 0.3768 (ac05), Vocabulary exact 0.5714
+   (9/21). After aligning test Vocabulary to the full 15 acceptance terms and re-running on the latest
+   takes, aggregate WER 0.0412, max clip 0.2174 (ac05), strict Written Form pass, Vocabulary exact
+   0.8095 (17/21). Prompt outputs still tokenize `WebSocket`→`web socket`,
+   `DATABASE_URL`→`database URL`, `HTTPS_PROXY`→`HTTPS_PROXY_ENVIRMENT`,
+   `ENABLE_ASYNC_V2`→`Enable_ASYNC_V2`. The 15-term test Vocabulary matches the manifest and is the
+   shipped-config test setup; measurements are recorded honestly. No product change was made.
 5. **A/B carry gate literal false:** initial-only retained `Kubernetes` too, so the spec's conditional
    "where initial-only loses it" was not demonstrated; no carry loop/unspoken issue; no fallback
    trigger fired. `prompt_on_carry_off` produced trailing `you` on `ac06_long`; carry-on did not.
    Dry-run TTS A/B had `remove_terms: Kubernetes`; real-mic A/B did not (prompt-off 0/1 exact, prompt-on
    1/1 exact), so that dry-run trigger is superseded by real-mic evidence.
 6. **VAD-off hallucinations observed (context for VAD delta):** acceptance VAD-off produced `Mm-hmm.`
-   (`ac02_prose`), `Thank you. Thank you.` (`ac06_long`), `*shrie*` (`ac07_names`), and `.`
-   (`ac09_no_speech`). VAD-on eliminated these and made no-speech empty (`ProcessCalled=false`), but
-   also changed some transcripts/errors as listed in §5. VAD delta is reported explicitly and never
-   folded into the ticket-13 baseline.
-7. **Scorer bugs classified/fixed via TDD (follow-up):** currency regex captured trailing comma
-   (§2 item 2); ordinal date suffixes accepted for date tokens only (§2 item 5); digits embedded in
+   (`ac02_prose`), trailing `"The Redis cache"` (`ac03_jargon`), `Thank you. Thank you.` (`ac06_long`),
+   trailing `.` (`ac07_names`, `ac09_no_speech`, `ac10_trailing_silence`), and `.` on no-speech. VAD-on
+   eliminated these and made no-speech empty (`ProcessCalled=false`), but also changed some
+   transcripts/errors as listed in §5 (latest `ac05` VAD-on .2174 vs VAD-off .2029). VAD delta is
+   reported explicitly and never folded into the ticket-13 baseline.
+7. **Scorer bugs classified/fixed via TDD:** currency regex captured trailing comma (§2 item 2);
+   ordinal date suffixes accepted for date tokens only (§2 item 5); digits embedded in
    alphanumeric/hyphenated identifiers excluded from standalone numeric strict tokens (§2 item 6).
-   Existing raw harness outputs were re-scored without inference: acceptance strict Written Form now
-   fails only `€3,082,000` vs `£3,082,000`; regression strict Written Form 6/7 (only `2:15`); A/B
-   strict Written Form all pass. Genuine failures not hidden or waived.
+   Acceptance strict Written Form passes 12/12 on the latest takes; regression strict Written Form 6/7
+   (only `2:15`); A/B strict Written Form all pass. Genuine failures not hidden; numeric gates remain
+   false; remaining failures accepted as known limitations by explicit user waiver (2026-12-24).
 8. **Test Vocabulary expanded:** `references/vocabulary.txt` now 15 terms to match
    `manifest/acceptance.json`; product test updated via TDD red→green. No product code changes.
-9. **Ear review pending:** every transcript requires user ear pass; not fabricated. Ticket 09 not
-   complete; status in issue/ticket remains for user ear sign-off and failing-gate disposition.
-10. **Local audio only:** regenerated regression TTS WAVs and ticket-08 real-mic acceptance WAVs were
-    copied into this worktree's gitignored `audio/` for the runs; no WAVs committed. Volatile run wall
-    times are from these runs (machine/GPU load varies; not a validation gate).
+9. **Ear review / user disposition (2026-12-24):** recorded as `accepted_with_known_failures` /
+   waived by user in `ear-review-disposition.json`; `verified_line_by_line=false`. The user accepted
+   the remaining known failures (acceptance max clip WER `ac05` 0.2174, acceptance Vocabulary exact
+   17/21 = 0.8095, regression strict `2:15`→`2.15`), declined further re-recording, and accepts
+   proceeding without a numeric gate pass. No `{"status":"passed"}` sign-off was fabricated; numeric
+   gate fields remain false where thresholds fail. Ticket 09 resolved by explicit user waiver note.
+10. **Local audio only:** regenerated regression TTS WAVs, original ticket-08 acceptance WAVs, and the
+    updated re-recorded acceptance WAVs (latest `ac03`/`ac05` 21:39–21:40 takes) were copied into this
+    worktree's gitignored `audio/` for the runs; no WAVs committed. Volatile run wall times are from
+    these runs (machine/GPU load varies; not a validation gate).
 
-## 10. How to rerun
+## 10. Prompt assembly format probe (diagnostic; product unchanged)
+
+Date 2026-12-24. Motivation: after the latest re-record fixed strict Written Form (12/12) but left
+max clip content WER `ac05_identifiers` 0.2174 > 0.20 and Vocabulary exact 17/21 < 0.90, probe whether
+the Vocabulary prompt-string assembly format (spec §4.8: one prompt string assembled from terms by a
+code constant) can legitimately improve exact-term retention on the existing real-mic audio. No audio,
+references, Vocabulary terms, product code, or harness code were changed. Shipped config otherwise
+identical: Whisper.net 1.9.1, pinned fp16 GGUF turbo, Cuda12 loaded, greedy, VAD on threshold 0.5,
+carry on; A/B also ran prompt-on/carry-off per variant and reused existing prompt-off. Harness was
+invoked directly with `--prompt <variant string> --carry on` (acceptance full 10 clips + A/B
+`jargon_60` and real `ac06_long`, 12 clips) and `--carry off` on the 2 A/B clips. All variants are one
+prompt string built from the same 15 test Vocabulary terms; sizes 187–403 chars / 21–42 words, well
+under the engine ~224-token cap. Scoring used the corrected strict check; at probe time ear review was
+pending, subsequently recorded as `accepted_with_known_failures` / waived by the user (2026-12-24, not
+signed as passed). Evidence: `results/prompt-probe/summary.json` + `result-<variant>.json`.
+
+| variant | prompt shape | chars / words | acc agg WER | acc max clip WER | strict WF | Vocab exact | unspoken | machine hard | A/B loops/hallu | A/B jargon prompt-on exact (WER) vs off 3/10 (0.0792) | carry target gate | A/B fallback triggers |
+|---|---|---:|---:|---:|---|---:|---:|---|---|---|---|---|
+| **current** | `t1, t2, …, tN.` | 201 / 21 | 0.0412 | **0.2174** (ac05) | pass | **17/21 = 0.8095** | 0 | pass | pass | carry-off 8/10 (0.0594); carry-on 8/10 (0.0594) | false (both arms retain target) | none |
+| comma_no_period | `t1, t2, …, tN` | 200 / 21 | 0.0442 | 0.2319 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 8/10 (0.0594); carry-on 8/10 (0.0594) | false | none |
+| newline | `t1\nt2\n…\ntN.` | 187 / 21 | 0.2165 | 1.0000 (ac01) | pass | 9/21 = 0.4286 | 0 | **fail** | **fail** (ab_long loop `when a new idea arrives` ×3; jargon_60 dropped-sentence candidates in carry-on) | carry-off 3/10 (0.0792); carry-on 3/10 (0.4653) | false | **drop_to_initial_only=true; drop_prompt_path=true**; remove_terms=false |
+| vocab_prefix | `Vocabulary: t1, t2, …, tN.` | 213 / 22 | 0.0412 | 0.2174 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 7/10 (0.0693); carry-on 7/10 (0.0693) | false | none |
+| spell_prefix | `Spell exactly: t1, t2, …, tN.` | 216 / 23 | 0.0412 | 0.2174 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 8/10 (0.0594); carry-on 8/10 (0.0594) | false | none |
+| per_term_periods | `t1. t2. … tN.` | 201 / 21 | 0.0457 | 0.2319 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 7/10 (0.0693); carry-on 7/10 (0.0693) | false | none |
+| repeated | `t1, …, tN. t1, …, tN.` | 403 / 42 | 0.0457 | 0.2319 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 7/10 (0.0693); carry-on 7/10 (0.0693) | false | none |
+| semicolon | `t1; t2; …; tN.` | 201 / 21 | 0.0457 | 0.2319 (ac05) | pass | 16/21 = 0.7619 | 0 | pass | pass | carry-off 7/10 (0.0693); carry-on 7/10 (0.0693) | false | none |
+
+Findings:
+
+- **No variant passed acceptance gates.** Every variant failed max clip content WER (best 0.2174
+  `ac05_identifiers`; others 0.2319) and Vocabulary exact (best 17/21 = 0.8095; semicolon 16/21;
+  newline 9/21). No variant reached the required ≥19/21 exact or recovered the missing terms.
+- **The four remaining vocabulary misses persist across the clean variants**: `WebSocket` and
+  `DATABASE_URL` in `ac03_jargon`; `HTTPS_PROXY` (mangled toward `HTTPS_PROXY_ENVIRMENT` /
+  `HTTPS_ProxyEnvironment` / `HTTPSProxyEnvironment`) and `ENABLE_ASYNC_V2` (mostly
+  `Enable_ASYNC_V2`) in `ac05_identifiers`. `vocab_prefix`, `spell_prefix`, and current produced
+  identical aggregate/max/Vocab metrics (0.0412 / 0.2174 / 17/21); `spell_prefix` matched current on
+  A/B too, while other variants reduced jargon exact 8/10→7/10.
+- **Newline format is harmful and triggered §9.5 fallbacks on this probe:** hard-failure candidates
+  failed (`ab_long` repetition loop; `jargon_60` dropped sentences), carry-on jargon WER 0.4653, and
+  `drop_to_initial_only` + `drop_prompt_path` triggers fired. This confirms the format is a real prompt
+  tokenization input, but it does not yield a passing alternative.
+- **Carry gate:** all variants produce `carry_retains_target=false` as literally worded because
+  prompt-on initial-only also retained the target in the A/B rows (except newline, where neither
+  retained target); no fallback trigger fired for any clean variant.
+- **Conclusion:** prompt string assembly format is not the limiting factor; the residual errors are
+  acoustic/model recognition/tokenization failures on these real-mic takes (especially ac05
+  identifiers/acronyms and two ac03 terms). **Product and harness prompt assembly were NOT changed**;
+  current `VocabularyFile.JoinPrompt` constant (`", "` join + `"."`) remains. No product-code TDD was
+  needed. Next step is user decision (accept/waive/disposition gates, or further recording/engine
+  revisit), not a prompt-format change. User disposition 2026-12-24 accepted the known limitations
+  and declined further re-recording; no prompt-format change made. Ear review is recorded as
+  `accepted_with_known_failures` / waived by user (not line-by-line verified), not passed.
+
+## 11. How to rerun
 
 ```powershell
 # build + tests
@@ -472,9 +589,11 @@ python .scratch\local-dictation\validation\scripts\summarize_validation.py `
   --out .scratch\local-dictation\validation\results\summary.json
 ```
 
-Ear review is recorded only by the user; pass an ear-review JSON with `{"status":"passed"|"failed"}`
-via `--ear-review <json>` to `run_tier.py` / `score_validation.py` when signing off. Do not commit
-audio WAVs (`validation/.gitignore` ignores `audio/**/*.wav`).
+Ear review is recorded only by the user; `ear-review-disposition.json` records the 2026-12-24
+`accepted_with_known_failures` / waived disposition (`waived_by_user: true`, `verified_line_by_line:
+false`). Pass an ear-review JSON via `--ear-review <json>` to `run_tier.py` / `score_validation.py` /
+`summarize_validation.py`; only `status: "passed"` sets the ear gate passed. Do not commit audio WAVs
+(`validation/.gitignore` ignores `audio/**/*.wav`).
 
 ## Appendix A — regression and acceptance transcripts (VAD on, shipped config)
 
@@ -510,20 +629,20 @@ Remind me to send the quarterly report to Priya Raman before the team meeting on
 **ac02_prose** (WER 0.0000, strict WF pass):
 Every morning the city wakes slowly, one window at a time. Bakers unlock their doors, buses pull out of the depot, and the first trains carry people toward offices and classrooms. If you stand still for a minute, you can hear the rhythm of all those separate routines lining up into a single day.
 
-**ac03_jargon** (WER 0.1346, strict WF pass, Vocab 8/11 — misses WebSocket, OAuth2, DATABASE_URL):
-Employ the microservices update to the Kubernetes ingress controller, rotate the OAuth client secret and verify that the gRPC health check and the web socket connection both recover after the read replica failover. Ask Priya Raman to confirm the Let's Encrypt certificate renewal and the Redis cache eviction settings before we update database URL.
+**ac03_jargon** (WER 0.0769, strict WF pass, Vocab 9/11 — latest 21:39 take, same transcript; misses WebSocket, DATABASE_URL):
+Deploy the microservices update through the Kubernetes ingress controller, rotate the OAuth2 client secret and verify that the gRPC health check and the web socket connection both recover after the read replica failover. Ask Priya Raman to confirm the Let's Encrypt certificate renewal and the Redis cache eviction settings before we update database URL.
 
-**ac04_numbers** (WER 0.1111, strict WF FAIL — only missing €3,082,000; ordinal dates accepted):
-This invoice for March 3, 2025 is $12,456.75 and is due on April 15th. Call the billing office at 447-2913 on Tuesday, November 18th at 2:15 or reference account A12B34. The quarterly budget increased by 8.5% to £3,082,000 and the renewal is dated December 31st, 2026.
+**ac04_numbers** (WER 0.0370, strict WF pass 12/12 — updated recording; only content error is identifier A12-B34 → A12B34):
+The invoice for March 3, 2025 is $12,456.75 and is due on April 15. Call the billing office at 447-2913 on Tuesday, November 18 at 2:15 or reference account A12B34. The quarterly budget increased by 8.5% to €3,082,000 and the renewal is dated December 31, 2026.
 
-**ac05_identifiers** (WER 0.1884, strict WF pass after re-score — identifiers CVE-20261234/A12B34 in content WER; Vocab 0/2 misses HTTPS_PROXY, ENABLE_ASYNC_V2):
-Set the HTTP proxy environment variable to HTTPS:\API.example.com/v2. Update the JWT issuer to HTTPS:\Login.example.com and check that the UDP and TCP ports 8080 and 8443 are open. The service tag is PROD_US_EAST_1B. The image digest is SHA256:9F2C7A1B and the feature flag is Enable_ASYNC_V2. Ask the SRE on call about the CVE-20261234 patch.
+**ac05_identifiers** (WER 0.2174 — **max clip FAIL >0.20**; strict WF pass; Vocab 0/2 misses HTTPS_PROXY, ENABLE_ASYNC_V2; latest 21:40 take):
+Set the HTTPS_PROXY_ENVIRMENT variable to HTTPSAPI.example.com/v2. Update the GWT-SHURE to HTTPSlogin.example.com and check that the UDP and TCP ports 8080 and 8443 are open. The service tag is PROD_US_EAST_1B. The image digest is SHA256:9F2C7A1B and the feature flag is Enable_ASYNC_V2. Ask the SRE on call about the CVE-221861234 patch and the AWS IAM rule.
 
 **ac06_long** (WER 0.0068, strict WF pass, Vocab 1/1 Kubernetes):
 Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple, a notebook, a glass of water and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab because switching between tasks quietly drains the energy you need for careful thinking. Around midday, step away from the screen for 10 minutes, walk to the window, stretch your shoulders and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning, answer the messages that need a short reply and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud, check the numbers twice, ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside and they cost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the Kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find.
 
-**ac07_names** (WER 0.0909, strict WF pass, Vocab 4/6 — Priya Raman 1/2, Mateusz Kowalczyk 1/2):
-On Wednesday, Mateusz Kowalczyk from Cloudflare will join the architecture review with Priya Raman and the platform team. Please send the agenda to Mateusz before noon and remind Priya that the Cloudflare migration checklist still needs an owner for the role backstips.
+**ac07_names** (WER 0.0455, strict WF pass, Vocab 6/6 — updated recording):
+On Wednesday, Mateusz Kowalczyk from Cloudflare will join the architecture review with Priya Raman and the platform team. Please send the agenda to Mateusz Kowalczyk before noon and remind Priya Raman that the Cloudflare migration checklist still needs an owner for the rolled back steps.
 
 **ac08_prose_short** (WER 0.0323, strict WF pass):
 Good writing is about clarity first and style second. Clear sentence respects the reader's time and a little patience during revision usually saves everyone a great deal of confusion later.

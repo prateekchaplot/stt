@@ -613,6 +613,42 @@ class ValidationSummaryTests(unittest.TestCase):
         self.assertTrue(out["side_effects"])
 
 
+    def test_summary_records_user_waiver_without_fabricating_pass(self):
+        import summarize_validation as sv
+        reg = {"gates": {"regression_vs_baseline": {"passed": True}, "ear_review": {"status": "accepted_with_known_failures", "passed": False}},
+               "passed": False, "run_metadata": {"ModelSha256": "abc", "ConfigUsed": {"VadEnabled": True}},
+               "strict_summary": {"written_form": {"missing": [{"clip": "numbers_30", "token": "2:15"}]}}}
+        acc = {"gates": {"aggregate_content_wer": {"passed": True}, "max_clip_content_wer": {"passed": False},
+                         "strict_written_form": {"passed": True}, "vocabulary_exact": {"passed": False},
+                         "ear_review": {"status": "accepted_with_known_failures", "passed": False}},
+               "passed": False, "run_metadata": {"ModelSha256": "abc", "ConfigUsed": {"PromptEnabled": True, "CarryInitialPrompt": True}},
+               "strict_summary": {"written_form": {"missing": []},
+                                  "vocabulary": {"exact_rate": 0.8095, "terms": {"WebSocket": {"expected": 1, "exact_matched": 0}}}}}
+        ab = {"gates": {"carry_retains_target": {"passed": False}}, "passed": False, "requires_fallback": False,
+              "fallback_triggers": {k: {"triggered": False} for k in ("drop_to_initial_only", "remove_terms", "drop_prompt_path")}}
+        ear = {
+            "status": "accepted_with_known_failures",
+            "waived_by_user": True,
+            "reviewer": "user",
+            "reviewed_at": "2026-12-24",
+            "verified_line_by_line": False,
+            "notes": "User accepted known limitations and waived further re-recording.",
+            "known_failures": [{"gate": "vocabulary_exact", "value": 0.8095, "threshold": ">= 0.90"}],
+        }
+        out = sv.build_summary(reg, acc, ab, generated_at="2026-01-01T00:00:00Z", ear_review=ear)
+        self.assertFalse(out["validation_complete"])
+        self.assertEqual(out["ear_review"]["status"], "accepted_with_known_failures")
+        self.assertFalse(out["ear_review"]["passed"])
+        self.assertTrue(out["ear_review"]["waived_by_user"])
+        self.assertFalse(out["ear_review"]["verified_line_by_line"])
+        self.assertEqual(out["user_disposition"]["status"], "accepted_with_known_failures")
+        self.assertTrue(out["user_disposition"]["waived_by_user"])
+        self.assertFalse(out["acceptance"]["gates"]["max_clip_content_wer"]["passed"])
+        self.assertFalse(out["acceptance"]["gates"]["vocabulary_exact"]["passed"])
+        self.assertTrue(any(s["kind"] == "ear_review_waived_by_user" for s in out["side_effects"]))
+        self.assertFalse(any(s["kind"] == "ear_review_pending" for s in out["side_effects"]))
+
+
 class CliTests(unittest.TestCase):
     def test_cli_scores_valid_fixture_results_and_writes_machine_json(self):
         # Synthetic minimal harness result + manifest in a temp dir.

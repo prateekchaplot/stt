@@ -1,0 +1,743 @@
+{
+  "ticket": "09-accuracy-validation-report",
+  "probe": "prompt_assembly_variants",
+  "date_utc": "2026-12-24",
+  "note": "Diagnostic probe only; product prompt assembly unchanged (current = terms joined \", \" + \".\"). No audio/reference/Vocabulary changes; no product code changed because no variant passed gates.",
+  "config": "Whisper.net 1.9.1, fp16 GGUF turbo SHA 1fc70f77...bc69, Cuda12 loaded, greedy, VAD on threshold 0.5, carry on (A/B also carry off), test Vocabulary 15 terms, acceptance latest takes (ac03/ac05 21:39-21:40, ac04/ac07 19:09-19:11, ac06 unchanged)",
+  "variants": {
+    "current": {
+      "prompt": "Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller, Priya Raman, Mateusz Kowalczyk, Cloudflare, HTTPS_PROXY, ENABLE_ASYNC_V2.",
+      "prompt_chars": 201,
+      "prompt_words": 21,
+      "acceptance": {
+        "aggregate_wer": 0.0412,
+        "max_clip_wer": 0.2174,
+        "max_clip": "ac05_identifiers",
+        "strict_written_form_passed": true,
+        "vocabulary_exact": 0.8095,
+        "vocabulary_exact_count": [
+          17,
+          21
+        ],
+        "unspoken_vocabulary": 0,
+        "hard_failures_passed": true,
+        "ear_review": "pending",
+        "overall_passed": false,
+        "per_clip_wer": {
+          "ac01_command": 0.0,
+          "ac02_prose": 0.0,
+          "ac03_jargon": 0.0769,
+          "ac04_numbers": 0.037,
+          "ac05_identifiers": 0.2174,
+          "ac06_long": 0.0068,
+          "ac07_names": 0.0455,
+          "ac08_prose_short": 0.0323,
+          "ac10_trailing_silence": 0.0333
+        }
+      },
+      "ab": {
+        "no_loops_or_hallucination": true,
+        "prompt_on_jargon_not_worse": true,
+        "carry_retains_target": {
+          "passed": false,
+          "initial_only_retained_target": true,
+          "carry_on_retained_target": true,
+          "prompt_off_retained_target": false,
+          "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+        },
+        "fallback_triggers": {
+          "drop_to_initial_only": false,
+          "remove_terms": false,
+          "drop_prompt_path": false
+        },
+        "requires_fallback": false,
+        "passed": false,
+        "jargon_metrics": {
+          "prompt_off": {
+            "wer": 0.0792,
+            "exact_matched": 3,
+            "expected": 10
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0594,
+            "exact_matched": 8,
+            "expected": 10
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0594,
+            "exact_matched": 8,
+            "expected": 10
+          }
+        },
+        "long_metrics": {
+          "prompt_off": {
+            "wer": 0.0237,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0102,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0068,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          }
+        },
+        "loop_issues": []
+      },
+      "result_file": ".scratch\\local-dictation\\validation\\results\\prompt-probe\\result-current.json"
+    },
+    "comma_no_period": {
+      "prompt": "Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller, Priya Raman, Mateusz Kowalczyk, Cloudflare, HTTPS_PROXY, ENABLE_ASYNC_V2",
+      "prompt_chars": 200,
+      "prompt_words": 21,
+      "acceptance": {
+        "aggregate_wer": 0.0442,
+        "max_clip_wer": 0.2319,
+        "max_clip": "ac05_identifiers",
+        "strict_written_form_passed": true,
+        "vocabulary_exact": 0.8095,
+        "vocabulary_exact_count": [
+          17,
+          21
+        ],
+        "unspoken_vocabulary": 0,
+        "hard_failures_passed": true,
+        "ear_review": "pending",
+        "overall_passed": false,
+        "per_clip_wer": {
+          "ac01_command": 0.0,
+          "ac02_prose": 0.0,
+          "ac03_jargon": 0.0769,
+          "ac04_numbers": 0.037,
+          "ac05_identifiers": 0.2319,
+          "ac06_long": 0.0102,
+          "ac07_names": 0.0455,
+          "ac08_prose_short": 0.0323,
+          "ac10_trailing_silence": 0.0333
+        }
+      },
+      "ab": {
+        "no_loops_or_hallucination": true,
+        "prompt_on_jargon_not_worse": true,
+        "carry_retains_target": {
+          "passed": false,
+          "initial_only_retained_target": true,
+          "carry_on_retained_target": true,
+          "prompt_off_retained_target": false,
+          "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+        },
+        "fallback_triggers": {
+          "drop_to_initial_only": false,
+          "remove_terms": false,
+          "drop_prompt_path": false
+        },
+        "requires_fallback": false,
+        "passed": false,
+        "jargon_metrics": {
+          "prompt_off": {
+            "wer": 0.0792,
+            "exact_matched": 3,
+            "expected": 10
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0594,
+            "exact_matched": 8,
+            "expected": 10
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0594,
+            "exact_matched": 8,
+            "expected": 10
+          }
+        },
+        "long_metrics": {
+          "prompt_off": {
+            "wer": 0.0237,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0102,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0102,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          }
+        },
+        "loop_issues": []
+      },
+      "result_file": ".scratch\\local-dictation\\validation\\results\\prompt-probe\\result-comma_no_period.json"
+    },
+    "newline": {
+      "prompt": "Kubernetes\ngRPC\nRedis cache\nWebSocket\nOAuth2\nDATABASE_URL\nLet's Encrypt\nmicroservices\nread replica\ningress controller\nPriya Raman\nMateusz Kowalczyk\nCloudflare\nHTTPS_PROXY\nENABLE_ASYNC_V2.",
+      "prompt_chars": 187,
+      "prompt_words": 21,
+      "acceptance": {
+        "aggregate_wer": 0.2165,
+        "max_clip_wer": 1.0,
+        "max_clip": "ac01_command",
+        "strict_written_form_passed": true,
+        "vocabulary_exact": 0.4286,
+        "vocabulary_exact_count": [
+          9,
+          21
+        ],
+        "unspoken_vocabulary": 0,
+        "hard_failures_passed": false,
+        "ear_review": "pending",
+        "overall_passed": false,
+        "per_clip_wer": {
+          "ac01_command": 1.0,
+          "ac02_prose": 0.0185,
+          "ac03_jargon": 0.1154,
+          "ac04_numbers": 0.037,
+          "ac05_identifiers": 0.2464,
+          "ac06_long": 0.1966,
+          "ac07_names": 0.6591,
+          "ac08_prose_short": 0.0323,
+          "ac10_trailing_silence": 0.0333
+        }
+      },
+      "ab": {
+        "no_loops_or_hallucination": false,
+        "prompt_on_jargon_not_worse": true,
+        "carry_retains_target": {
+          "passed": false,
+          "initial_only_retained_target": false,
+          "carry_on_retained_target": false,
+          "prompt_off_retained_target": false,
+          "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+        },
+        "fallback_triggers": {
+          "drop_to_initial_only": true,
+          "remove_terms": false,
+          "drop_prompt_path": true
+        },
+        "requires_fallback": true,
+        "passed": false,
+        "jargon_metrics": {
+          "prompt_off": {
+            "wer": 0.0792,
+            "exact_matched": 3,
+            "expected": 10
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0792,
+            "exact_matched": 3,
+            "expected": 10
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.4653,
+            "exact_matched": 3,
+            "expected": 10
+          }
+        },
+        "long_metrics": {
+          "prompt_off": {
+            "wer": 0.0237,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0237,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.1966,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": false
+          }
+        },
+        "loop_issues": [
+          {
+            "arm": "prompt_on_carry_on",
+            "clip": "jargon_60",
+            "kind": "dropped_sentence_candidate",
+            "details": [
+              {
+                "sentence": "Please update the environment variable DATABASE_URL to point at the read replica, bump the container image to version 2.14.7-rc1, and rerun the integration test suite, especially the tests covering OAuth2 token refresh and the WebSocket streaming layer.",
+                "coverage": 0.425,
+                "reason": "reference sentence largely absent from transcript"
+              },
+              {
+                "sentence": "Also file a ticket about the memory leak in the Redis cache eviction policy.",
+                "coverage": 0.143,
+                "reason": "reference sentence largely absent from transcript"
+              }
+            ]
+          },
+          {
+            "arm": "prompt_on_carry_on",
+            "clip": "ab_long",
+            "kind": "repetition_loop",
+            "details": [
+              {
+                "words": 5,
+                "count": 3,
+                "ngram": "when a new idea arrives"
+              }
+            ]
+          }
+        ]
+      },
+      "result_file": ".scratch\\local-dictation\\validation\\results\\prompt-probe\\result-newline.json"
+    },
+    "vocab_prefix": {
+      "prompt": "Vocabulary: Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller, Priya Raman, Mateusz Kowalczyk, Cloudflare, HTTPS_PROXY, ENABLE_ASYNC_V2.",
+      "prompt_chars": 213,
+      "prompt_words": 22,
+      "acceptance": {
+        "aggregate_wer": 0.0412,
+        "max_clip_wer": 0.2174,
+        "max_clip": "ac05_identifiers",
+        "strict_written_form_passed": true,
+        "vocabulary_exact": 0.8095,
+        "vocabulary_exact_count": [
+          17,
+          21
+        ],
+        "unspoken_vocabulary": 0,
+        "hard_failures_passed": true,
+        "ear_review": "pending",
+        "overall_passed": false,
+        "per_clip_wer": {
+          "ac01_command": 0.0,
+          "ac02_prose": 0.0,
+          "ac03_jargon": 0.0769,
+          "ac04_numbers": 0.037,
+          "ac05_identifiers": 0.2174,
+          "ac06_long": 0.0068,
+          "ac07_names": 0.0455,
+          "ac08_prose_short": 0.0323,
+          "ac10_trailing_silence": 0.0333
+        }
+      },
+      "ab": {
+        "no_loops_or_hallucination": true,
+        "prompt_on_jargon_not_worse": true,
+        "carry_retains_target": {
+          "passed": false,
+          "initial_only_retained_target": true,
+          "carry_on_retained_target": true,
+          "prompt_off_retained_target": false,
+          "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+        },
+        "fallback_triggers": {
+          "drop_to_initial_only": false,
+          "remove_terms": false,
+          "drop_prompt_path": false
+        },
+        "requires_fallback": false,
+        "passed": false,
+        "jargon_metrics": {
+          "prompt_off": {
+            "wer": 0.0792,
+            "exact_matched": 3,
+            "expected": 10
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0693,
+            "exact_matched": 7,
+            "expected": 10
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0693,
+            "exact_matched": 7,
+            "expected": 10
+          }
+        },
+        "long_metrics": {
+          "prompt_off": {
+            "wer": 0.0237,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0102,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0068,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          }
+        },
+        "loop_issues": []
+      },
+      "result_file": ".scratch\\local-dictation\\validation\\results\\prompt-probe\\result-vocab_prefix.json"
+    },
+    "spell_prefix": {
+      "prompt": "Spell exactly: Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller, Priya Raman, Mateusz Kowalczyk, Cloudflare, HTTPS_PROXY, ENABLE_ASYNC_V2.",
+      "prompt_chars": 216,
+      "prompt_words": 23,
+      "acceptance": {
+        "aggregate_wer": 0.0412,
+        "max_clip_wer": 0.2174,
+        "max_clip": "ac05_identifiers",
+        "strict_written_form_passed": true,
+        "vocabulary_exact": 0.8095,
+        "vocabulary_exact_count": [
+          17,
+          21
+        ],
+        "unspoken_vocabulary": 0,
+        "hard_failures_passed": true,
+        "ear_review": "pending",
+        "overall_passed": false,
+        "per_clip_wer": {
+          "ac01_command": 0.0,
+          "ac02_prose": 0.0,
+          "ac03_jargon": 0.0769,
+          "ac04_numbers": 0.037,
+          "ac05_identifiers": 0.2174,
+          "ac06_long": 0.0068,
+          "ac07_names": 0.0455,
+          "ac08_prose_short": 0.0323,
+          "ac10_trailing_silence": 0.0333
+        }
+      },
+      "ab": {
+        "no_loops_or_hallucination": true,
+        "prompt_on_jargon_not_worse": true,
+        "carry_retains_target": {
+          "passed": false,
+          "initial_only_retained_target": true,
+          "carry_on_retained_target": true,
+          "prompt_off_retained_target": false,
+          "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+        },
+        "fallback_triggers": {
+          "drop_to_initial_only": false,
+          "remove_terms": false,
+          "drop_prompt_path": false
+        },
+        "requires_fallback": false,
+        "passed": false,
+        "jargon_metrics": {
+          "prompt_off": {
+            "wer": 0.0792,
+            "exact_matched": 3,
+            "expected": 10
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0594,
+            "exact_matched": 8,
+            "expected": 10
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0594,
+            "exact_matched": 8,
+            "expected": 10
+          }
+        },
+        "long_metrics": {
+          "prompt_off": {
+            "wer": 0.0237,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0136,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0068,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          }
+        },
+        "loop_issues": []
+      },
+      "result_file": ".scratch\\local-dictation\\validation\\results\\prompt-probe\\result-spell_prefix.json"
+    },
+    "per_term_periods": {
+      "prompt": "Kubernetes. gRPC. Redis cache. WebSocket. OAuth2. DATABASE_URL. Let's Encrypt. microservices. read replica. ingress controller. Priya Raman. Mateusz Kowalczyk. Cloudflare. HTTPS_PROXY. ENABLE_ASYNC_V2.",
+      "prompt_chars": 201,
+      "prompt_words": 21,
+      "acceptance": {
+        "aggregate_wer": 0.0457,
+        "max_clip_wer": 0.2319,
+        "max_clip": "ac05_identifiers",
+        "strict_written_form_passed": true,
+        "vocabulary_exact": 0.8095,
+        "vocabulary_exact_count": [
+          17,
+          21
+        ],
+        "unspoken_vocabulary": 0,
+        "hard_failures_passed": true,
+        "ear_review": "pending",
+        "overall_passed": false,
+        "per_clip_wer": {
+          "ac01_command": 0.0,
+          "ac02_prose": 0.0,
+          "ac03_jargon": 0.0385,
+          "ac04_numbers": 0.037,
+          "ac05_identifiers": 0.2319,
+          "ac06_long": 0.0203,
+          "ac07_names": 0.0455,
+          "ac08_prose_short": 0.0323,
+          "ac10_trailing_silence": 0.0333
+        }
+      },
+      "ab": {
+        "no_loops_or_hallucination": true,
+        "prompt_on_jargon_not_worse": true,
+        "carry_retains_target": {
+          "passed": false,
+          "initial_only_retained_target": true,
+          "carry_on_retained_target": true,
+          "prompt_off_retained_target": false,
+          "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+        },
+        "fallback_triggers": {
+          "drop_to_initial_only": false,
+          "remove_terms": false,
+          "drop_prompt_path": false
+        },
+        "requires_fallback": false,
+        "passed": false,
+        "jargon_metrics": {
+          "prompt_off": {
+            "wer": 0.0792,
+            "exact_matched": 3,
+            "expected": 10
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0693,
+            "exact_matched": 7,
+            "expected": 10
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0693,
+            "exact_matched": 7,
+            "expected": 10
+          }
+        },
+        "long_metrics": {
+          "prompt_off": {
+            "wer": 0.0237,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0203,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0203,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          }
+        },
+        "loop_issues": []
+      },
+      "result_file": ".scratch\\local-dictation\\validation\\results\\prompt-probe\\result-per_term_periods.json"
+    },
+    "repeated": {
+      "prompt": "Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller, Priya Raman, Mateusz Kowalczyk, Cloudflare, HTTPS_PROXY, ENABLE_ASYNC_V2. Kubernetes, gRPC, Redis cache, WebSocket, OAuth2, DATABASE_URL, Let's Encrypt, microservices, read replica, ingress controller, Priya Raman, Mateusz Kowalczyk, Cloudflare, HTTPS_PROXY, ENABLE_ASYNC_V2.",
+      "prompt_chars": 403,
+      "prompt_words": 42,
+      "acceptance": {
+        "aggregate_wer": 0.0457,
+        "max_clip_wer": 0.2319,
+        "max_clip": "ac05_identifiers",
+        "strict_written_form_passed": true,
+        "vocabulary_exact": 0.8095,
+        "vocabulary_exact_count": [
+          17,
+          21
+        ],
+        "unspoken_vocabulary": 0,
+        "hard_failures_passed": true,
+        "ear_review": "pending",
+        "overall_passed": false,
+        "per_clip_wer": {
+          "ac01_command": 0.0,
+          "ac02_prose": 0.0,
+          "ac03_jargon": 0.0769,
+          "ac04_numbers": 0.037,
+          "ac05_identifiers": 0.2319,
+          "ac06_long": 0.0136,
+          "ac07_names": 0.0455,
+          "ac08_prose_short": 0.0323,
+          "ac10_trailing_silence": 0.0333
+        }
+      },
+      "ab": {
+        "no_loops_or_hallucination": true,
+        "prompt_on_jargon_not_worse": true,
+        "carry_retains_target": {
+          "passed": false,
+          "initial_only_retained_target": true,
+          "carry_on_retained_target": true,
+          "prompt_off_retained_target": false,
+          "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+        },
+        "fallback_triggers": {
+          "drop_to_initial_only": false,
+          "remove_terms": false,
+          "drop_prompt_path": false
+        },
+        "requires_fallback": false,
+        "passed": false,
+        "jargon_metrics": {
+          "prompt_off": {
+            "wer": 0.0792,
+            "exact_matched": 3,
+            "expected": 10
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0693,
+            "exact_matched": 7,
+            "expected": 10
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0693,
+            "exact_matched": 7,
+            "expected": 10
+          }
+        },
+        "long_metrics": {
+          "prompt_off": {
+            "wer": 0.0237,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0102,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0136,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          }
+        },
+        "loop_issues": []
+      },
+      "result_file": ".scratch\\local-dictation\\validation\\results\\prompt-probe\\result-repeated.json"
+    },
+    "semicolon": {
+      "prompt": "Kubernetes; gRPC; Redis cache; WebSocket; OAuth2; DATABASE_URL; Let's Encrypt; microservices; read replica; ingress controller; Priya Raman; Mateusz Kowalczyk; Cloudflare; HTTPS_PROXY; ENABLE_ASYNC_V2.",
+      "prompt_chars": 201,
+      "prompt_words": 21,
+      "acceptance": {
+        "aggregate_wer": 0.0457,
+        "max_clip_wer": 0.2319,
+        "max_clip": "ac05_identifiers",
+        "strict_written_form_passed": true,
+        "vocabulary_exact": 0.7619,
+        "vocabulary_exact_count": [
+          16,
+          21
+        ],
+        "unspoken_vocabulary": 0,
+        "hard_failures_passed": true,
+        "ear_review": "pending",
+        "overall_passed": false,
+        "per_clip_wer": {
+          "ac01_command": 0.0,
+          "ac02_prose": 0.0,
+          "ac03_jargon": 0.1154,
+          "ac04_numbers": 0.037,
+          "ac05_identifiers": 0.2319,
+          "ac06_long": 0.0068,
+          "ac07_names": 0.0455,
+          "ac08_prose_short": 0.0323,
+          "ac10_trailing_silence": 0.0333
+        }
+      },
+      "ab": {
+        "no_loops_or_hallucination": true,
+        "prompt_on_jargon_not_worse": true,
+        "carry_retains_target": {
+          "passed": false,
+          "initial_only_retained_target": true,
+          "carry_on_retained_target": true,
+          "prompt_off_retained_target": false,
+          "description": "Carry retains the target term spelling near the end of the long clip where initial-only loses it."
+        },
+        "fallback_triggers": {
+          "drop_to_initial_only": false,
+          "remove_terms": false,
+          "drop_prompt_path": false
+        },
+        "requires_fallback": false,
+        "passed": false,
+        "jargon_metrics": {
+          "prompt_off": {
+            "wer": 0.0792,
+            "exact_matched": 3,
+            "expected": 10
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0693,
+            "exact_matched": 7,
+            "expected": 10
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0693,
+            "exact_matched": 7,
+            "expected": 10
+          }
+        },
+        "long_metrics": {
+          "prompt_off": {
+            "wer": 0.0237,
+            "target_near_end": false,
+            "target_exact": false,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_off": {
+            "wer": 0.0136,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          },
+          "prompt_on_carry_on": {
+            "wer": 0.0068,
+            "target_near_end": true,
+            "target_exact": true,
+            "hard_flags_passed": true
+          }
+        },
+        "loop_issues": []
+      },
+      "result_file": ".scratch\\local-dictation\\validation\\results\\prompt-probe\\result-semicolon.json"
+    }
+  }
+}
