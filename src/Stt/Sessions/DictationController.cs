@@ -158,8 +158,11 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
                     }
                 }
 
+                // Never stop/dispose the capture synchronously on its own callback thread:
+                // WasapiCapture raises DataAvailable from its capture thread and Dispose waits
+                // for that thread to exit, which deadlocks if called from inside the callback.
                 if (triggerAutoStop)
-                    _ = RunAutoStopAsync(sessionId);
+                    _ = Task.Run(() => RunAutoStopAsync(sessionId));
             };
             failedHandler = ex => HandleCaptureFailed(capture, sessionId, ex);
             _dataHandler = dataHandler;
@@ -532,17 +535,27 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
         if (!transitioned)
             return;
 
-        try
-        {
-            capture.Stop();
-        }
-        catch
-        {
-        }
-
         toDiscard?.Discard();
-        toDispose?.Dispose();
         _log.Error("session: capture failed", ex);
+
+        if (toDispose is not null)
+        {
+            var failedCapture = toDispose;
+            // Dispose off the capture callback thread; WasapiCapture.Dispose waits for its
+            // capture thread and would deadlock if called from CaptureFailed/RecordingStopped.
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    failedCapture.Stop();
+                }
+                catch
+                {
+                }
+
+                failedCapture.Dispose();
+            });
+        }
     }
 
     private async Task RunTranscriptionAsync(int sessionId, float[] audio, CancellationToken shutdownToken)

@@ -98,6 +98,8 @@ public sealed class DictationControllerTests
         public int StopCount { get; private set; }
         public bool Started { get; private set; }
         public bool Disposed { get; private set; }
+        public bool RejectDisposeOnCallbackThread { get; set; }
+        private int _callbackThreadId;
         public event Action<ReadOnlyMemory<byte>>? DataAvailable;
         public event Action<Exception>? CaptureFailed;
 
@@ -121,7 +123,16 @@ public sealed class DictationControllerTests
         {
             if (!Started)
                 throw new InvalidOperationException("Capture is not started.");
-            DataAvailable?.Invoke(bytes);
+            var previous = _callbackThreadId;
+            _callbackThreadId = Environment.CurrentManagedThreadId;
+            try
+            {
+                DataAvailable?.Invoke(bytes);
+            }
+            finally
+            {
+                _callbackThreadId = previous;
+            }
         }
 
         public void EmitMono16k(params float[] samples)
@@ -147,10 +158,24 @@ public sealed class DictationControllerTests
             EmitMono16k(samples);
         }
 
-        public void Fail(Exception exception) => CaptureFailed?.Invoke(exception);
+        public void Fail(Exception exception)
+        {
+            var previous = _callbackThreadId;
+            _callbackThreadId = Environment.CurrentManagedThreadId;
+            try
+            {
+                CaptureFailed?.Invoke(exception);
+            }
+            finally
+            {
+                _callbackThreadId = previous;
+            }
+        }
 
         public void Dispose()
         {
+            if (RejectDisposeOnCallbackThread && _callbackThreadId == Environment.CurrentManagedThreadId)
+                throw new InvalidOperationException("disposing capture from its callback thread would deadlock");
             Disposed = true;
             Order.Add($"{Name}.dispose");
         }
@@ -470,6 +495,9 @@ public sealed class DictationControllerTests
         capture.Fail(new IOException("device lost"));
 
         await h.Feedback.WaitForStateAsync(DictationSessionState.Failed);
+        var disposedDeadline = Environment.TickCount64 + 2000;
+        while (!capture.Disposed && Environment.TickCount64 < disposedDeadline)
+            await Task.Delay(10);
         Assert.Equal(DictationSessionState.Failed, h.Controller.State);
         Assert.Single(h.Feedback.Notifications);
         Assert.Equal(0, h.Backend.TranscribeCalls);
@@ -478,6 +506,25 @@ public sealed class DictationControllerTests
         Assert.Equal(
             new[] { DictationSessionState.Listening, DictationSessionState.Failed },
             h.Feedback.States);
+    }
+
+    [Fact]
+    public async Task Audio_capture_failure_disposes_capture_off_the_capture_callback_thread()
+    {
+        using var h = new Harness();
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+        capture.RejectDisposeOnCallbackThread = true;
+
+        capture.Fail(new IOException("device lost"));
+
+        await h.Feedback.WaitForStateAsync(DictationSessionState.Failed, timeoutMs: 2000);
+        var deadline = Environment.TickCount64 + 2000;
+        while (!capture.Disposed && Environment.TickCount64 < deadline)
+            await Task.Delay(10);
+
+        Assert.True(capture.Disposed);
+        Assert.Single(h.Feedback.Notifications);
     }
 
     [Fact]
@@ -658,6 +705,27 @@ public sealed class DictationControllerTests
         Assert.True(h.Order.IndexOf("capture1.stop") < h.Order.IndexOf("backend.transcribe"));
         Assert.True(h.Log.Contains("auto-stop"));
         AssertNoLineContains(h.Log, transcript);
+    }
+
+    [Fact]
+    public async Task Silence_rule_auto_stop_disposes_capture_off_the_capture_callback_thread()
+    {
+        // A real WASAPI capture raises DataAvailable on its capture thread and its Dispose waits
+        // for that thread to exit; calling Dispose synchronously inside the callback deadlocks.
+        using var h = new Harness();
+        h.Backend.OnTranscribeAsync = (_, _, _) => Task.FromResult("auto stop done");
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+        capture.RejectDisposeOnCallbackThread = true;
+
+        capture.EmitMono16kSine(1600, 0.02, 1000);
+        capture.EmitMono16kConstant(16000 * 3, 0f);
+
+        await h.Feedback.WaitForStateAsync(DictationSessionState.Idle, timeoutMs: 2000);
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.True(capture.Disposed);
+        Assert.Equal(new[] { "auto stop done" }, h.Delivery.Delivered);
     }
 
     [Fact]
