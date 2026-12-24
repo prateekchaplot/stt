@@ -36,6 +36,7 @@ validation/
   audio/                         local-only WAVs (gitignored)
   results/dry-run/               checked-in dry-run machine results + summary.json
   report.md                      report skeleton / dry-run evidence
+  final-verification.md          ticket-10 final published-app verification matrix + evidence (2026-12-24)
 ```
 
 ## Provisioning (manual; no network code in the product or harness)

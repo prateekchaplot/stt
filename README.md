@@ -91,3 +91,18 @@ failure (no silent fallback).
 - Audio lives only in memory and is zeroed/discarded after transcription or any failure/teardown. Logs never contain transcript text, audio, clipboard contents, or Vocabulary term text.
 - Vocabulary prompt biasing (ticket 06): startup loads `vocabulary.txt` once, joins non-comment terms with `", "` and appends `.` (matching the ticket 07 validation harness), passes it through `ITranscriptionBackend.TranscribeAsync`'s `vocabularyBias`, and the local backend applies `WithPrompt` + `WithCarryInitialPrompt(true)` (code constant) only when bias is present. Missing/empty file produces no prompt, no warning, no notification; no terms => `null` => default decode. No app-side truncation; startup Logs warn when the file exceeds 1,500 chars. Changes apply on restart only.
 - App runs hidden headlessly for smoke testing; close gracefully by posting `WM_CLOSE` to the hidden `stt` window (or use tray `Exit`).
+
+## Final published verification (ticket 10)
+
+Final self-contained `win-x64` publish verified in `C:\Users\prate\apps\stt` (published exe `stt.exe`)
+with runtime data outside the app folder under `%LOCALAPPDATA%\stt\` and unchanged across re-publish
+(model SHA-256 pinned fp16 + silero verified; config/vocabulary/logs/Startup shortcut preserved).
+Real-published smoke covered tray icon/tooltip, Startup shortcut self-heal/refresh, second-launch tray
+flash, manual-stop and Silence Rule-stop Dictation Sessions, Batch Transcription, clipboard+Ctrl+V
+Insertion into a scripted Focus App, active Vocabulary bias after restart, Toggle ignored during
+transcription, failed tray state + OS notification on missing model, no transcript/audio/clipboard in
+logs, no network endpoints during a session, and no installer/updater/telemetry (Smart App Control off
+on this machine; no exception needed). Two real capture-callback deadlocks (Silence Rule auto-stop and
+capture-failure cleanup disposing WASAPI capture on its own callback thread) were fixed TDD; full test
+suite 172 passed. Ticket 09 remains waived with known limitations (no numeric PASS claimed). Full
+evidence, commands, limitations, and restoration checks: `.scratch/local-dictation/validation/final-verification.md`.
