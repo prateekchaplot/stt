@@ -25,6 +25,13 @@ $manifestPath = (Resolve-Path $Manifest).Path
 $manifestDir = Split-Path -Parent $manifestPath
 $manifestData = Get-Content -Raw -Encoding UTF8 $manifestPath | ConvertFrom-Json
 
+function Get-ReferenceText($clip) {
+  if (-not $clip.reference_file) { return '' }
+  $refPath = Join-Path $manifestDir $clip.reference_file
+  if (Test-Path $refPath) { return [IO.File]::ReadAllText($refPath, [Text.Encoding]::UTF8).Trim() }
+  return ''
+}
+
 $recorderCode = @'
 using System;
 using System.IO;
@@ -179,11 +186,7 @@ if ($clips.Count -eq 0) { throw "No matching clip (name=$Clip) in $manifestPath"
 if ($DryRun) {
   Write-Host ("Recording device count: {0}" -f [WinmmRecorder]::DeviceCount())
   foreach ($c in $clips) {
-    $refText = ''
-    if ($c.reference_file) {
-      $rp = Join-Path $manifestDir $c.reference_file
-      if (Test-Path $rp) { $refText = [IO.File]::ReadAllText($rp, [Text.Encoding]::UTF8).Trim() }
-    }
+    $refText = Get-ReferenceText $c
     $clipSeconds = if ($Seconds -gt 0) { $Seconds } else { [int]$c.record_seconds }
     Write-Host ("{0} [{1}] {2}s -> {3}" -f $c.name, $c.category, $clipSeconds, (Join-Path $OutDir ($c.name + '.wav')))
     if ($c.expected_no_speech) { Write-Host "  (no-speech: remain silent)" }
@@ -201,11 +204,7 @@ foreach ($c in $clips) {
     continue
   }
   $clipSeconds = if ($Seconds -gt 0) { $Seconds } else { [int]$c.record_seconds }
-  $refText = ''
-  if ($c.reference_file) {
-    $rp = Join-Path $manifestDir $c.reference_file
-    if (Test-Path $rp) { $refText = [IO.File]::ReadAllText($rp, [Text.Encoding]::UTF8).Trim() }
-  }
+  $refText = Get-ReferenceText $c
   Write-Host ""
   Write-Host ("=== {0} [{1}] ({2} seconds) ===" -f $c.name, $c.category, $clipSeconds)
   if ($c.expected_no_speech) {

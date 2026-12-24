@@ -20,10 +20,8 @@ if (-not (Test-Path $RefFile)) { throw "reference not found: $RefFile" }
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $OutFile) | Out-Null
 
 $text = [IO.File]::ReadAllText($RefFile, [Text.Encoding]::UTF8).Trim()
-$dll = Get-ChildItem 'C:\Windows\Microsoft.NET\assembly\GAC_MSIL\System.Speech' -Recurse -Filter *.dll |
-  Select-Object -First 1 -ExpandProperty FullName
-if (-not $dll) { throw 'System.Speech assembly not found' }
-[void][Reflection.Assembly]::LoadFrom($dll)
+. (Join-Path $PSScriptRoot 'synth_common.ps1')
+Import-SystemSpeechAssembly
 $fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(
   16000,
   [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen,

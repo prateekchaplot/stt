@@ -7,7 +7,7 @@ Two-tier, repeatable accuracy validation for the shipped configuration:
 - CUDA12 runtime pinned with `RuntimeOptions.RuntimeLibraryOrder = [Cuda12]` + `LoadedLibrary` read-back (no silent fallback)
 - greedy decode (`beamSize` 1), language `en`
 - **inference VAD on** (`vad.threshold` 0.5), using Whisper.net 1.9.1's separate silero VAD processor
-- starts from the ticket-13 `research/whispernet-harness` (WAV loader, GPU poller, result schema) and reuses its content-WER normalization verbatim (`research/whispernet-harness/wer.py`)
+- starts from the ticket-13 `research/whispernet-harness` (WAV loader, GPU poller, result schema) and reuses its content-WER normalization unchanged (`research/whispernet-harness/wer.py`, asserted equivalent by tests)
 
 See [report.md](report.md) for the ticket-09 validation report: both tiers run against the shipped configuration, real-mic acceptance gates, prompt/carry A/B on real `ac06_long`, recorded strict/Vocabulary failures, VAD-on/off delta, and the PENDING ear-review checklist. Ticket 09 is not complete until the user ear-review sign-off (and failing acceptance gates are dispositioned).
 
@@ -29,9 +29,12 @@ validation/
   scripts/score_validation.py    score a harness result against a manifest
   scripts/run_tier.py            one-command tier runner (VAD on + VAD off + scoring)
   scripts/ab_runner.py           three-arm prompt/carry A/B runner
+  scripts/harness_runner.py      shared harness argv/subprocess runner helpers
+  scripts/summary_common.py      shared summary metadata/side-effect helpers
   scripts/summarize_dry_run.py   combine dry-run artifacts into machine-readable summary
   scripts/summarize_validation.py combine ticket-09 regression/acceptance/A/B scored results into results/summary.json
-  harness/                       ValidationHarness.csproj + Program.cs (built DLL not committed)
+  scripts/synth_common.ps1       shared System.Speech assembly loader for synth scripts
+  harness/                       ValidationHarness.csproj + Program.cs (built DLL not committed); links product VadSpeechTrimmer.cs
   tests/test_validation_scoring.py  unittest suite (TDD seam: scoring module/CLI/manifests)
   audio/                         local-only WAVs (gitignored)
   results/dry-run/               checked-in dry-run machine results + summary.json
@@ -174,6 +177,7 @@ JSON file with `{"status": "passed"}` (or `"failed"`) via `--ear-review <json>` 
     ordinal day suffixes accepted for dates as the same value (`April 15` matches `April 15th`) and
     digits embedded in larger alphanumeric/hyphenated identifiers (`CVE-2026-1234`, `A12-B34`,
     version-like `2.14.7-rc1`) excluded from standalone number tokens (tracked by content WER).
+    These strict-gate semantics are ratified in spec §9.2/§12 (amendment 2026-12-25).
     Content normalization cannot hide a strict failure (e.g. `$` stripped, lowercase, `2.15` vs `2:15`,
     `£` vs `€`).
 - **Hard failures (any occurrence fails):** repetition loop (repeated n-gram runs ≥3 / word runs ≥4),
@@ -220,3 +224,13 @@ improved max clip WER (best 0.2174 ac05) / Vocabulary exact (best 17/21 = 0.8095
 the same WebSocket, DATABASE_URL, HTTPS_PROXY, ENABLE_ASYNC_V2; newline caused loops/hallucination and
 triggered fallbacks. Product/harness prompt assembly unchanged. Evidence: `results/prompt-probe/`,
 report §10.
+
+**Post-review validation harness alignment (2026-12-25):** the harness now links the product
+`VadSpeechTrimmer.cs` so VAD segment handling floors/ceils sample ranges, clamps, sorts, merges
+adjacent/overlapping segments, and splices speech exactly like the shipped backend; content-WER
+normalization remains a standalone copy of `wer.py` asserted equivalent by tests. Rebuilt harness
+re-runs against the local corpus were behavior-equivalent (0 transcript or VAD-speech differences
+across regression + acceptance VAD-on/off; A/B transcripts, gates, and fallback triggers identical),
+so checked-in numeric results and the ticket-09 waiver are unchanged. Strict-gate semantics
+(ordinal date acceptance, identifier-digit exclusion) are ratified in spec §9.2/§12; genuine failures
+remain waived, not converted to PASS.

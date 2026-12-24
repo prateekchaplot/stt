@@ -29,7 +29,7 @@ def load_research_wer():
 
 
 class ContentWerTests(unittest.TestCase):
-    def test_normalization_matches_research_wer_verbatim(self):
+    def test_normalization_matches_research_wer_semantics(self):
         rw = load_research_wer()
         samples = [
             "Let's test the API gateway, OAuth2 and €3,082.",
@@ -390,11 +390,14 @@ class AbGateTests(unittest.TestCase):
         return {
             "long_target_term": "Kubernetes",
             "long_target_near_end_fraction": 0.75,
+            "jargon_clip": "jargon_60",
+            "long_clip": "ab_long",
             "jargon_target_terms": ["Kubernetes", "gRPC"],
         }
 
     def _arms(self, jargon_off, jargon_carry_off, jargon_carry_on,
-              long_off, long_carry_off, long_carry_on):
+              long_off, long_carry_off, long_carry_on,
+              jargon_name="jargon_60", long_name="ab_long"):
         jref = "Update Kubernetes and gRPC for the cluster."
         lref = ("one two three four five six seven eight nine ten eleven twelve "
                 "thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty "
@@ -402,16 +405,16 @@ class AbGateTests(unittest.TestCase):
         vocab = ["Kubernetes", "gRPC"]
         return {
             "prompt_off": {"clips": {
-                "jargon_60": self._arm_clip(jref, jargon_off, vocab),
-                "ab_long": self._arm_clip(lref, long_off, vocab),
+                jargon_name: self._arm_clip(jref, jargon_off, vocab),
+                long_name: self._arm_clip(lref, long_off, vocab),
             }},
             "prompt_on_carry_off": {"clips": {
-                "jargon_60": self._arm_clip(jref, jargon_carry_off, vocab),
-                "ab_long": self._arm_clip(lref, long_carry_off, vocab),
+                jargon_name: self._arm_clip(jref, jargon_carry_off, vocab),
+                long_name: self._arm_clip(lref, long_carry_off, vocab),
             }},
             "prompt_on_carry_on": {"clips": {
-                "jargon_60": self._arm_clip(jref, jargon_carry_on, vocab),
-                "ab_long": self._arm_clip(lref, long_carry_on, vocab),
+                jargon_name: self._arm_clip(jref, jargon_carry_on, vocab),
+                long_name: self._arm_clip(lref, long_carry_on, vocab),
             }},
         }
 
@@ -458,6 +461,25 @@ class AbGateTests(unittest.TestCase):
         res = vs.evaluate_ab_gates(arms, self._manifest())
         self.assertFalse(res["gates"]["prompt_on_jargon_not_worse"]["passed"])
         self.assertTrue(res["fallback_triggers"]["drop_prompt_path"]["triggered"])
+
+    def test_ab_gates_use_manifest_named_clips(self):
+        arms = self._arms(
+            "Update Kubernetes and gRPC for the cluster.",
+            "Update Kubernetes and gRPC for the cluster.",
+            "Update Kubernetes and gRPC for the cluster.",
+            "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty Kubernetes cluster ready.",
+            "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty cluster ready.",
+            "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty Kubernetes cluster ready.",
+            jargon_name="custom_jargon",
+            long_name="custom_long",
+        )
+        manifest = self._manifest()
+        manifest["jargon_clip"] = "custom_jargon"
+        manifest["long_clip"] = "custom_long"
+        res = vs.evaluate_ab_gates(arms, manifest)
+        self.assertIn("prompt_off", res["jargon_metrics"])
+        self.assertEqual(res["long_metrics"]["prompt_off"]["clip_name"], "custom_long")
+        self.assertTrue(res["gates"]["carry_retains_target"]["passed"])
 
     def test_long_target_worsened_by_prompt_triggers_remove_term(self):
         arms = self._arms(
@@ -553,6 +575,8 @@ class ManifestAndCorpusContractTests(unittest.TestCase):
         self.assertEqual([a["name"] for a in m["arms"]], ["prompt_off", "prompt_on_carry_off", "prompt_on_carry_on"])
         names = {c["name"] for c in m["clips"]}
         self.assertIn("jargon_60", names)
+        self.assertEqual(m["jargon_clip"], "jargon_60")
+        self.assertEqual(m["long_clip"], "ab_long")
         long_clips = [c for c in m["clips"] if c["name"] == "ab_long"]
         self.assertEqual(len(long_clips), 1)
         long_clip = long_clips[0]
@@ -563,6 +587,10 @@ class ManifestAndCorpusContractTests(unittest.TestCase):
         positions = [i for i, w in enumerate(words) if target in w]
         self.assertGreater(positions[0] / len(words), 0.75)
         self.assertTrue(Path(m["vocabulary_path"]).exists())
+
+    def test_acceptance_manifest_gate_rate_matches_shared_scoring_constant(self):
+        m = self._load("acceptance.json")
+        self.assertEqual(m["gates"]["vocabulary_exact"]["min_rate"], vs.VOCABULARY_EXACT_GATE_MIN_RATE)
 
     def test_recording_script_and_synth_script_exist(self):
         self.assertTrue((VALIDATION / "scripts" / "record_acceptance.ps1").exists())
