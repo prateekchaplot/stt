@@ -76,30 +76,23 @@ public sealed class WindowsClipboardWriter : IClipboardWriter
         {
             sequenceBefore = _native.GetClipboardSequenceNumber();
             if (!_native.EmptyClipboard())
-            {
-                _log.Info("clipboard: EmptyClipboard failed");
-                return new ClipboardWriteResult(ClipboardWriteStatus.WriteFailed, 1);
-            }
+                return WriteFailed("clipboard: EmptyClipboard failed");
 
             var payload = Encoding.Unicode.GetBytes(text + '\0');
             var hGlobal = _native.GlobalAlloc(Win32ClipboardNative.GMEM_MOVEABLE, (UIntPtr)(uint)payload.Length);
             if (hGlobal == IntPtr.Zero)
-            {
-                _log.Info("clipboard: GlobalAlloc failed");
-                return new ClipboardWriteResult(ClipboardWriteStatus.WriteFailed, 1);
-            }
+                return WriteFailed("clipboard: GlobalAlloc failed");
 
             var pointer = _native.GlobalLock(hGlobal);
             if (pointer == IntPtr.Zero)
             {
                 _native.GlobalFree(hGlobal);
-                _log.Info("clipboard: GlobalLock failed");
-                return new ClipboardWriteResult(ClipboardWriteStatus.WriteFailed, 1);
+                return WriteFailed("clipboard: GlobalLock failed");
             }
 
             try
             {
-                MarshalCopy(payload, pointer);
+                Marshal.Copy(payload, 0, pointer, payload.Length);
             }
             finally
             {
@@ -109,8 +102,7 @@ public sealed class WindowsClipboardWriter : IClipboardWriter
             if (_native.SetClipboardData(Win32ClipboardNative.CF_UNICODETEXT, hGlobal) == IntPtr.Zero)
             {
                 _native.GlobalFree(hGlobal);
-                _log.Info("clipboard: SetClipboardData failed");
-                return new ClipboardWriteResult(ClipboardWriteStatus.WriteFailed, 1);
+                return WriteFailed("clipboard: SetClipboardData failed");
             }
         }
         finally
@@ -132,8 +124,9 @@ public sealed class WindowsClipboardWriter : IClipboardWriter
         return new ClipboardWriteResult(status, 1);
     }
 
-    private static void MarshalCopy(byte[] payload, IntPtr destination)
+    private ClipboardWriteResult WriteFailed(string logMessage)
     {
-        Marshal.Copy(payload, 0, destination, payload.Length);
+        _log.Info(logMessage);
+        return new ClipboardWriteResult(ClipboardWriteStatus.WriteFailed, 1);
     }
 }

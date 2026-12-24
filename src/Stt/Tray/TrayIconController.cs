@@ -11,7 +11,6 @@ public sealed class TrayIconController : IDisposable
     private readonly ContextMenuStrip _contextMenu;
     private readonly System.Windows.Forms.Timer _flashTimer;
     private TrayState _state = TrayState.Idle;
-    private string? _customTooltip;
     private string? _hotkey;
     private bool _flashing;
     private bool _flashIconVisible;
@@ -52,24 +51,14 @@ public sealed class TrayIconController : IDisposable
     {
         ThrowIfDisposed();
         _state = state;
-        if (!_flashing)
-            ApplyIconAndTooltip();
-    }
-
-    public void SetTooltip(string? tooltip)
-    {
-        ThrowIfDisposed();
-        _customTooltip = tooltip;
-        if (!_flashing)
-            ApplyIconAndTooltip();
+        ApplyIfNotFlashing();
     }
 
     public void SetHotkey(string? hotkey)
     {
         ThrowIfDisposed();
         _hotkey = hotkey;
-        if (!_flashing)
-            ApplyIconAndTooltip();
+        ApplyIfNotFlashing();
     }
 
     public static string FormatTooltip(TrayState state, string? hotkey)
@@ -78,7 +67,7 @@ public sealed class TrayIconController : IDisposable
         var text = $"stt — {stateLabel}";
         if (!string.IsNullOrWhiteSpace(hotkey))
             text += $" ({hotkey})";
-        return text.Length <= MaxTooltipLength ? text : text[..MaxTooltipLength];
+        return TruncateTooltip(text);
     }
 
     public void ShowNotification(string title, string message, ToolTipIcon icon = ToolTipIcon.Warning)
@@ -117,12 +106,20 @@ public sealed class TrayIconController : IDisposable
         _notifyIcon.Icon = _flashIconVisible ? _icons.Flash : _icons.ForState(_state);
     }
 
+    private void ApplyIfNotFlashing()
+    {
+        if (!_flashing)
+            ApplyIconAndTooltip();
+    }
+
     private void ApplyIconAndTooltip()
     {
         _notifyIcon.Icon = _icons.ForState(_state);
-        var tooltip = _customTooltip ?? FormatTooltip(_state, _hotkey);
-        _notifyIcon.Text = tooltip.Length <= MaxTooltipLength ? tooltip : tooltip[..MaxTooltipLength];
+        _notifyIcon.Text = FormatTooltip(_state, _hotkey);
     }
+
+    private static string TruncateTooltip(string text) =>
+        text.Length <= MaxTooltipLength ? text : text[..MaxTooltipLength];
 
     private void ThrowIfDisposed()
     {

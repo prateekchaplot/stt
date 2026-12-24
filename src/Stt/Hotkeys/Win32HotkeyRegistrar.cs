@@ -34,7 +34,7 @@ public static class HotkeyWin32
         if (gesture.Key.Equals("Space", StringComparison.OrdinalIgnoreCase))
             return 0x20;
 
-        if (gesture.Key.Length == 1 && char.IsLetter(gesture.Key[0]))
+        if (gesture.Key.Length == 1 && HotkeyGesture.IsAsciiLetter(gesture.Key[0]))
             return char.ToUpperInvariant(gesture.Key[0]);
 
         throw new FormatException($"Unsupported hotkey key: '{gesture.Key}'.");

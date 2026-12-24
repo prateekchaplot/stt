@@ -6,8 +6,8 @@ namespace Stt.Sessions;
 /// <summary>
 /// Live Silence Rule: measures RMS energy on the normalized mono capture stream in short
 /// analysis windows, records whether speech was ever detected, and reports when sustained
-/// silence reaches the configured timeout. Timeout 0 disables auto-stop but speech detection
-/// still runs for the no-speech skip.
+/// silence reaches the configured silence period. A zero silence period disables auto-stop but
+/// speech detection still runs for the no-speech skip.
 /// </summary>
 public sealed class SilenceRule
 {
@@ -15,10 +15,9 @@ public sealed class SilenceRule
 
     private readonly PcmFormat _format;
     private readonly double _threshold;
-    private readonly double _timeoutSeconds;
+    private readonly double _silencePeriodSeconds;
     private readonly int _windowSamples;
-    private readonly byte[] _pendingFrame;
-    private int _pendingCount;
+    private readonly PcmFrameSplitter _frameSplitter;
     private double _windowSumSquares;
     private int _windowSampleCount;
     private long _silenceSamples;
@@ -30,18 +29,16 @@ public sealed class SilenceRule
         ArgumentNullException.ThrowIfNull(format);
         _format = format;
         _threshold = config.RmsThreshold;
-        _timeoutSeconds = config.TimeoutSeconds;
+        _silencePeriodSeconds = config.TimeoutSeconds;
         _windowSamples = Math.Max(1, format.SampleRate / AnalysisWindowsPerSecond);
-        _pendingFrame = new byte[format.FrameSize];
+        _frameSplitter = new PcmFrameSplitter(format);
     }
 
     public bool SpeechDetected { get; private set; }
 
-    public double SilenceSeconds => (double)_silenceSamples / _format.SampleRate;
-
     /// <summary>
     /// Processes a raw capture chunk. Returns true on the transition that crosses the configured
-    /// silence timeout; false otherwise (including when auto-stop is disabled or already fired).
+    /// silence period; false otherwise (including when auto-stop is disabled or already fired).
     /// </summary>
     public bool Process(ReadOnlySpan<byte> bytes)
     {
@@ -49,33 +46,7 @@ public sealed class SilenceRule
             return false;
 
         var triggered = false;
-        var frameSize = _format.FrameSize;
-
-        if (_pendingCount > 0)
-        {
-            var needed = frameSize - _pendingCount;
-            var take = Math.Min(needed, bytes.Length);
-            bytes[..take].CopyTo(_pendingFrame.AsSpan(_pendingCount));
-            _pendingCount += take;
-            bytes = bytes[take..];
-            if (_pendingCount == frameSize)
-            {
-                triggered |= ProcessFrame(_pendingFrame);
-                _pendingCount = 0;
-            }
-        }
-
-        while (bytes.Length >= frameSize)
-        {
-            triggered |= ProcessFrame(bytes[..frameSize]);
-            bytes = bytes[frameSize..];
-        }
-
-        if (bytes.Length > 0)
-        {
-            bytes.CopyTo(_pendingFrame);
-            _pendingCount = bytes.Length;
-        }
+        _frameSplitter.Process(bytes, frame => triggered |= ProcessFrame(frame));
 
         // Flush the partial analysis window at the chunk boundary so silence duration is counted
         // exactly per sample and auto-stop does not wait for a follow-up capture chunk.
@@ -90,8 +61,7 @@ public sealed class SilenceRule
     public void Finish()
     {
         EvaluateWindow();
-        _pendingCount = 0;
-        Array.Clear(_pendingFrame);
+        _frameSplitter.Reset();
     }
 
     private bool ProcessFrame(ReadOnlySpan<byte> frame)
@@ -121,11 +91,11 @@ public sealed class SilenceRule
             return false;
         }
 
-        if (_timeoutSeconds <= 0 || _autoStopped)
+        if (_silencePeriodSeconds <= 0 || _autoStopped)
             return false;
 
         _silenceSamples += count;
-        if ((double)_silenceSamples / _format.SampleRate < _timeoutSeconds)
+        if ((double)_silenceSamples / _format.SampleRate < _silencePeriodSeconds)
             return false;
 
         _autoStopped = true;

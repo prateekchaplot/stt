@@ -23,9 +23,9 @@ public interface IModifierStateProvider
     IReadOnlyList<HeldModifier> GetHeldModifiers();
 }
 
-public sealed class Win32ModifierStateProvider : IModifierStateProvider
+public static class HeldModifierMap
 {
-    private static readonly (HeldModifier Modifier, int VirtualKey)[] ModifierKeys =
+    public static readonly IReadOnlyList<(HeldModifier Modifier, int VirtualKey)> All =
     [
         (HeldModifier.LeftShift, 0xA0),
         (HeldModifier.RightShift, 0xA1),
@@ -37,10 +37,29 @@ public sealed class Win32ModifierStateProvider : IModifierStateProvider
         (HeldModifier.RightWindows, 0x5C),
     ];
 
+    public static ushort VirtualKey(HeldModifier modifier) => modifier switch
+    {
+        HeldModifier.LeftShift => 0xA0,
+        HeldModifier.RightShift => 0xA1,
+        HeldModifier.LeftControl => 0xA2,
+        HeldModifier.RightControl => 0xA3,
+        HeldModifier.LeftAlt => 0xA4,
+        HeldModifier.RightAlt => 0xA5,
+        HeldModifier.LeftWindows => 0x5B,
+        HeldModifier.RightWindows => 0x5C,
+        _ => throw new ArgumentOutOfRangeException(nameof(modifier)),
+    };
+
+    public static bool IsExtended(HeldModifier modifier) =>
+        modifier is HeldModifier.RightControl or HeldModifier.RightAlt or HeldModifier.RightWindows;
+}
+
+public sealed class Win32ModifierStateProvider : IModifierStateProvider
+{
     public IReadOnlyList<HeldModifier> GetHeldModifiers()
     {
         List<HeldModifier>? held = null;
-        foreach (var (modifier, virtualKey) in ModifierKeys)
+        foreach (var (modifier, virtualKey) in HeldModifierMap.All)
         {
             if ((NativeGetAsyncKeyState(virtualKey) & 0x8000) != 0)
                 (held ??= new List<HeldModifier>()).Add(modifier);

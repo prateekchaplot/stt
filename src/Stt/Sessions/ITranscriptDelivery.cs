@@ -12,8 +12,8 @@ public sealed record TranscriptDeliveryResult(
 }
 
 /// <summary>
-/// Transcript output seam. Ticket 04 replaces clipboard-only delivery with automatic insertion
-/// into the Focus App; later tickets can swap in typing fallback behind the same session contract.
+/// Transcript output seam. The automatic Insertion pipeline implements this contract and
+/// delivers a Batch Transcription's transcript to the Focus App at insertion time.
 /// </summary>
 public interface ITranscriptDelivery
 {

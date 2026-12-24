@@ -31,27 +31,11 @@ public static class PasteKeySequence
         foreach (var modifier in heldModifiers)
         {
             var flags = SyntheticInputFlags.KeyUp;
-            if (IsExtended(modifier))
+            if (HeldModifierMap.IsExtended(modifier))
                 flags |= SyntheticInputFlags.ExtendedKey;
-            inputs.Add(new SyntheticInput(VirtualKey(modifier), 0, flags));
+            inputs.Add(new SyntheticInput(HeldModifierMap.VirtualKey(modifier), 0, flags));
         }
 
         return inputs;
     }
-
-    public static ushort VirtualKey(HeldModifier modifier) => modifier switch
-    {
-        HeldModifier.LeftShift => 0xA0,
-        HeldModifier.RightShift => 0xA1,
-        HeldModifier.LeftControl => 0xA2,
-        HeldModifier.RightControl => 0xA3,
-        HeldModifier.LeftAlt => 0xA4,
-        HeldModifier.RightAlt => 0xA5,
-        HeldModifier.LeftWindows => 0x5B,
-        HeldModifier.RightWindows => 0x5C,
-        _ => throw new ArgumentOutOfRangeException(nameof(modifier)),
-    };
-
-    public static bool IsExtended(HeldModifier modifier) =>
-        modifier is HeldModifier.RightControl or HeldModifier.RightAlt or HeldModifier.RightWindows;
 }

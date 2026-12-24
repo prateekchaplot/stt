@@ -78,11 +78,8 @@ public sealed class InsertionTranscriptDelivery : ITranscriptDelivery
             return TypeWithFallback(transcript, focusWindow, cancellationToken);
         }
 
-        if (focusWindow == IntPtr.Zero)
-            return FailWithClipboardSafetyNet(InsertionFailureCodes.NoForegroundWindow, transcript);
-
-        if (_integrityLevelChecker.IsElevated(focusWindow))
-            return FailWithClipboardSafetyNet(InsertionFailureCodes.ElevatedTarget, transcript);
+        if (!TryValidateTarget(focusWindow, out var targetFailure))
+            return FailWithClipboardSafetyNet(targetFailure, transcript);
 
         var heldModifiers = _modifierState.GetHeldModifiers();
         var inputs = PasteKeySequence.Build(heldModifiers);
@@ -94,14 +91,10 @@ public sealed class InsertionTranscriptDelivery : ITranscriptDelivery
 
         var sent = _sendInput.Send(inputs);
         if (sent != (uint)inputs.Count)
-        {
-            _log.Info(
-                $"insertion: failed; reason={InsertionFailureCodes.SendInputFailed}; " +
-                $"sent={sent}; expected={inputs.Count}; chars={transcript.Length}");
-            return TranscriptDeliveryResult.Failed(
-                ClipboardSafetyNetMessage,
-                InsertionFailureCodes.SendInputFailed);
-        }
+            return FailWithClipboardSafetyNet(
+                InsertionFailureCodes.SendInputFailed,
+                transcript,
+                $"sent={sent}; expected={inputs.Count}");
 
         _log.Info(
             $"insertion: success; mode=clipboard_paste; chars={transcript.Length}; " +
@@ -114,21 +107,8 @@ public sealed class InsertionTranscriptDelivery : ITranscriptDelivery
         IntPtr focusWindow,
         CancellationToken cancellationToken)
     {
-        if (focusWindow == IntPtr.Zero)
-        {
-            _log.Info(
-                $"insertion: failed; reason={InsertionFailureCodes.NoForegroundWindow}; mode=unicode_typing; " +
-                $"trigger={InsertionFailureCodes.ClipboardWriteFailed}; chars={transcript.Length}");
-            return TranscriptDeliveryResult.Failed(TypingFailedMessage, InsertionFailureCodes.NoForegroundWindow);
-        }
-
-        if (_integrityLevelChecker.IsElevated(focusWindow))
-        {
-            _log.Info(
-                $"insertion: failed; reason={InsertionFailureCodes.ElevatedTarget}; mode=unicode_typing; " +
-                $"trigger={InsertionFailureCodes.ClipboardWriteFailed}; chars={transcript.Length}");
-            return TranscriptDeliveryResult.Failed(TypingFailedMessage, InsertionFailureCodes.ElevatedTarget);
-        }
+        if (!TryValidateTarget(focusWindow, out var targetFailure))
+            return FailTyping(targetFailure, transcript, TypingFailedMessage);
 
         cancellationToken.ThrowIfCancellationRequested();
         if (!_focusVerifier.IsFocused(focusWindow))
@@ -144,13 +124,15 @@ public sealed class InsertionTranscriptDelivery : ITranscriptDelivery
             var released = _sendInput.Send(modifierReleases);
             if (released != (uint)modifierReleases.Count)
             {
-                _log.Info(
-                    $"insertion: failed; reason={InsertionFailureCodes.SendInputFailed}; mode=unicode_typing; " +
-                    $"trigger={InsertionFailureCodes.ClipboardWriteFailed}; stage=modifier_release; " +
-                    $"sent={released}; expected={modifierReleases.Count}; chars={transcript.Length}");
-                return TranscriptDeliveryResult.Failed(
+                return FailTyping(
+                    InsertionFailureCodes.SendInputFailed,
+                    transcript,
                     TypingFailedMessage,
-                    InsertionFailureCodes.SendInputFailed);
+                    stage: "modifier_release",
+                    inputsSent: 0,
+                    chunksSent: 0,
+                    sent: released,
+                    expected: (uint)modifierReleases.Count);
             }
         }
 
@@ -171,13 +153,14 @@ public sealed class InsertionTranscriptDelivery : ITranscriptDelivery
             var sent = _sendInput.Send(batch);
             if (sent != (uint)batch.Length)
             {
-                _log.Info(
-                    $"insertion: failed; reason={InsertionFailureCodes.SendInputFailed}; mode=unicode_typing; " +
-                    $"trigger={InsertionFailureCodes.ClipboardWriteFailed}; sent={sent}; expected={batch.Length}; " +
-                    $"inputs_sent={totalInputs}; chunks_sent={chunksSent}; chars={transcript.Length}");
-                return TranscriptDeliveryResult.Failed(
+                return FailTyping(
+                    InsertionFailureCodes.SendInputFailed,
+                    transcript,
                     totalInputs > 0 || sent > 0 ? TypingPartialSendFailedMessage : TypingFailedMessage,
-                    InsertionFailureCodes.SendInputFailed);
+                    inputsSent: totalInputs,
+                    chunksSent: chunksSent,
+                    sent: sent,
+                    expected: (uint)batch.Length);
             }
 
             totalInputs += sent;
@@ -191,22 +174,63 @@ public sealed class InsertionTranscriptDelivery : ITranscriptDelivery
         return TranscriptDeliveryResult.Delivered;
     }
 
+    private bool TryValidateTarget(IntPtr focusWindow, out string failureCode)
+    {
+        if (focusWindow == IntPtr.Zero)
+        {
+            failureCode = InsertionFailureCodes.NoForegroundWindow;
+            return false;
+        }
+
+        if (_integrityLevelChecker.IsElevated(focusWindow))
+        {
+            failureCode = InsertionFailureCodes.ElevatedTarget;
+            return false;
+        }
+
+        failureCode = string.Empty;
+        return true;
+    }
+
     private TranscriptDeliveryResult FailTypingFocusLost(
         string transcript,
         string stage,
         uint inputsSent,
-        int chunksSent)
+        int chunksSent) =>
+        FailTyping(
+            InsertionFailureCodes.FocusLost,
+            transcript,
+            TypingFocusLostMessage,
+            stage: stage,
+            inputsSent: inputsSent,
+            chunksSent: chunksSent);
+
+    private TranscriptDeliveryResult FailWithClipboardSafetyNet(
+        string failureCode,
+        string transcript,
+        string? details = null)
     {
-        _log.Info(
-            $"insertion: failed; reason={InsertionFailureCodes.FocusLost}; mode=unicode_typing; " +
-            $"trigger={InsertionFailureCodes.ClipboardWriteFailed}; stage={stage}; " +
-            $"inputs_sent={inputsSent}; chunks_sent={chunksSent}; chars={transcript.Length}");
-        return TranscriptDeliveryResult.Failed(TypingFocusLostMessage, InsertionFailureCodes.FocusLost);
+        var detailText = details is null ? string.Empty : $"; {details}";
+        _log.Info($"insertion: failed; reason={failureCode}{detailText}; chars={transcript.Length}");
+        return TranscriptDeliveryResult.Failed(ClipboardSafetyNetMessage, failureCode);
     }
 
-    private TranscriptDeliveryResult FailWithClipboardSafetyNet(string failureCode, string transcript)
+    private TranscriptDeliveryResult FailTyping(
+        string failureCode,
+        string transcript,
+        string message,
+        string? stage = null,
+        uint inputsSent = 0,
+        int chunksSent = 0,
+        uint? sent = null,
+        uint? expected = null)
     {
-        _log.Info($"insertion: failed; reason={failureCode}; chars={transcript.Length}");
-        return TranscriptDeliveryResult.Failed(ClipboardSafetyNetMessage, failureCode);
+        var stageText = stage is null ? string.Empty : $"; stage={stage}";
+        var sentText = sent.HasValue ? $"; sent={sent}; expected={expected}" : string.Empty;
+        _log.Info(
+            $"insertion: failed; reason={failureCode}; mode=unicode_typing; " +
+            $"trigger={InsertionFailureCodes.ClipboardWriteFailed}{stageText}{sentText}; " +
+            $"inputs_sent={inputsSent}; chunks_sent={chunksSent}; chars={transcript.Length}");
+        return TranscriptDeliveryResult.Failed(message, failureCode);
     }
 }

@@ -7,259 +7,9 @@ using Stt.Sessions;
 
 namespace Stt.Tests;
 
+// Uses shared fakes from TestSupport.cs.
 public sealed class DictationControllerTests
 {
-    private sealed class FakeFeedback : ISessionFeedback
-    {
-        private readonly object _gate = new();
-        private readonly List<DictationSessionState> _states = new();
-        private readonly List<(string Title, string Message, SessionNotificationSeverity Severity)> _notifications = new();
-
-        public IReadOnlyList<DictationSessionState> States
-        {
-            get { lock (_gate) return _states.ToArray(); }
-        }
-
-        public IReadOnlyList<(string Title, string Message, SessionNotificationSeverity Severity)> Notifications
-        {
-            get { lock (_gate) return _notifications.ToArray(); }
-        }
-
-        public void SetState(DictationSessionState state)
-        {
-            lock (_gate) _states.Add(state);
-        }
-
-        public void ShowNotification(string title, string message, SessionNotificationSeverity severity)
-        {
-            lock (_gate) _notifications.Add((title, message, severity));
-        }
-
-        public async Task WaitForStateAsync(DictationSessionState state, int timeoutMs = 5000)
-        {
-            var deadline = Environment.TickCount64 + timeoutMs;
-            while (Environment.TickCount64 < deadline)
-            {
-                lock (_gate)
-                {
-                    if (_states.Count > 0 && _states[^1] == state)
-                        return;
-                }
-
-                await Task.Delay(10);
-            }
-
-            throw new TimeoutException($"Timed out waiting for state {state}. States: {string.Join(", ", States)}");
-        }
-
-        public async Task WaitForNotificationCountAsync(int count, int timeoutMs = 5000)
-        {
-            var deadline = Environment.TickCount64 + timeoutMs;
-            while (Environment.TickCount64 < deadline)
-            {
-                lock (_gate)
-                {
-                    if (_notifications.Count >= count)
-                        return;
-                }
-
-                await Task.Delay(10);
-            }
-
-            throw new TimeoutException($"Timed out waiting for {count} notification(s). Got {Notifications.Count}.");
-        }
-    }
-
-    private sealed class FakeSoundCues : ISoundCues
-    {
-        public int StartCount { get; private set; }
-        public int StopCount { get; private set; }
-
-        public void PlayStart() => StartCount++;
-        public void PlayStop() => StopCount++;
-    }
-
-    private sealed class FakeAudioCapture : IAudioCapture
-    {
-        private readonly Exception? _startException;
-
-        public FakeAudioCapture(PcmFormat format, Exception? startException, List<string> order, string name)
-        {
-            Format = format;
-            _startException = startException;
-            Order = order;
-            Name = name;
-        }
-
-        public PcmFormat Format { get; }
-        public List<string> Order { get; }
-        public string Name { get; }
-        public int StartCount { get; private set; }
-        public int StopCount { get; private set; }
-        public bool Started { get; private set; }
-        public bool Disposed { get; private set; }
-        public bool RejectDisposeOnCallbackThread { get; set; }
-        private int _callbackThreadId;
-        public event Action<ReadOnlyMemory<byte>>? DataAvailable;
-        public event Action<Exception>? CaptureFailed;
-
-        public void Start()
-        {
-            StartCount++;
-            Order.Add($"{Name}.start");
-            if (_startException is not null)
-                throw _startException;
-            Started = true;
-        }
-
-        public void Stop()
-        {
-            StopCount++;
-            Order.Add($"{Name}.stop");
-            Started = false;
-        }
-
-        public void EmitBytes(ReadOnlyMemory<byte> bytes)
-        {
-            if (!Started)
-                throw new InvalidOperationException("Capture is not started.");
-            var previous = _callbackThreadId;
-            _callbackThreadId = Environment.CurrentManagedThreadId;
-            try
-            {
-                DataAvailable?.Invoke(bytes);
-            }
-            finally
-            {
-                _callbackThreadId = previous;
-            }
-        }
-
-        public void EmitMono16k(params float[] samples)
-        {
-            var bytes = new byte[samples.Length * sizeof(float)];
-            for (var i = 0; i < samples.Length; i++)
-                BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(i * sizeof(float)), samples[i]);
-            EmitBytes(bytes);
-        }
-
-        public void EmitMono16kConstant(int sampleCount, float value)
-        {
-            var samples = new float[sampleCount];
-            Array.Fill(samples, value);
-            EmitMono16k(samples);
-        }
-
-        public void EmitMono16kSine(int sampleCount, double amplitude, double frequency)
-        {
-            var samples = new float[sampleCount];
-            for (var i = 0; i < sampleCount; i++)
-                samples[i] = (float)(amplitude * Math.Sin(2 * Math.PI * frequency * i / 16000.0));
-            EmitMono16k(samples);
-        }
-
-        public void Fail(Exception exception)
-        {
-            var previous = _callbackThreadId;
-            _callbackThreadId = Environment.CurrentManagedThreadId;
-            try
-            {
-                CaptureFailed?.Invoke(exception);
-            }
-            finally
-            {
-                _callbackThreadId = previous;
-            }
-        }
-
-        public void Dispose()
-        {
-            if (RejectDisposeOnCallbackThread && _callbackThreadId == Environment.CurrentManagedThreadId)
-                throw new InvalidOperationException("disposing capture from its callback thread would deadlock");
-            Disposed = true;
-            Order.Add($"{Name}.dispose");
-        }
-    }
-
-    private sealed class FakeCaptureFactory : IAudioCaptureFactory
-    {
-        public FakeCaptureFactory(List<string> order)
-        {
-            Order = order;
-        }
-
-        public PcmFormat Format { get; set; } = new(16000, 1, 32, isFloat: true);
-        public Exception? CreateException { get; set; }
-        public Exception? StartException { get; set; }
-        public List<string> Order { get; }
-        public List<FakeAudioCapture> Captures { get; } = new();
-        public int CreateCount { get; private set; }
-
-        public IAudioCapture CreateDefault()
-        {
-            CreateCount++;
-            Order.Add("factory.create");
-            if (CreateException is not null)
-                throw CreateException;
-            var capture = new FakeAudioCapture(Format, StartException, Order, $"capture{Captures.Count + 1}");
-            Captures.Add(capture);
-            return capture;
-        }
-    }
-
-    private sealed class FakeBackend : ITranscriptionBackend, IPreloadingTranscriptionBackend
-    {
-        private readonly List<string> _order;
-
-        public FakeBackend(List<string> order)
-        {
-            _order = order;
-        }
-
-        public int PreloadCalls { get; private set; }
-        public int TranscribeCalls { get; private set; }
-        public bool Disposed { get; private set; }
-        public float[]? LastAudioSnapshot { get; private set; }
-        public ReadOnlyMemory<float> LastAudioMemory { get; private set; }
-        public string? LastVocabularyBias { get; private set; }
-        public Func<CancellationToken, Task>? OnPreloadAsync { get; set; }
-        public Func<ReadOnlyMemory<float>, string?, CancellationToken, Task<string>>? OnTranscribeAsync { get; set; }
-
-        public Task PreloadAsync(CancellationToken cancellationToken)
-        {
-            PreloadCalls++;
-            _order.Add("backend.preload");
-            return OnPreloadAsync?.Invoke(cancellationToken) ?? Task.CompletedTask;
-        }
-
-        public Task<string> TranscribeAsync(ReadOnlyMemory<float> audio, string? vocabularyBias, CancellationToken cancellationToken)
-        {
-            TranscribeCalls++;
-            _order.Add("backend.transcribe");
-            LastAudioMemory = audio;
-            LastAudioSnapshot = audio.ToArray();
-            LastVocabularyBias = vocabularyBias;
-            return OnTranscribeAsync?.Invoke(audio, vocabularyBias, cancellationToken) ?? Task.FromResult("hello world");
-        }
-
-        public void Dispose() => Disposed = true;
-    }
-
-    private sealed class FakeDelivery : ITranscriptDelivery
-    {
-        public List<string> Delivered { get; } = new();
-        public int Calls { get; private set; }
-        public Func<string, CancellationToken, Task<TranscriptDeliveryResult>>? OnDeliver { get; set; }
-
-        public Task<TranscriptDeliveryResult> DeliverAsync(string transcript, CancellationToken cancellationToken)
-        {
-            Calls++;
-            Delivered.Add(transcript);
-            return OnDeliver?.Invoke(transcript, cancellationToken)
-                   ?? Task.FromResult(TranscriptDeliveryResult.Delivered);
-        }
-    }
-
     private sealed class Harness : IDisposable
     {
         public Harness(AppConfig? config = null, string? vocabularyBias = null)
@@ -311,7 +61,7 @@ public sealed class DictationControllerTests
     }
 
     [Fact]
-    public async Task Stop_toggle_transcribes_captured_audio_delivers_verbatim_and_returns_idle()
+    public async Task Stop_toggle_transcribes_captured_audio_delivers_as_produced_and_returns_idle()
     {
         using var h = new Harness();
         const string transcript = "  Hello, World!  ";
@@ -337,7 +87,7 @@ public sealed class DictationControllerTests
     }
 
     [Fact]
-    public async Task Startup_vocabulary_prompt_is_passed_verbatim_to_backend()
+    public async Task Startup_vocabulary_prompt_is_passed_unchanged_to_backend()
     {
         const string bias = "Kubernetes, gRPC, Let's Encrypt.";
         using var h = new Harness(vocabularyBias: bias);
@@ -685,7 +435,7 @@ public sealed class DictationControllerTests
         var capture = h.CaptureFactory.Captures[0];
 
         capture.EmitMono16kSine(1600, 0.02, 1000); // 0.1 s quiet speech, RMS ~0.014 > 0.01
-        capture.EmitMono16kConstant(16000 * 3, 0f); // 3 s trailing silence crosses default timeout
+        capture.EmitMono16kConstant(16000 * 3, 0f); // 3 s trailing silence crosses default silence period
 
         await h.Feedback.WaitForStateAsync(DictationSessionState.Idle);
 
@@ -759,7 +509,7 @@ public sealed class DictationControllerTests
         using var h = new Harness();
         await h.Controller.ToggleAsync();
         var capture = h.CaptureFactory.Captures[0];
-        capture.EmitMono16kConstant(16000, 0f); // 1 s silence: below auto-stop timeout
+        capture.EmitMono16kConstant(16000, 0f); // 1 s silence: below auto-stop silence period
 
         await h.Controller.ToggleAsync();
 
@@ -776,7 +526,7 @@ public sealed class DictationControllerTests
     }
 
     [Fact]
-    public async Task Timeout_zero_disables_auto_stop_but_manual_toggle_stop_still_transcribes()
+    public async Task Zero_silence_period_disables_auto_stop_but_manual_toggle_stop_still_transcribes()
     {
         var config = AppConfig.Defaults with { Silence = new SilenceConfig { TimeoutSeconds = 0 } };
         using var h = new Harness(config);
@@ -805,7 +555,7 @@ public sealed class DictationControllerTests
     }
 
     [Fact]
-    public async Task Silence_settings_are_read_from_config_for_timeout_and_rms_threshold()
+    public async Task Silence_settings_are_read_from_config_for_silence_period_and_rms_threshold()
     {
         var config = AppConfig.Defaults with
         {

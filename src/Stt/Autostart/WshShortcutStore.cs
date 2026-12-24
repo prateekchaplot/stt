@@ -15,17 +15,9 @@ public sealed class WshShortcutStore : IShortcutStore
         if (!File.Exists(shortcutPath))
             return null;
 
-        object? shell = null;
-        object? shortcut = null;
+        var (shell, shortcut) = OpenShortcut(shortcutPath);
         try
         {
-            shell = Activator.CreateInstance(GetShellType())!;
-            shortcut = shell.GetType().InvokeMember(
-                "CreateShortcut",
-                System.Reflection.BindingFlags.InvokeMethod,
-                binder: null,
-                target: shell,
-                args: new object[] { shortcutPath })!;
             var type = shortcut.GetType();
             var targetPath = type.InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
             var workingDirectory = type.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
@@ -40,17 +32,9 @@ public sealed class WshShortcutStore : IShortcutStore
 
     public void Create(string shortcutPath, ShortcutTarget target)
     {
-        object? shell = null;
-        object? shortcut = null;
+        var (shell, shortcut) = OpenShortcut(shortcutPath);
         try
         {
-            shell = Activator.CreateInstance(GetShellType())!;
-            shortcut = shell.GetType().InvokeMember(
-                "CreateShortcut",
-                System.Reflection.BindingFlags.InvokeMethod,
-                binder: null,
-                target: shell,
-                args: new object[] { shortcutPath })!;
             var type = shortcut.GetType();
             type.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { target.TargetPath });
             type.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { target.WorkingDirectory });
@@ -68,6 +52,31 @@ public sealed class WshShortcutStore : IShortcutStore
     {
         if (File.Exists(shortcutPath))
             File.Delete(shortcutPath);
+    }
+
+    private static (object Shell, object Shortcut) OpenShortcut(string shortcutPath)
+    {
+        object? shell = null;
+        object? shortcut = null;
+        try
+        {
+            shell = Activator.CreateInstance(GetShellType())!;
+            shortcut = shell.GetType().InvokeMember(
+                "CreateShortcut",
+                System.Reflection.BindingFlags.InvokeMethod,
+                binder: null,
+                target: shell,
+                args: new object[] { shortcutPath })!;
+            var opened = (shell, shortcut);
+            shell = null;
+            shortcut = null;
+            return opened;
+        }
+        finally
+        {
+            ReleaseComObject(shortcut);
+            ReleaseComObject(shell);
+        }
     }
 
     private static Type GetShellType() =>

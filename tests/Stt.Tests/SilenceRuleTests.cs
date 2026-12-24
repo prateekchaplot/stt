@@ -77,7 +77,7 @@ public sealed class SilenceRuleTests
     }
 
     [Fact]
-    public void Timeout_zero_disables_auto_stop_but_still_tracks_speech()
+    public void Zero_silence_period_disables_auto_stop_but_still_tracks_speech()
     {
         var rule = new SilenceRule(new SilenceConfig { TimeoutSeconds = 0 }, Float16kMono);
 
