@@ -1,23 +1,32 @@
 # Accuracy validation report — ticket 09
 
-**Status: VALIDATION INCOMPLETE — ticket 09 NOT complete.** Both tiers were run against the shipped
+**Status: VALIDATION RUN COMPLETE — NUMERIC GATES NOT ALL PASS; TICKET 09 RESOLVED BY EXPLICIT USER
+WAIVER/DISPOSITION (`accepted_with_known_failures`).** Both tiers were run against the shipped
 configuration with VAD on and with the comparison VAD-off runs; the prompt/carry A/B ran on the real
 recorded `ac06_long` and `jargon_60`. The user re-recorded `ac03_jargon` and `ac05_identifiers` again
 on 2026-12-24 21:39–21:40 local (on top of the earlier re-recordings of `ac03`, `ac04`, `ac05`,
 `ac07`); acceptance + VAD-off were re-run against those local-only clips (no product, reference, or
-Vocabulary changes; A/B retained because `ac06_long` is unchanged). Results:
+Vocabulary changes; A/B retained because `ac06_long` is unchanged). **User disposition 2026-12-24:**
+comfortable with a few recognition errors, wants to proceed using the tool and correct mistakes
+manually when needed, declined further re-recording, and accepts proceeding without a numeric gate
+pass. Remaining genuine failures are accepted by the user as known limitations. This disposition is a
+waiver, **not** a numeric PASS and **not** a claim that the user verified every transcript
+line-by-line. Results:
 
 - **Regression tier:** WER gate **PASS** (no clip regresses > 0.02 absolute vs the ticket-13
   Whisper.net fp16 greedy VAD-off baseline); machine hard-failure candidates **PASS**; **human ear
-  review PENDING**; strict Written Form has the known `numbers_30` `2:15` vs `2.15` mismatch recorded,
-  not hidden. Overall regression tier **incomplete (ear review pending)**.
+  review `accepted_with_known_failures` / waived by user (not line-by-line verified; passed=false)**;
+  strict Written Form has the known `numbers_30` `2:15` vs `2.15` mismatch recorded, not hidden.
+  Overall regression tier **WER gate PASS; known strict mismatch and ear waiver recorded**.
 - **Acceptance tier (latest takes):** aggregate content WER **PASS** (0.0412 ≤ 0.10); **max clip
   content WER FAIL** (0.2174 for `ac05_identifiers` > 0.20 — latest 21:40 take introduced
   `HTTPS_PROXY_ENVIRMENT`, `GWT-SHURE`, `CVE-221861234`, etc.); **strict Written Form PASS** (12/12
   tokens exact — `ac04_numbers` outputs `€3,082,000` and exact dates; scoring rationale §2); unspoken
   Vocabulary **PASS** (0); machine hard-failure candidates **PASS** (0/10 flagged); **Vocabulary exact
-  FAIL** (17/21 = 0.8095 < 0.90); **human ear review PENDING**. Overall acceptance tier **FAIL / pending**
-  on max clip WER (ac05), Vocabulary exact, and ear review.
+  FAIL** (17/21 = 0.8095 < 0.90); **human ear review `accepted_with_known_failures` / waived by user**
+  (not line-by-line verified; passed=false). Overall acceptance tier **numeric FAIL** on max clip WER
+  (ac05) and Vocabulary exact — **gate fields remain false**; failures accepted as known limitations
+  by the explicit user waiver (not a numeric PASS; proceeding with manual correction accepted).
 - **Prompt/carry A/B (real mic, retained):** run 2026-12-24T13:49:43Z on unchanged `ac06_long` +
   `jargon_60`; no repetition loops, hallucination, dropped-sentence or unspoken Vocabulary candidates in
   any arm; prompt-on improved or matched prompt-off exact-term spelling on `jargon_60` (3/10 → 8/10
@@ -27,8 +36,11 @@ Vocabulary changes; A/B retained because `ac06_long` is unchanged). Results:
   prompt + carry-on path unchanged. The A/B `carry_retains_target` gate is **false as literally worded**
   because initial-only also retained the target on this recording (the "initial-only loses it"
   condition did not occur); recorded honestly, no fallback required by §9.5 triggers.
-- **Ear review:** every transcript in regression, acceptance, and A/B is **PENDING user ear review**
-  (§8 checklist). This agent cannot sign off for the user. No `{"status":"passed"}` was written.
+- **Ear review:** recorded as **`accepted_with_known_failures` / waived by the user (2026-12-24)**
+  in `ear-review-disposition.json`; `verified_line_by_line=false` — this is **not** a claim that the
+  user verified every transcript line-by-line, and no `{"status":"passed"}` was written. The
+  checklist in §8 remains unverified line-by-line and is retained for reference; `ear_review.passed`
+  remains false.
 - **Prompt-assembly probe (diagnostic, 2026-12-24):** 8 prompt-string formats (current comma+period,
   no trailing period, newline, `Vocabulary:` prefix, `Spell exactly:` prefix, per-term periods,
   repeated terms, semicolon) were run directly on the latest acceptance audio and real A/B clips with
@@ -36,11 +48,15 @@ Vocabulary changes; A/B retained because `ac06_long` is unchanged). Results:
   max-clip/WER or Vocabulary exact rate**; best variants tied current at max WER 0.2174 and exact 17/21,
   newline broke hard-failure/A-B checks. Product prompt assembly unchanged; details in §10.
 
-This report does not fabricate or soften a pass. Ticket 09's remaining acceptance failures are
-**max clip WER 0.2174 (`ac05_identifiers`, 15/69 errors > 0.20)** and **Vocabulary exact 17/21 = 0.8095**
-(needs ≥ 19/21), plus the absent user ear pass. Product code was **not** altered to fake a pass: spec §6
-forbids post-processing/transformation and §4.7 forbids grammar (`WithGrammar`); engine output is
-reported verbatim.
+This report does not fabricate or soften a pass. Remaining genuine failures — acceptance **max clip
+WER 0.2174 (`ac05_identifiers`, 15/69 errors > 0.20)**, acceptance **Vocabulary exact 17/21 = 0.8095**
+(needs ≥ 19/21), and TTS regression strict Written Form **`numbers_30` `2:15` → `2.15`** — are
+**accepted by the user as known limitations** with the explicit 2026-12-24 disposition; the user
+declined further re-recording and accepts proceeding without a numeric gate pass. Numeric gate fields
+remain honestly false where thresholds fail; ticket 09 is resolved by this explicit user waiver note,
+not by a numeric validation pass. Product code was **not** altered to fake a pass: spec §6 forbids
+post-processing/transformation and §4.7 forbids grammar (`WithGrammar`); engine output is reported
+verbatim.
 
 **Scoring corrections retained from the follow-up re-score (§2):** strict Written Form date matching
 accepts ordinal day suffixes as the same standardized Written Form date value (`April 15` ==
@@ -64,7 +80,10 @@ worsened content WER to 0.2174.
   - `results/regression/regression-scored.json` (+ `regression-vad-on.json`, `regression-vad-off.json`)
   - `results/acceptance/acceptance-scored.json` (+ `acceptance-vad-on.json`, `acceptance-vad-off.json`)
   - `results/ab/ab-scored.json` (+ raw `ab-prompt_off.json`, `ab-prompt_on_carry_off.json`, `ab-prompt_on_carry_on.json`)
-  - `results/summary.json` (combined pass/fail fields, `validation_complete: false`, ear_review pending)
+  - `results/summary.json` (combined pass/fail fields, `validation_complete: false`, numeric gate
+    fields unchanged/false where thresholds fail, `ear_review.status: accepted_with_known_failures`,
+    `user_disposition` waiver recorded)
+  - `ear-review-disposition.json` (explicit user disposition/waiver record dated 2026-12-24)
   - Ticket-07 dry-run evidence preserved under `results/dry-run/`
 - Local-only audio (gitignored, not committed): `audio/regression/*.wav` regenerated by
   `scripts/synth_regression.ps1`; `audio/acceptance/*.wav` from ticket 08, with the latest re-recorded
@@ -121,7 +140,7 @@ Full `config_used` / `environment` fields are in the raw `*-vad-on.json` / `*-va
    with shipped Vocabulary bias and both VAD-on/off runs use the same shipped config. Regression still
    defaults to prompt off for baseline comparability.
 4. **`summarize_validation.py`** added (tested red→green) to combine the three scored result files into
-   `results/summary.json` with explicit pass/fail fields and pending ear review.
+   `results/summary.json` with explicit pass/fail fields and optional user ear-review/disposition record.
 5. **Ordinal date suffix accepted as same date value (follow-up re-score).** `validation_scoring.py`
    `token_present_exact` / `_date_token_pattern` now accept `st|nd|rd|th` after the day number for date
    tokens only: ref `April 15` matches `April 15th`; ref `December 31, 2026` matches
@@ -168,8 +187,8 @@ Warm RTF (these runs): VAD on 25.86 s / 388.28 s = 0.0666; VAD off 25.68 s / 388
 |---|---|---|---|
 | regression vs ticket-13 baseline | max Δ = −0.0099; all clips ≤ 0 | no clip regresses > 0.02 absolute | **PASS** |
 | machine hard-failure candidates | none flagged (0/8 clips) | none | **PASS** (machine only) |
-| human ear review | pending | every transcript ear-passed | **PENDING** |
-| overall regression tier | — | all gates pass | **INCOMPLETE (ear pending)** |
+| human ear review | accepted_with_known_failures / waived by user (not line-by-line verified; passed=false) | every transcript ear-passed | **WAIVED / accepted_with_known_failures (not passed)** |
+| overall regression tier | — | all gates pass | **WER gate PASS; strict mismatch + ear waiver accepted by user (not a full numeric pass)** |
 
 ### Regression strict checks (separate from content WER)
 
@@ -223,8 +242,8 @@ Warm RTF (latest run): VAD on 18.76 s / 447.32 s = 0.0419; VAD off 43.84 s / 447
 | Vocabulary exact occurrences | 17/21 = 0.8095 | ≥ 0.90 | **FAIL** |
 | unspoken Vocabulary occurrences | 0 | == 0 | **PASS** |
 | hard failures (machine candidates) | none flagged | none | **PASS** (machine only; ear review authoritative) |
-| ear review | pending | every transcript ear-passed | **PENDING** |
-| overall acceptance | — | all gates pass | **FAIL / pending** (max clip WER + Vocabulary exact + ear review) |
+| ear review | accepted_with_known_failures / waived by user; not line-by-line verified (`passed=false`) | every transcript ear-passed | **WAIVED / accepted_with_known_failures (not passed)** |
+| overall acceptance | — | all gates pass | **NUMERIC FAIL** (max clip WER + Vocabulary exact) — **gate fields remain false**; accepted as known limitations by explicit user waiver (not a numeric PASS) |
 
 ### Remaining acceptance failures (recorded, not hidden)
 
@@ -252,10 +271,14 @@ Warm RTF (latest run): VAD on 18.76 s / 447.32 s = 0.0419; VAD off 43.84 s / 447
   errors, `ac07_names` `rollback steps` → `rolled back steps` (WER 0.0455), `ac08_prose_short` dropped
   `A`, and `ac04` `A12-B34`→`A12B34` remain ear-review items; none are machine hard-failure flags.
 
-### Remaining path to acceptance pass (reported, not requested)
+### Remaining failures and user disposition (2026-12-24)
 
-Reported for decision; not a request to alter speech/audio/references/Vocabulary, and no guarantee new
-recordings produce different engine output. Remaining gates:
+**User disposition (recorded in `ear-review-disposition.json` and `results/summary.json`):**
+comfortable with a few recognition errors, wants to proceed using the tool and correct mistakes
+manually when needed; declined further re-recording; accepts proceeding without a numeric gate pass.
+The remaining failures below are accepted by the user as known limitations. This is not a numeric
+PASS and not a line-by-line ear verification. Numeric detail retained for the record; **no further
+re-recording is requested**.
 
 - **Max clip content WER** needs `ac05_identifiers` ≤ 0.20 (currently 0.2174; 1 error reduction below
   threshold, e.g. 14/69 = 0.2029 still >0.20, 13/69 = 0.1884 passes). The latest `ac05` take regressed
@@ -268,8 +291,9 @@ recordings produce different engine output. Remaining gates:
   correction. No Vocabulary removal/reference edit is assumed; §9.5 triggers did not fire.
 - **Other gates** currently pass: aggregate WER 0.0412 (27/656), strict Written Form 12/12, unspoken 0,
   machine hard-failure candidates 0. Any further take must keep these passing and preserve
-  `ac09_no_speech` empty under VAD on. **Even if all numeric/strict gates pass, user ear review remains
-  mandatory**; ticket 09 stays incomplete until sign-off.
+  `ac09_no_speech` empty under VAD on. **Ear review status is `accepted_with_known_failures` /
+  waived by user (not line-by-line verified)**; ticket 09 is resolved by the explicit user waiver note
+  dated 2026-12-24, not by a numeric pass.
 
 ## 5. VAD-on vs VAD-off delta (explicit; never folded into baseline)
 
@@ -353,66 +377,65 @@ path and 15-term test Vocabulary.
   `ac06_long` is unchanged (2026-12-24T13:49:43Z run); regression raw results unchanged and retained.
   No product/audio/reference/Vocabulary change was made.
 
-## 8. Ear-review checklist (PENDING — user sign-off required)
+## 8. Ear-review disposition (accepted_with_known_failures / waived by user — not line-by-line verified)
 
 Definitions: **repetition loop** = repeated n-gram run (≥3 repeats) or word run (≥4); **hallucinated /
 unspoken phrase** = phrase not spoken / not supported by reference, unspoken Vocabulary term, or
 non-empty transcript on no-speech; **dropped sentence** = reference sentence largely absent. Machine
-candidates are aids; the human ear pass is authoritative for **every transcript**. User must inspect
-each transcript below (and listen against the local WAV) and sign off `passed`/`failed` per transcript
-and per tier. `results/summary.json.ear_review` is `pending`; `{"status":"passed"}` was **not** written.
+candidates are aids; the human ear pass is authoritative for **every transcript**. **User disposition
+2026-12-24:** ear review is recorded as `accepted_with_known_failures` / waived by the user with
+`verified_line_by_line=false`; the user did **not** claim to verify every transcript line-by-line, and
+no `{"status":"passed"}` was written. The checklist rows below are retained for reference and are
+marked waived (not line-by-line verified); `results/summary.json.ear_review.passed` is false.
 
 ### Regression tier (8 transcripts)
 
 | clip | repetition loop | hallucinated/unspoken phrase | dropped sentence | machine verdict | ear pass (user) |
 |---|---|---|---|---|---|
-| cmd_short | none | none | none | PASS | ☐ pending |
-| jargon_60 | none | none | none | PASS | ☐ pending |
-| jargon_60_silence | none | none | none | PASS | ☐ pending |
-| numbers_30 | none | none | none | PASS | ☐ pending |
-| prose_120 | none | none | none | PASS (VAD-on removed VAD-off trailing `Thank you.`) | ☐ pending |
-| prose_30 | none | none | none | PASS | ☐ pending |
-| prose_30_silence | none | none | none | PASS | ☐ pending |
-| prose_60 | none | none | none | PASS | ☐ pending |
+| cmd_short | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| jargon_60 | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| jargon_60_silence | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| numbers_30 | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prose_120 | none | none | none | PASS (VAD-on removed VAD-off trailing `Thank you.`) | waived — accepted_with_known_failures (not line-by-line verified) |
+| prose_30 | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prose_30_silence | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prose_60 | none | none | none | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
 
 ### Acceptance tier (10 transcripts)
 
 | clip | category | machine check | ear pass (user) |
 |---|---|---|---|
-| ac01_command | command | PASS | ☐ pending |
-| ac02_prose | prose | PASS | ☐ pending |
-| ac03_jargon | names-technical-jargon | PASS (latest 21:39 take; same transcript, Vocab exact 9/11) | ☐ pending |
-| ac04_numbers | numbers-dates-currency | PASS (updated recording; strict WF pass) | ☐ pending |
-| ac05_identifiers | embedded-identifiers-acronyms | PASS (latest 21:40 take; strict WF pass; **max clip WER 0.2174 FAIL**, Vocab exact 0/2) | ☐ pending |
-| ac06_long | long-form ≥120 s | PASS | ☐ pending |
-| ac07_names | names-technical-jargon | PASS (updated recording; Vocab exact 6/6) | ☐ pending |
-| ac08_prose_short | prose | PASS | ☐ pending |
-| ac09_no_speech | no-speech | PASS (empty with VAD on) | ☐ pending |
-| ac10_trailing_silence | trailing-silence | PASS | ☐ pending |
+| ac01_command | command | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac02_prose | prose | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac03_jargon | names-technical-jargon | PASS (latest 21:39 take; same transcript, Vocab exact 9/11) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac04_numbers | numbers-dates-currency | PASS (updated recording; strict WF pass) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac05_identifiers | embedded-identifiers-acronyms | PASS (latest 21:40 take; strict WF pass; **max clip WER 0.2174 FAIL**, Vocab exact 0/2) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac06_long | long-form ≥120 s | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac07_names | names-technical-jargon | PASS (updated recording; Vocab exact 6/6) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac08_prose_short | prose | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac09_no_speech | no-speech | PASS (empty with VAD on) | waived — accepted_with_known_failures (not line-by-line verified) |
+| ac10_trailing_silence | trailing-silence | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
 
 ### A/B tier (6 transcripts)
 
 | arm / clip | machine check | ear pass (user) |
 |---|---|---|
-| prompt_off / jargon_60 | PASS | ☐ pending |
-| prompt_off / ac06_long | PASS | ☐ pending |
-| prompt_on_carry_off / jargon_60 | PASS | ☐ pending |
-| prompt_on_carry_off / ac06_long | PASS | ☐ pending |
-| prompt_on_carry_on / jargon_60 | PASS | ☐ pending |
-| prompt_on_carry_on / ac06_long | PASS | ☐ pending |
+| prompt_off / jargon_60 | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_off / ac06_long | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_on_carry_off / jargon_60 | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_on_carry_off / ac06_long | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_on_carry_on / jargon_60 | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
+| prompt_on_carry_on / ac06_long | PASS | waived — accepted_with_known_failures (not line-by-line verified) |
 
-**What user must inspect/sign off:** (1) every transcript in Appendix A (regression, acceptance) and
-Appendix B (A/B) for repetition loops, hallucinated/unspoken phrases (including any unspoken Vocabulary
-terms), and dropped sentences — specifically review the latest acceptance transcripts for `ac03_jargon`
-and `ac05_identifiers` (21:39–21:40 takes), plus updated `ac04_numbers`, `ac07_names`, and unchanged
-`ac01`, `ac02`, `ac06`, `ac08`, `ac09` (empty), `ac10`; (2) accept/record the remaining genuine gate
-failures: **acceptance max clip WER `ac05_identifiers` 0.2174 > 0.20**, **acceptance Vocabulary exact
-17/21 = 0.8095** (misses `WebSocket`, `DATABASE_URL`, `HTTPS_PROXY`, `ENABLE_ASYNC_V2`), and regression
-strict Written Form `2:15` vs `2.15` on TTS `numbers_30` — these are not waived by ear sign-off and
-require a pass/fail/remediation decision; acceptance strict Written Form is **PASS** 12/12 (§4); (3)
-confirm the A/B `carry_retains_target` literal interpretation and that no fallback change is wanted given
-no trigger fired; (4) sign ear-review status JSON only if satisfied. Ticket 09 remains incomplete until
-then and until failing gates are resolved or explicitly dispositioned per spec/ticket gates.
+**User disposition recorded (2026-12-24):** the user accepted the remaining genuine failures as known
+limitations — acceptance max clip WER `ac05_identifiers` 0.2174 > 0.20, acceptance Vocabulary exact
+17/21 = 0.8095 < 0.90 (misses `WebSocket`, `DATABASE_URL`, `HTTPS_PROXY`, `ENABLE_ASYNC_V2`), and TTS
+regression strict Written Form `2:15`→`2.15` — declined further re-recording, and accepts proceeding
+without a numeric gate pass (comfortable correcting recognition mistakes manually). This was recorded
+as `accepted_with_known_failures` / waived by user with `verified_line_by_line=false`; it is **not** a
+line-by-line transcript verification or numeric PASS. Ticket 09 is resolved by this explicit user
+waiver note; numeric failures remain documented and gate `passed` fields remain false. Transcripts in
+Appendix A/B remain available if the user later chooses to do a line-by-line pass.
 
 ## 9. Recorded failures, side effects, and dry-run history
 
@@ -425,17 +448,19 @@ then and until failing gates are resolved or explicitly dispositioned per spec/t
    21:40 take introduced `HTTPS_PROXY_ENVIRMENT`, `HTTPSAPI.example.com/v2`, `GWT-SHURE`,
    `HTTPSlogin.example.com`, `CVE-221861234`, `AWS IAM rule`; aggregate WER 0.0412 passes. Earlier
    19:10 `ac05` take scored 0.1884 (pass); latest take regressed. No post-processing/grammar allowed
-   (spec §6/§4.7); output left verbatim.
+   (spec §6/§4.7); output left verbatim. **Accepted by the user as a known limitation (2026-12-24);
+   numeric gate remains FAIL.**
 3. **Acceptance Vocabulary exact FAIL (17/21 = 0.8095 < 0.90):** remaining misses are `WebSocket`
    (`web socket`) and `DATABASE_URL` (`database URL`) in `ac03_jargon`; `HTTPS_PROXY`
    (`HTTPS_PROXY_ENVIRMENT`) and `ENABLE_ASYNC_V2` (`Enable_ASYNC_V2`) in `ac05_identifiers`. Latest
    `ac03` take has the same transcript as the previous updated take; `OAuth2` and all names in `ac07`
    remain exact. Prompt biasing is a spelling/tokenization nudge; tokenizer/formatting divergences
-   persist. Unspoken Vocabulary = 0.
+   persist. Unspoken Vocabulary = 0. **Accepted by the user as a known limitation (2026-12-24);
+   numeric gate remains FAIL.**
 3. **Regression strict Written Form failure:** `numbers_30` `2:15` → `2.15` (content WER 0.0). Recorded
    from ticket-07 dry run and unchanged; not hidden. Regression WER gate still PASS. Version-like
    `2.14.7-rc1` in `jargon_60` is an identifier, no longer a strict number token after the follow-up
-   re-score.
+   re-score. **Accepted by the user as a known limitation (2026-12-24).**
 4. **Prompt-length/tokenization side effect:** with 10-term ticket-07 Vocabulary probe (original
    recordings), acceptance aggregate WER was 0.0732, max clip 0.3768 (ac05), Vocabulary exact 0.5714
    (9/21). After aligning test Vocabulary to the full 15 acceptance terms and re-running on the latest
@@ -459,12 +484,16 @@ then and until failing gates are resolved or explicitly dispositioned per spec/t
    ordinal date suffixes accepted for date tokens only (§2 item 5); digits embedded in
    alphanumeric/hyphenated identifiers excluded from standalone numeric strict tokens (§2 item 6).
    Acceptance strict Written Form passes 12/12 on the latest takes; regression strict Written Form 6/7
-   (only `2:15`); A/B strict Written Form all pass. Genuine failures not hidden or waived.
+   (only `2:15`); A/B strict Written Form all pass. Genuine failures not hidden; numeric gates remain
+   false; remaining failures accepted as known limitations by explicit user waiver (2026-12-24).
 8. **Test Vocabulary expanded:** `references/vocabulary.txt` now 15 terms to match
    `manifest/acceptance.json`; product test updated via TDD red→green. No product code changes.
-9. **Ear review pending:** every transcript requires user ear pass; not fabricated. Ticket 09 not
-   complete; status in issue/ticket remains `ready-for-human` for user ear sign-off and failing-gate
-   disposition (latest acceptance failures: max clip WER `ac05` 0.2174 and Vocabulary exact 17/21).
+9. **Ear review / user disposition (2026-12-24):** recorded as `accepted_with_known_failures` /
+   waived by user in `ear-review-disposition.json`; `verified_line_by_line=false`. The user accepted
+   the remaining known failures (acceptance max clip WER `ac05` 0.2174, acceptance Vocabulary exact
+   17/21 = 0.8095, regression strict `2:15`→`2.15`), declined further re-recording, and accepts
+   proceeding without a numeric gate pass. No `{"status":"passed"}` sign-off was fabricated; numeric
+   gate fields remain false where thresholds fail. Ticket 09 resolved by explicit user waiver note.
 10. **Local audio only:** regenerated regression TTS WAVs, original ticket-08 acceptance WAVs, and the
     updated re-recorded acceptance WAVs (latest `ac03`/`ac05` 21:39–21:40 takes) were copied into this
     worktree's gitignored `audio/` for the runs; no WAVs committed. Volatile run wall times are from
@@ -482,8 +511,9 @@ carry on; A/B also ran prompt-on/carry-off per variant and reused existing promp
 invoked directly with `--prompt <variant string> --carry on` (acceptance full 10 clips + A/B
 `jargon_60` and real `ac06_long`, 12 clips) and `--carry off` on the 2 A/B clips. All variants are one
 prompt string built from the same 15 test Vocabulary terms; sizes 187–403 chars / 21–42 words, well
-under the engine ~224-token cap. Scoring used the corrected strict check; ear review remains PENDING
-(not signed). Evidence: `results/prompt-probe/summary.json` + `result-<variant>.json`.
+under the engine ~224-token cap. Scoring used the corrected strict check; at probe time ear review was
+pending, subsequently recorded as `accepted_with_known_failures` / waived by the user (2026-12-24, not
+signed as passed). Evidence: `results/prompt-probe/summary.json` + `result-<variant>.json`.
 
 | variant | prompt shape | chars / words | acc agg WER | acc max clip WER | strict WF | Vocab exact | unspoken | machine hard | A/B loops/hallu | A/B jargon prompt-on exact (WER) vs off 3/10 (0.0792) | carry target gate | A/B fallback triggers |
 |---|---|---:|---:|---:|---|---:|---:|---|---|---|---|---|
@@ -519,7 +549,9 @@ Findings:
   identifiers/acronyms and two ac03 terms). **Product and harness prompt assembly were NOT changed**;
   current `VocabularyFile.JoinPrompt` constant (`", "` join + `"."`) remains. No product-code TDD was
   needed. Next step is user decision (accept/waive/disposition gates, or further recording/engine
-  revisit), not a prompt-format change; ear review remains PENDING.
+  revisit), not a prompt-format change. User disposition 2026-12-24 accepted the known limitations
+  and declined further re-recording; no prompt-format change made. Ear review is recorded as
+  `accepted_with_known_failures` / waived by user (not line-by-line verified), not passed.
 
 ## 11. How to rerun
 
@@ -557,9 +589,11 @@ python .scratch\local-dictation\validation\scripts\summarize_validation.py `
   --out .scratch\local-dictation\validation\results\summary.json
 ```
 
-Ear review is recorded only by the user; pass an ear-review JSON with `{"status":"passed"|"failed"}`
-via `--ear-review <json>` to `run_tier.py` / `score_validation.py` when signing off. Do not commit
-audio WAVs (`validation/.gitignore` ignores `audio/**/*.wav`).
+Ear review is recorded only by the user; `ear-review-disposition.json` records the 2026-12-24
+`accepted_with_known_failures` / waived disposition (`waived_by_user: true`, `verified_line_by_line:
+false`). Pass an ear-review JSON via `--ear-review <json>` to `run_tier.py` / `score_validation.py` /
+`summarize_validation.py`; only `status: "passed"` sets the ear gate passed. Do not commit audio WAVs
+(`validation/.gitignore` ignores `audio/**/*.wav`).
 
 ## Appendix A — regression and acceptance transcripts (VAD on, shipped config)
 

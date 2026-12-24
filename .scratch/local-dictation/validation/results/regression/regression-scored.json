@@ -3177,7 +3177,7 @@
       "note": "Machine candidates only; human ear pass is a separate gate."
     },
     "ear_review": {
-      "status": "pending",
+      "status": "accepted_with_known_failures",
       "passed": false,
       "threshold": "every transcript ear-passed"
     },

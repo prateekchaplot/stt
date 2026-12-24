@@ -196,14 +196,20 @@ A/B dry run **FAIL carry gate / requires_fallback=true (`remove_terms: Kubernete
 
 Both tiers and real-mic A/B were run; user re-recorded ac03/ac05 again (21:39–21:40) and acceptance +
 VAD-off were re-run on 2026-12-24; A/B retained (ac06 unchanged). See [report.md](report.md) and
-`results/{regression,acceptance,ab}/` plus `results/summary.json`. Regression WER gate PASS; acceptance
+`results/{regression,acceptance,ab}/` plus `results/summary.json` and `ear-review-disposition.json`.
+Regression WER gate PASS; acceptance
 aggregate WER 0.0412 PASS, **max clip WER 0.2174 (`ac05_identifiers`) FAIL (>0.20)**, strict Written
 Form 12/12 PASS, unspoken 0 PASS, machine hard-failure candidates PASS, **Vocabulary exact FAIL
-17/21 = 0.8095** (misses WebSocket, DATABASE_URL, HTTPS_PROXY, ENABLE_ASYNC_V2), user ear review
-PENDING. A/B no fallback trigger fired; user ear review PENDING. Ticket 09 is not complete until user
-ear sign-off and failing-gate disposition. Test Vocabulary has all 15 acceptance terms; currency regex
-trailing-comma bug fixed; ordinal date suffix accepted for date tokens only and identifier digits
-excluded from standalone numeric tokens; `run_tier.py` accepts `--vocabulary`/`--carry`.
+17/21 = 0.8095** (misses WebSocket, DATABASE_URL, HTTPS_PROXY, ENABLE_ASYNC_V2). A/B no fallback
+trigger fired. **User disposition 2026-12-24:** comfortable with a few recognition errors, proceeding
+to use the tool and correct mistakes manually; declined further re-recording; accepts proceeding
+without a numeric gate pass. Remaining failures are accepted as known limitations; gate fields remain
+false where thresholds fail. Ear review recorded as `accepted_with_known_failures` / waived by user in
+`ear-review-disposition.json` (`verified_line_by_line: false`, not a line-by-line transcript
+verification); ticket 09 resolved by this explicit user waiver, not a numeric PASS. Test Vocabulary
+has all 15 acceptance terms; currency regex trailing-comma bug fixed; ordinal date suffix accepted for
+date tokens only and identifier digits excluded from standalone numeric tokens; `run_tier.py` accepts
+`--vocabulary`/`--carry`; `summarize_validation.py` accepts `--ear-review` disposition JSON.
 
 **Prompt-assembly probe (2026-12-24, diagnostic only):** 8 formats of the single prompt string built
 from the 15 Vocabulary terms (current comma+period, comma no period, newline, `Vocabulary:` prefix,

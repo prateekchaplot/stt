@@ -38,7 +38,7 @@ def _meta(results):
     }
 
 
-def build_summary(reg, acc, ab, generated_at=None):
+def build_summary(reg, acc, ab, generated_at=None, ear_review=None):
     reg_meta = reg.get("run_metadata") or {}
     acc_meta = acc.get("run_metadata") or {}
     ab_eval = ab.get("ab_evaluation") or {}
@@ -97,19 +97,42 @@ def build_summary(reg, acc, ab, generated_at=None):
             "kind": "ab_carry_gate_not_satisfied",
             "detail": (ab.get("gates") or {}).get("carry_retains_target"),
         })
-    side_effects.append({
-        "kind": "ear_review_pending",
-        "detail": "Machine hard-failure checks ran; human ear pass is pending for regression, acceptance, and A/B transcripts.",
-    })
+    if ear_review is not None:
+        ear_status = ear_review.get("status", "pending")
+        waived = bool(ear_review.get("waived_by_user")) or ear_status == "accepted_with_known_failures"
+        if ear_status == "pending":
+            side_effects.append({
+                "kind": "ear_review_pending",
+                "detail": "Machine hard-failure checks ran; human ear pass is pending for regression, acceptance, and A/B transcripts.",
+            })
+        elif waived:
+            side_effects.append({
+                "kind": "ear_review_waived_by_user",
+                "status": ear_status,
+                "waived_by_user": True,
+                "verified_line_by_line": bool(ear_review.get("verified_line_by_line", False)),
+                "detail": ear_review.get("notes"),
+            })
+    else:
+        side_effects.append({
+            "kind": "ear_review_pending",
+            "detail": "Machine hard-failure checks ran; human ear pass is pending for regression, acceptance, and A/B transcripts.",
+        })
 
     all_gates = dict((reg.get("gates") or {}))
     for k, v in (acc.get("gates") or {}).items():
         all_gates["acceptance_" + k] = v
-    ear_pending = not (
+    gate_ear_passed = (
         ((reg.get("gates") or {}).get("ear_review") or {}).get("passed")
         and ((acc.get("gates") or {}).get("ear_review") or {}).get("passed")
     )
-    complete = bool(reg.get("passed")) and bool(acc.get("passed")) and bool(ab.get("passed")) and not ear_pending
+    if ear_review is not None:
+        er_status = ear_review.get("status", "pending")
+        er_passed = er_status == "passed"
+    else:
+        er_status = "passed" if gate_ear_passed else "pending"
+        er_passed = bool(gate_ear_passed)
+    complete = bool(reg.get("passed")) and bool(acc.get("passed")) and bool(ab.get("passed")) and er_passed
 
     summary = {
         "ticket": "09-accuracy-validation-report",
@@ -142,15 +165,19 @@ def build_summary(reg, acc, ab, generated_at=None):
             "long_metrics": ab_eval.get("long_metrics"),
         },
         "ear_review": {
-            "status": "pending" if ear_pending else "passed",
-            "passed": not ear_pending,
-            "reviewer": None,
-            "reviewed_at": None,
-            "note": "User ear-review sign-off is required; this agent cannot sign on the user's behalf.",
+            "status": er_status,
+            "passed": er_passed,
+            "waived_by_user": bool(ear_review.get("waived_by_user")) if ear_review is not None else False,
+            "reviewer": ear_review.get("reviewer") if ear_review is not None else None,
+            "reviewed_at": ear_review.get("reviewed_at") if ear_review is not None else None,
+            "verified_line_by_line": ear_review.get("verified_line_by_line") if ear_review is not None else None,
+            "notes": ear_review.get("notes") if ear_review is not None else "User ear-review sign-off is required; this agent cannot sign on the user's behalf.",
         },
         "side_effects": side_effects,
         "known_gates": all_gates,
     }
+    if ear_review is not None:
+        summary["user_disposition"] = ear_review
     return summary
 
 
@@ -158,12 +185,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--results-dir", default=str(VALIDATION / "results"))
     ap.add_argument("--out", default=None)
+    ap.add_argument("--ear-review", default=None, help="JSON recording user ear-review/disposition status")
     args = ap.parse_args(argv)
     d = Path(args.results_dir).resolve()
     reg = _load(d / "regression" / "regression-scored.json")
     acc = _load(d / "acceptance" / "acceptance-scored.json")
     ab = _load(d / "ab" / "ab-scored.json")
-    summary = build_summary(reg, acc, ab)
+    ear_review = _load(args.ear_review) if args.ear_review else None
+    summary = build_summary(reg, acc, ab, ear_review=ear_review)
     out_path = Path(args.out).resolve() if args.out else d / "summary.json"
     out_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"validation_complete={summary['validation_complete']} -> {out_path}")

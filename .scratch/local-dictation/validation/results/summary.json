@@ -1,6 +1,6 @@
 {
   "ticket": "09-accuracy-validation-report",
-  "generated_at_utc": "2026-12-24T16:15:59Z",
+  "generated_at_utc": "2026-12-24T17:02:27Z",
   "validation_complete": false,
   "model_sha256": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
   "environment": {
@@ -124,7 +124,7 @@
         "note": "Machine candidates only; human ear pass is a separate gate."
       },
       "ear_review": {
-        "status": "pending",
+        "status": "accepted_with_known_failures",
         "passed": false,
         "threshold": "every transcript ear-passed"
       },
@@ -420,7 +420,7 @@
         "flagged_clips": []
       },
       "ear_review": {
-        "status": "pending",
+        "status": "accepted_with_known_failures",
         "threshold": "every transcript ear-passed",
         "passed": false
       },
@@ -841,11 +841,13 @@
     }
   },
   "ear_review": {
-    "status": "pending",
+    "status": "accepted_with_known_failures",
     "passed": false,
-    "reviewer": null,
-    "reviewed_at": null,
-    "note": "User ear-review sign-off is required; this agent cannot sign on the user's behalf."
+    "waived_by_user": true,
+    "reviewer": "user",
+    "reviewed_at": "2026-12-24",
+    "verified_line_by_line": false,
+    "notes": "User disposition 2026-12-24: comfortable with a few recognition errors; wants to proceed using the tool and correct mistakes manually when needed; declined further re-recording; accepts proceeding without a numeric gate pass. Remaining genuine failures are accepted as known limitations. This is a waiver/disposition, NOT a statement that the user verified every transcript line-by-line, and it does not convert any failing numeric gate to PASS."
   },
   "side_effects": [
     {
@@ -900,8 +902,11 @@
       }
     },
     {
-      "kind": "ear_review_pending",
-      "detail": "Machine hard-failure checks ran; human ear pass is pending for regression, acceptance, and A/B transcripts."
+      "kind": "ear_review_waived_by_user",
+      "status": "accepted_with_known_failures",
+      "waived_by_user": true,
+      "verified_line_by_line": false,
+      "detail": "User disposition 2026-12-24: comfortable with a few recognition errors; wants to proceed using the tool and correct mistakes manually when needed; declined further re-recording; accepts proceeding without a numeric gate pass. Remaining genuine failures are accepted as known limitations. This is a waiver/disposition, NOT a statement that the user verified every transcript line-by-line, and it does not convert any failing numeric gate to PASS."
     }
   ],
   "known_gates": {
@@ -975,7 +980,7 @@
       "note": "Machine candidates only; human ear pass is a separate gate."
     },
     "ear_review": {
-      "status": "pending",
+      "status": "accepted_with_known_failures",
       "passed": false,
       "threshold": "every transcript ear-passed"
     },
@@ -1036,7 +1041,7 @@
       "flagged_clips": []
     },
     "acceptance_ear_review": {
-      "status": "pending",
+      "status": "accepted_with_known_failures",
       "threshold": "every transcript ear-passed",
       "passed": false
     },
@@ -1053,5 +1058,42 @@
         "ear_review"
       ]
     }
+  },
+  "user_disposition": {
+    "status": "accepted_with_known_failures",
+    "waived_by_user": true,
+    "reviewer": "user",
+    "reviewed_at": "2026-12-24",
+    "verified_line_by_line": false,
+    "waived_further_rerecording": true,
+    "accepts_proceeding_without_numeric_gate_pass": true,
+    "comfortable_with_manual_corrections": true,
+    "notes": "User disposition 2026-12-24: comfortable with a few recognition errors; wants to proceed using the tool and correct mistakes manually when needed; declined further re-recording; accepts proceeding without a numeric gate pass. Remaining genuine failures are accepted as known limitations. This is a waiver/disposition, NOT a statement that the user verified every transcript line-by-line, and it does not convert any failing numeric gate to PASS.",
+    "known_failures": [
+      {
+        "tier": "acceptance",
+        "gate": "max_clip_content_wer",
+        "clip": "ac05_identifiers",
+        "value": 0.2174,
+        "threshold": "<= 0.20",
+        "detail": "15 errors / 69 reference words; latest 2026-12-24 21:40 recording take; accepted as known limitation"
+      },
+      {
+        "tier": "acceptance",
+        "gate": "vocabulary_exact",
+        "value": 0.8095,
+        "exact": 17,
+        "expected": 21,
+        "threshold": ">= 0.90",
+        "detail": "misses WebSocket and DATABASE_URL (ac03_jargon), HTTPS_PROXY and ENABLE_ASYNC_V2 (ac05_identifiers); accepted as known limitation"
+      },
+      {
+        "tier": "regression",
+        "gate": "strict_written_form",
+        "clip": "numbers_30",
+        "token": "2:15",
+        "detail": "engine wrote 2.15 vs reference 2:15; content WER 0.0; regression WER gate still PASS; accepted as known limitation"
+      }
+    ]
   }
 }
