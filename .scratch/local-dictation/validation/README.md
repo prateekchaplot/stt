@@ -194,13 +194,13 @@ A/B dry run **FAIL carry gate / requires_fallback=true (`remove_terms: Kubernete
 
 ## Ticket 09 result (2026-12-24 updated recordings)
 
-Both tiers and real-mic A/B were run; the user re-recorded ac03/ac04/ac05/ac07 and acceptance + VAD-off
-+ A/B were re-run on 2026-12-24. See [report.md](report.md) and `results/{regression,acceptance,ab}/`
-plus `results/summary.json`. Regression WER gate PASS; acceptance aggregate WER 0.0381 PASS, max clip
-0.1884 PASS, strict Written Form 12/12 PASS, unspoken 0 PASS, machine hard-failure candidates PASS, but
-**Vocabulary exact FAIL 17/21 = 0.8095** (misses WebSocket, DATABASE_URL, HTTPS_PROXY,
-ENABLE_ASYNC_V2) and user ear review PENDING. A/B no fallback trigger fired; user ear review PENDING.
-Ticket 09 is not complete until user ear sign-off and Vocabulary gate disposition. Test Vocabulary has
-all 15 acceptance terms; currency regex trailing-comma bug fixed; ordinal date suffix accepted for date
-tokens only and identifier digits excluded from standalone numeric tokens; `run_tier.py` accepts
-`--vocabulary`/`--carry`.
+Both tiers and real-mic A/B were run; user re-recorded ac03/ac05 again (21:39–21:40) and acceptance +
+VAD-off were re-run on 2026-12-24; A/B retained (ac06 unchanged). See [report.md](report.md) and
+`results/{regression,acceptance,ab}/` plus `results/summary.json`. Regression WER gate PASS; acceptance
+aggregate WER 0.0412 PASS, **max clip WER 0.2174 (`ac05_identifiers`) FAIL (>0.20)**, strict Written
+Form 12/12 PASS, unspoken 0 PASS, machine hard-failure candidates PASS, **Vocabulary exact FAIL
+17/21 = 0.8095** (misses WebSocket, DATABASE_URL, HTTPS_PROXY, ENABLE_ASYNC_V2), user ear review
+PENDING. A/B no fallback trigger fired; user ear review PENDING. Ticket 09 is not complete until user
+ear sign-off and failing-gate disposition. Test Vocabulary has all 15 acceptance terms; currency regex
+trailing-comma bug fixed; ordinal date suffix accepted for date tokens only and identifier digits
+excluded from standalone numeric tokens; `run_tier.py` accepts `--vocabulary`/`--carry`.

@@ -1,6 +1,6 @@
 {
   "ticket": "09-accuracy-validation-report",
-  "generated_at_utc": "2026-12-24T13:50:16Z",
+  "generated_at_utc": "2026-12-24T16:15:59Z",
   "validation_complete": false,
   "model_sha256": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
   "environment": {
@@ -17,13 +17,13 @@
     "vad_threshold": 0.5,
     "cuda_runtime_on_path": "C:\\Users\\prate\\cuda12-runtime\\bin\\cudart64_12.dll",
     "gpu": {
-      "Samples": 223,
-      "PeakVramMb": 2906,
-      "AvgVramMb": 2666,
-      "SmClockAvgMhz": 2308,
-      "TempMaxC": 62,
-      "PowerAvgW": 32.5,
-      "UtilAvgPct": 29.2
+      "Samples": 257,
+      "PeakVramMb": 2988,
+      "AvgVramMb": 2548,
+      "SmClockAvgMhz": 2217,
+      "TempMaxC": 66,
+      "PowerAvgW": 30.5,
+      "UtilAvgPct": 24.6
     }
   },
   "config_used": {
@@ -373,22 +373,22 @@
     "passed": false,
     "gates": {
       "aggregate_content_wer": {
-        "value": 0.0381,
+        "value": 0.0412,
         "threshold": "<= 0.10",
         "passed": true,
-        "detail": "25 errors / 656 reference words"
+        "detail": "27 errors / 656 reference words"
       },
       "max_clip_content_wer": {
-        "value": 0.1884,
+        "value": 0.2174,
         "clip": "ac05_identifiers",
         "threshold": "<= 0.20",
-        "passed": true,
+        "passed": false,
         "per_clip": {
           "ac01_command": 0.0,
           "ac02_prose": 0.0,
           "ac03_jargon": 0.0769,
           "ac04_numbers": 0.037,
-          "ac05_identifiers": 0.1884,
+          "ac05_identifiers": 0.2174,
           "ac06_long": 0.0068,
           "ac07_names": 0.0455,
           "ac08_prose_short": 0.0323,
@@ -439,99 +439,99 @@
       }
     },
     "vad_delta": {
-      "aggregate_wer_vad_on": 0.0381,
-      "aggregate_wer_vad_off": 0.0595,
-      "aggregate_wer_delta_on_minus_off": -0.0214,
+      "aggregate_wer_vad_on": 0.0412,
+      "aggregate_wer_vad_off": 0.0488,
+      "aggregate_wer_delta_on_minus_off": -0.0076,
       "aggregate_wer_ticket13_baseline": null,
       "aggregate_wer_delta_on_minus_baseline": null,
       "note": "Ticket-13 baseline is Whisper.net fp16 greedy VAD-off; validation ships VAD on. Delta is reported explicitly, never folded into the baseline.",
       "per_clip": {
         "ac01_command": {
           "wer_vad_on": 0.0,
-          "wall_warm_vad_on_s": 0.89,
+          "wall_warm_vad_on_s": 0.83,
           "duration_s": 14.67,
           "vad_segments_on": 2,
           "vad_speech_s_on": 9.15,
           "wer_vad_off": 0.0,
           "wer_delta_on_minus_off": 0.0,
-          "wall_warm_vad_off_s": 0.7,
+          "wall_warm_vad_off_s": 0.94,
           "transcripts_identical": true
         },
         "ac02_prose": {
           "wer_vad_on": 0.0,
-          "wall_warm_vad_on_s": 1.61,
+          "wall_warm_vad_on_s": 2,
           "duration_s": 35,
           "vad_segments_on": 6,
           "vad_speech_s_on": 18.85,
           "wer_vad_off": 0.037,
           "wer_delta_on_minus_off": -0.037,
-          "wall_warm_vad_off_s": 1.38,
+          "wall_warm_vad_off_s": 1.53,
           "transcripts_identical": false
         },
         "ac03_jargon": {
           "wer_vad_on": 0.0769,
-          "wall_warm_vad_on_s": 1.66,
-          "duration_s": 44.67,
-          "vad_segments_on": 3,
-          "vad_speech_s_on": 21.75,
-          "wer_vad_off": 0.3269,
-          "wer_delta_on_minus_off": -0.25,
-          "wall_warm_vad_off_s": 12.02,
+          "wall_warm_vad_on_s": 2.12,
+          "duration_s": 44.65,
+          "vad_segments_on": 7,
+          "vad_speech_s_on": 23.23,
+          "wer_vad_off": 0.1346,
+          "wer_delta_on_minus_off": -0.0577,
+          "wall_warm_vad_off_s": 6.73,
           "transcripts_identical": false
         },
         "ac04_numbers": {
           "wer_vad_on": 0.037,
-          "wall_warm_vad_on_s": 1.96,
+          "wall_warm_vad_on_s": 1.69,
           "duration_s": 40,
           "vad_segments_on": 8,
           "vad_speech_s_on": 29.68,
           "wer_vad_off": 0.037,
           "wer_delta_on_minus_off": 0.0,
-          "wall_warm_vad_off_s": 2.23,
+          "wall_warm_vad_off_s": 1.75,
           "transcripts_identical": true
         },
         "ac05_identifiers": {
-          "wer_vad_on": 0.1884,
-          "wall_warm_vad_on_s": 2.89,
+          "wer_vad_on": 0.2174,
+          "wall_warm_vad_on_s": 3.17,
           "duration_s": 45,
-          "vad_segments_on": 10,
-          "vad_speech_s_on": 39.8,
-          "wer_vad_off": 0.1594,
-          "wer_delta_on_minus_off": 0.029,
-          "wall_warm_vad_off_s": 2.35,
+          "vad_segments_on": 9,
+          "vad_speech_s_on": 40.45,
+          "wer_vad_off": 0.2029,
+          "wer_delta_on_minus_off": 0.0145,
+          "wall_warm_vad_off_s": 2.72,
           "transcripts_identical": false
         },
         "ac06_long": {
           "wer_vad_on": 0.0068,
-          "wall_warm_vad_on_s": 7.02,
+          "wall_warm_vad_on_s": 5.79,
           "duration_s": 165,
           "vad_segments_on": 28,
           "vad_speech_s_on": 85.25,
           "wer_vad_off": 0.0203,
           "wer_delta_on_minus_off": -0.0135,
-          "wall_warm_vad_off_s": 23.96,
+          "wall_warm_vad_off_s": 25.82,
           "transcripts_identical": false
         },
         "ac07_names": {
           "wer_vad_on": 0.0455,
-          "wall_warm_vad_on_s": 0.66,
+          "wall_warm_vad_on_s": 1.19,
           "duration_s": 35,
           "vad_segments_on": 8,
           "vad_speech_s_on": 17.85,
           "wer_vad_off": 0.0,
           "wer_delta_on_minus_off": 0.0455,
-          "wall_warm_vad_off_s": 1.48,
+          "wall_warm_vad_off_s": 1.57,
           "transcripts_identical": false
         },
         "ac08_prose_short": {
           "wer_vad_on": 0.0323,
-          "wall_warm_vad_on_s": 0.59,
+          "wall_warm_vad_on_s": 0.8,
           "duration_s": 25,
           "vad_segments_on": 3,
           "vad_speech_s_on": 10.46,
           "wer_vad_off": 0.0,
           "wer_delta_on_minus_off": 0.0323,
-          "wall_warm_vad_off_s": 0.67,
+          "wall_warm_vad_off_s": 0.93,
           "transcripts_identical": false
         },
         "ac09_no_speech": {
@@ -542,18 +542,18 @@
           "vad_speech_s_on": 0,
           "wer_vad_off": 0.0,
           "wer_delta_on_minus_off": null,
-          "wall_warm_vad_off_s": 0.57,
+          "wall_warm_vad_off_s": 0.62,
           "transcripts_identical": false
         },
         "ac10_trailing_silence": {
           "wer_vad_on": 0.0333,
-          "wall_warm_vad_on_s": 0.56,
+          "wall_warm_vad_on_s": 1.15,
           "duration_s": 35,
           "vad_segments_on": 3,
           "vad_speech_s_on": 9.07,
           "wer_vad_off": 0.0333,
           "wer_delta_on_minus_off": 0.0,
-          "wall_warm_vad_off_s": 1.16,
+          "wall_warm_vad_off_s": 1.23,
           "transcripts_identical": false
         }
       }
@@ -989,22 +989,22 @@
       ]
     },
     "acceptance_aggregate_content_wer": {
-      "value": 0.0381,
+      "value": 0.0412,
       "threshold": "<= 0.10",
       "passed": true,
-      "detail": "25 errors / 656 reference words"
+      "detail": "27 errors / 656 reference words"
     },
     "acceptance_max_clip_content_wer": {
-      "value": 0.1884,
+      "value": 0.2174,
       "clip": "ac05_identifiers",
       "threshold": "<= 0.20",
-      "passed": true,
+      "passed": false,
       "per_clip": {
         "ac01_command": 0.0,
         "ac02_prose": 0.0,
         "ac03_jargon": 0.0769,
         "ac04_numbers": 0.037,
-        "ac05_identifiers": 0.1884,
+        "ac05_identifiers": 0.2174,
         "ac06_long": 0.0068,
         "ac07_names": 0.0455,
         "ac08_prose_short": 0.0323,
