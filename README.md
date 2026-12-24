@@ -71,10 +71,11 @@ library defaults). The VAD model path convention is a **sibling of the configure
 typed model-load failure (failed tray state + notification), never a silent VAD disable.
 
 CUDA 12 runtime: `C:\Users\prate\cuda12-runtime\bin` on `PATH` with cuBLAS 12, cuDNN 9, and
-`cudart64_12.dll` (the Cuda12 NuGet package does not bundle cudart). Runtime is pinned via
-`RuntimeOptions.RuntimeLibraryOrder` to `backend.runtime` (`cuda` -> Cuda12, `cpu` -> Cpu,
-`vulkan` -> Vulkan) and proven with `RuntimeOptions.LoadedLibrary`; mismatch is a model-load
-failure (no silent fallback).
+`cudart64_12.dll` (the Cuda12 NuGet package does not bundle cudart). Shipped runtime packages are
+`Whisper.net.Runtime` 1.9.1 (CPU), `Whisper.net.Runtime.Cuda12.Windows` 1.9.1, and
+`Whisper.net.Runtime.Vulkan` 1.9.1. Runtime is pinned via `RuntimeOptions.RuntimeLibraryOrder` to
+`backend.runtime` (`cuda` -> Cuda12, `cpu` -> Cpu, `vulkan` -> Vulkan) and proven with
+`RuntimeOptions.LoadedLibrary`; mismatch is a model-load failure (no silent fallback).
 
 ## Behavior notes
 
@@ -84,7 +85,7 @@ failure (no silent fallback).
 - Autostart defaults on: Startup-folder shortcut `stt.lnk` pointing at the published exe (`Environment.SpecialFolder.Startup`). `"autostart": false` removes it. Missing shortcuts self-heal and stale targets refresh on next launch.
 - Hotkey: configured combo (default `Ctrl+Alt+D`) binds first, then `Ctrl+Alt+Space`; tray tooltip shows the active combo. Neither binding -> tray error + exit. Unparseable configured hotkey falls back with a log line.
 - Toggle (ticket 02): starts default-device capture immediately, two rising system-beep cues, listening state; next Toggle stops capture with one beep, transcribing state. First Toggle lazily starts model loading while capture continues; the resident model waits for readiness on first Batch Transcription. Missing/disabled default recording device fails immediately (failed state + notification, no session starts).
-- Transcription is one in-memory pass on 16 kHz mono float32 (no temp WAV), English `WithLanguage("en")`, greedy/beam per `beamSize`, inference VAD per `vad.threshold`; transcript is Written Form verbatim, no post-processing.
+- Transcription is one in-memory pass on 16 kHz mono float32 (no temp WAV), English `WithLanguage("en")`, greedy/beam per `beamSize`, inference VAD per `vad.threshold`; transcript is the Written Form output unchanged, no post-processing.
 - Automatic Insertion (ticket 04): after a successful Batch Transcription, capture the foreground window HWND at insertion start, write the transcript to the clipboard as `CF_UNICODETEXT` (retry/backoff + `GetClipboardSequenceNumber` verification, no save/restore/clear; transcript stays on the clipboard), skip injection for elevated foreground processes, release held modifiers, re-verify focus immediately before injecting, and send scan-code synthetic Ctrl+V via `SendInput`. Never activates or steals focus. Focus is taken at insertion time, not pinned at session start. Any detectable Insertion Failure (`focus_lost`, `elevated_target`, `no_foreground_window`, `send_input_failed`) after a successful clipboard write leaves the transcript on the clipboard, sets failed tray state + notification, and does not auto-retry. Empty transcript writes nothing and returns idle.
 - Typing fallback (ticket 05): fires only when the clipboard write detectably fails (`OpenClipboard` exhausted after retry/backoff, clipboard write failed, or `GetClipboardSequenceNumber` verification failed); never on a successful clipboard write or undetectable Ctrl+V drop. Sends Unicode-mode `SendInput` (`KEYEVENTF_UNICODE`) events in chunks of at most 32 `INPUT` structs, surrogate pairs as two consecutive key-downs with no key-up between, held modifiers released before typing, no length cap. Foreground HWND is re-verified before typing and between chunks; focus change aborts with `focus_lost` and a notification notes partial text may have landed. `SendInput` failure aborts with `send_input_failed`; failed tray state + notification, no auto-retry. If the clipboard write failed, failure notifications do not claim text is on the clipboard. No UIAutomation or app-specific paths.
 - Toggle during transcription is ignored (busy icon); Toggle in failed state re-arms to idle; success returns to idle. Cancellation on shutdown/teardown produces no transcript and is not a failure.
@@ -106,3 +107,12 @@ on this machine; no exception needed). Two real capture-callback deadlocks (Sile
 capture-failure cleanup disposing WASAPI capture on its own callback thread) were fixed TDD; full test
 suite 172 passed. Ticket 09 remains waived with known limitations (no numeric PASS claimed). Full
 evidence, commands, limitations, and restoration checks: `.scratch/local-dictation/validation/final-verification.md`.
+
+**Post-review republish (2026-12-25):** re-published after code-review fixes (255 files) with all
+three runtime packages (`cpu`, `cuda12`, `vulkan` -> `runtimes\win-x64`, `runtimes\cuda12\win-x64`,
+`runtimes\vulkan\win-x64`). Verified published CPU/Vulkan/CUDA runtime readback with no fallback,
+manual-stop + Silence Rule E2E Insertion, missing-model failed state/re-arm, 0 network endpoints,
+and unchanged config/vocabulary/logs/models/Startup shortcut outside the app folder (log preserved and
+append-only; no transcript/audio/clipboard content). Full tests 181 passed; Python validation 46
+passed; validation harness VAD alignment verified behavior-equivalent with no change to the ticket-09
+waived results. Details appended to `final-verification.md`.

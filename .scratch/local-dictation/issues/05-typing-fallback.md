@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 — Automatic Insertion into Focus App via clipboard and Ctrl+V
 
-**Status:** ready-for-agent
+**Status:** closed
 
 - [x] Typing fallback fires only when OpenClipboard still fails after retry/backoff or payload sequence-number verification fails. It never fires on a successful clipboard write or on undetectable Ctrl+V drops.
 - [x] Fallback sends Unicode-mode SendInput events in chunks of about 32 INPUT structs; surrogate pairs are sent as two events with no key-up between; held modifiers are released before any Ctrl+V.

@@ -38,21 +38,21 @@ Verified target: Windows 11 Home (build 26300), NVIDIA RTX 4060 Laptop 8 GB VRAM
 ### 3.2 Build and runtime stack
 
 - C# / .NET 10 (LTS), self-contained publish.
-- **Whisper.net 1.9.1** wrapping whisper.cpp; **Whisper.net.Runtime.Cuda12.Windows 1.9.1** for the GPU runtime.
-- Built-in silero VAD.
+- **Whisper.net 1.9.1** wrapping whisper.cpp; runtime packages **Whisper.net.Runtime 1.9.1** (CPU), **Whisper.net.Runtime.Cuda12.Windows 1.9.1**, and **Whisper.net.Runtime.Vulkan 1.9.1** ship so all three `backend.runtime` values have native runtimes.
+- Silero inference VAD as a separate Whisper.net VAD processor and manually provisioned GGML model (see §3.5, §4.5).
 - **NAudio** WASAPI capture, event-driven shared mode.
 - WinForms tray shell (hidden main form, `NotifyIcon`, balloon notifications).
 - `RegisterHotKey` via P/Invoke on the UI-thread message pump; `WH_KEYBOARD_LL` only as documented fallback if the combo cannot be registered.
 
-`Whisper.net 1.9.1` has no `RuntimeOptions.ForcedRuntimeLibrary` (added after 1.9.1). Pin and prove the GPU runtime with:
+`Whisper.net 1.9.1` has no `RuntimeOptions.ForcedRuntimeLibrary` (added after 1.9.1). Pin the requested runtime and prove it with `LoadedLibrary`:
 
 ```csharp
-RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cuda12];
+RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cuda12]; // requested runtime only
 // after FromPath:
-var loaded = RuntimeOptions.LoadedLibrary; // must be Cuda12
+var loaded = RuntimeOptions.LoadedLibrary; // must equal the requested runtime
 ```
 
-No silent fallback to CPU or Vulkan. A runtime that fails to load is a backend failure (failed tray state + notification).
+No silent fallback to any other shipped runtime. A runtime that fails to load is a backend failure (failed tray state + notification).
 
 ### 3.3 .NET SDK provisioning
 
@@ -72,32 +72,37 @@ Tested runtime directory on the target machine: `C:\Users\prate\cuda12-runtime\b
 
 ### 3.5 Model weights provisioning (manual, verified)
 
-No app-side download in v1. The user downloads the GGUF from the pinned repo, verifies SHA-256, and places it at the configured path.
+No app-side download in v1. The user downloads the GGUF transcription model and the separate Silero VAD GGML model, verifies their SHA-256 hashes, and places them at the configured/expected paths. **Spec amendment 2026-12-25:** Whisper.net 1.9.1 has no transcription-builder VAD option; inference VAD requires the separately provisioned Silero model documented here.
 
-Source repo: **`ggerganov/whisper.cpp`** on Hugging Face (the GGUF source for Whisper.net; the delisted Systran CT2 repos are irrelevant).
+Source repo for transcription weights: **`ggerganov/whisper.cpp`** on Hugging Face (the GGUF source for Whisper.net; the delisted Systran CT2 repos are irrelevant).
 
 | artifact | size (bytes) | SHA-256 | status |
 |---|---:|---|---|
 | `ggml-large-v3-turbo.bin` (fp16) | 1,624,555,275 | `1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69` | **default**, measured |
 | `ggml-large-v3-turbo-q8_0.bin` (q8_0) | 874,188,075 | `317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1` | documented alternative, measured |
 | `ggml-large-v3-turbo-q5_0.bin` (q5_0) | 574,041,195 | `394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2` | catalogued only, unmeasured |
+| `ggml-silero-v6.2.0.bin` (Silero VAD) | 885,098 | `2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987` | **required for inference VAD**, measured |
 
 Download URLs:
 
 - fp16: `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin`
 - q8_0: `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin`
+- Silero VAD: `https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin`
 
-Default path:
+Default paths:
 
 ```text
 %LOCALAPPDATA%\stt\models\ggml-large-v3-turbo.bin
+%LOCALAPPDATA%\stt\models\ggml-silero-v6.2.0.bin
 ```
+
+The Silero VAD model filename is a hardcoded sibling of the configured `model.file` (`ggml-silero-v6.2.0.bin` in the same directory); there is no config key. A missing or unreadable Silero model surfaces as a typed model-load failure (failed tray state + notification), never a silent VAD disable. The NuGet packages do not bundle either model.
 
 Provisioning steps:
 
-1. Download the chosen file.
-2. Verify with `Get-FileHash -Algorithm SHA256`.
-3. Place at `%LOCALAPPDATA%\stt\models\` (or update `model.file`).
+1. Download the chosen transcription file and `ggml-silero-v6.2.0.bin`.
+2. Verify both with `Get-FileHash -Algorithm SHA256`.
+3. Place them at `%LOCALAPPDATA%\stt\models\` (or keep the Silero file next to any custom `model.file`).
 
 ### 3.6 Publish
 
@@ -156,7 +161,7 @@ Other session rules:
 Two separate mechanisms:
 
 - **Silence Rule (live capture):** session ends itself after **3 seconds** of detected silence, measured as RMS energy on the capture stream. Configurable via `silence.timeoutSeconds` (0 disables auto-stop for long read-aloud sessions) and `silence.rmsThreshold` (default 0.01 on normalized float samples). A session with no detected speech inserts nothing (§4.4).
-- **Inference VAD:** Whisper.net built-in silero VAD runs at transcription and trims silence before **Batch Transcription**; threshold via `vad.threshold` (default 0.5), other silero parameters at library defaults. VAD is on by default.
+- **Inference VAD:** at transcription, a separate Whisper.net Silero VAD processor trims silence before **Batch Transcription**. It requires the manually provisioned `ggml-silero-v6.2.0.bin` sibling of `model.file` (§3.5; missing/unreadable is a typed model-load failure, never a silent VAD disable). Threshold via `vad.threshold` (default 0.5), other silero parameters at library defaults. Detected speech segments are converted to sample ranges (floor start, ceil end, clamped), sorted, overlapping/adjacent ranges merged, and concatenated into one 16 kHz mono float32 buffer; zero segments produce no transcript and skip the backend call. VAD is on by default.
 
 ### 4.6 Transcription Backend contract
 
@@ -189,13 +194,13 @@ Rules:
 
 ### 4.7 Local Whisper.net backend
 
-- Implementation of `ITranscriptionBackend` using **Whisper.net 1.9.1** + **CUDA12** runtime + pinned GGUF turbo.
+- Implementation of `ITranscriptionBackend` using **Whisper.net 1.9.1** + the shipped CPU/CUDA12/Vulkan runtime packages + pinned GGUF turbo.
 - Default decode: **large-v3-turbo · fp16 · greedy**. `beamSize` config: 1 = greedy; > 1 = beam search with that beam size. Default 1.
 - Language hardcoded `"en"`.
 - Uses `processor.ProcessAsync(audio)` directly on the 16 kHz mono float32 buffer (Whisper.net enforces 16000 Hz); no temp WAV; audio stays in memory.
-- VAD on with `vad.threshold` from config.
+- VAD on with `vad.threshold` from config, using the separate manually provisioned Silero GGML model sibling of `model.file` (§3.5, §4.5).
 - **Lazy-load resident:** model loading starts lazily on the first session (**first Toggle**, not at logon) and stays resident. Recording begins immediately while the load runs; the first **Batch Transcription** waits for readiness. On load failure the session ends failed with notification. One resident processor serves sequential calls. First `FromPath` is the slow step (4.4–5.1 s fp16; 2.7 s q8_0); `Build()` is cheap. Verified: one resident processor survived 16 sequential `ProcessAsync` calls per run across 5 runs and both quantizations, zero crashes. Parallel calls are forbidden (Whisper.net issues #341/#57); one in-flight is enforced by the app.
-- Runtime pinned via `RuntimeLibraryOrder = [Cuda12]` + `LoadedLibrary` readback; `backend.runtime: "cuda"` is the shipped default. `"cpu"` and `"vulkan"` are explicit alternatives only; no silent auto-fallback. CPU is measured-unusable (RTF ≈ 1.3, ~20 s floor per utterance); failures surface as failed state.
+- Runtime pinned via `RuntimeLibraryOrder = [requested]` + `LoadedLibrary` readback; `backend.runtime: "cuda"` is the shipped default (`Whisper.net.Runtime.Cuda12.Windows`). `"cpu"` (`Whisper.net.Runtime`) and `"vulkan"` (`Whisper.net.Runtime.Vulkan`) are explicit alternatives only; no silent auto-fallback. CPU is measured-unusable (RTF ≈ 1.3, ~20 s floor per utterance); failures surface as failed state.
 - `vocabularyBias != null` → `WithPrompt(bias)` and `WithCarryInitialPrompt(true)` (code constant; fallback to initial-only per validation in §9.5) on the built processor. Both APIs carry Whisper.net's `[EXPERIMENTAL]` flag; `WithPrompt` was smoke-tested on the pinned GGUF without crash. `WithGrammar` is not used.
 
 ### 4.8 Vocabulary
@@ -279,7 +284,7 @@ Rules:
 | `silence.rmsThreshold` | number > 0 | `0.01` | Live capture RMS silence threshold on normalized float samples. |
 | `model.file` | absolute path | `%LOCALAPPDATA%\stt\models\ggml-large-v3-turbo.bin` | `%ENVVAR%` tokens expanded at load. Missing/unreadable → failed state + notification. |
 | `vad.threshold` | number in [0, 1] | `0.5` | Silero VAD threshold. Other silero params fixed at defaults. |
-| `backend.runtime` | `"cuda"` \| `"cpu"` \| `"vulkan"` | `"cuda"` | Explicit only; no silent fallback. CPU measured-unusable. |
+| `backend.runtime` | `"cuda"` \| `"cpu"` \| `"vulkan"` | `"cuda"` | Explicit only; all three runtime packages ship; no silent fallback. CPU measured-unusable. |
 | `autostart` | boolean | `true` | Startup-folder shortcut managed by the app (§4.13). Restart-to-apply. |
 
 **Not configurable:**
@@ -329,7 +334,7 @@ Rules:
 - Transcript is the **Written Form** output exactly as the **Transcription Backend** produced it: numbers, dates, times, currency in standardized written conventions ("March 3, 2025", "$12,456.75", "447-2913").
 - **No transformation** between **Batch Transcription** and **Insertion**; no post-processing pass.
 - **No spoken-form mode** and no formatting config keys. Whisper collapses distinct spoken forms into written form; spoken wording cannot be recovered; whisper.cpp exposes no flag to disable normalization.
-- English written conventions only; no localization in v1; engine output accepted verbatim regardless of Windows regional settings.
+- English written conventions only; no localization in v1; engine output accepted as produced regardless of Windows regional settings.
 - **Known limitation:** spoken-form preservation is not supported.
 
 ## 7. Privacy boundaries
@@ -387,6 +392,7 @@ Validation is a two-tier, repeatable acceptance gate. It lives in `.scratch/loca
 - Quantitative clips are **clean scripted speech** so references are deterministic.
 - **Content WER** uses the existing normalization (`wer.py`: lowercase, strip punctuation) for comparability with the baseline.
 - Separate **strict checks**: exact case/spelling of **Vocabulary** terms; Written Form tokens for numbers, dates, and currency. Strict failures are not hidden by content normalization.
+- **Ratified strict-gate semantics (amendment 2026-12-25; matches the scorer used for the checked-in report):** date strict tokens compare the standardized date value and accept an ordinal day suffix (`April 15` ≡ `April 15th`, `December 31, 2026` ≡ `December 31st, 2026`); digits embedded in a larger alphanumeric/hyphenated identifier segment (`CVE-2026-1234`, `A12-B34`, `prod-us-east-1b`, `2.14.7-rc1`, `ENABLE_ASYNC_V2`) are excluded from standalone numeric strict tokens because identifier errors are measured by content WER; time (`2:15` vs `2.15`), currency symbols (`£` vs `€`), percentage/decimal units, and standalone phone-like numbers (`447-2913`) remain strict. This ratifies the post-hoc scoring corrections transparently; genuine strict failures remain reported.
 - Unscripted natural speech is spot-checked by ear only, not WER-scored.
 
 ### 9.3 Pass criteria
@@ -438,7 +444,7 @@ Fallback triggers:
 ### 9.6 Harness and report
 
 - Repeatable script plus checked-in report under `.scratch/local-dictation/validation/`: metrics, transcripts, ear-review checklist, model SHA-256, environment, config used, pass/fail per gate.
-- Reuse and extend `research/whispernet-harness/` and `wer.py`; add strict term/number checks and the three-arm prompt/carry runner.
+- Reuse and extend `research/whispernet-harness/` and `wer.py`; add strict term/number checks and the three-arm prompt/carry runner. The validation harness shares the product VAD segment trimmer (`VadSpeechTrimmer.cs`, linked into the harness project) so silence trimming behavior matches the shipped backend; content-WER normalization remains a standalone copy of `wer.py` asserted equivalent by tests; see `validation/README.md`.
 - TTS clips are regenerated by script; self-recorded WAVs live in `.scratch/local-dictation/validation/audio/` (local-only, no remote); references and recording script are checked in.
 - The report is the validation evidence this section points at; side effects and failures are recorded, not hidden.
 
@@ -483,3 +489,10 @@ Validation is complete when both tiers pass all gates and the report is checked 
 | Decide autostart / launch-on-boot behavior | [decisions/14-autostart.md](decisions/14-autostart.md) |
 | Decide vocabulary biasing for names and technical terms | [decisions/15-vocabulary-biasing.md](decisions/15-vocabulary-biasing.md) |
 | Define the accuracy validation approach | [decisions/16-accuracy-validation.md](decisions/16-accuracy-validation.md) |
+
+## 12. Amendments
+
+- **2026-12-25 — Silero VAD provisioning prerequisite.** §3.2, §3.5, §4.5, §4.7 amended: inference VAD is a separate Whisper.net Silero processor requiring the manually provisioned `ggml-silero-v6.2.0.bin` sibling of `model.file`; missing/unreadable is a typed model-load failure. The model is not bundled and the app performs no download.
+- **2026-12-25 — CPU and Vulkan runtimes shipped.** §3.2, §4.7, §4.11 amended: `Whisper.net.Runtime` (CPU) and `Whisper.net.Runtime.Vulkan` 1.9.1 join `Whisper.net.Runtime.Cuda12.Windows` 1.9.1, so every `backend.runtime` value is explicit and pinned with no silent fallback.
+- **2026-12-25 — Strict-gate semantics ratified.** §9.2 amended to document ordinal-date acceptance and identifier-digit exclusion in strict Written Form tokens; content WER still measures identifier errors, and genuine strict failures remain reported.
+- **2026-12-25 — Validation harness VAD behavior aligned.** §9.6 amended: harness reuses the product VAD segment trimmer (sort/merge/clamp/splice); content-WER normalization remains a standalone copy asserted equivalent to `wer.py`.

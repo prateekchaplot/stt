@@ -31,7 +31,7 @@ ticket-09 numeric PASS.
    - Fix: `HandleCaptureFailed` discards audio and logs immediately, then runs `capture.Stop()` / `Dispose()` on a thread-pool task. Existing failure test updated to wait for the asynchronous disposal (still requires disposed).
 3. **Tests:** `C:\Users\prate\.dotnet\dotnet.exe test tests\Stt.Tests\Stt.Tests.csproj` -> **172 passed, 0 failed** (170 prior + 2 new).
 
-**Observed limitation (not changed in ticket 10):** setting `backend.runtime` to `"cpu"` in the published build produces the typed model-load failure (`could not load transcription model: ggml-large-v3-turbo.bin`; failed state path) because the shipped stack references only `Whisper.net.Runtime.Cuda12.Windows` natives (`runtimes\cuda12\win-x64`), with no CPU/Vulkan native runtime folder. The shipped default `"cuda"` works and is pinned/verified. If explicit CPU/Vulkan operation is expected later, add the corresponding runtime package as a follow-up; no silent fallback occurs today.
+**Observed limitation (historical ticket-10 observation; resolved 2026-12-25):** setting `backend.runtime` to `"cpu"` in the ticket-10 published build produced the typed model-load failure (`could not load transcription model: ggml-large-v3-turbo.bin`; failed state path) because that build referenced only `Whisper.net.Runtime.Cuda12.Windows` natives (`runtimes\cuda12\win-x64`), with no CPU/Vulkan native runtime folder. The shipped default `"cuda"` works and is pinned/verified. The post-review republish below ships `Whisper.net.Runtime` 1.9.1 (CPU) and `Whisper.net.Runtime.Vulkan` 1.9.1 alongside Cuda12 and verifies all three explicit runtimes load with no silent fallback.
 
 ## Verification matrix
 
@@ -83,3 +83,45 @@ Get-FileHash -Algorithm SHA256 "$env:LOCALAPPDATA\stt\models\ggml-large-v3-turbo
 # logged smoke helper (temporary): sent Ctrl+Alt+D via SendInput, played TTS WAV via SoundPlayer
 # into the real default mic, focused a scripted WinForms textbox, and checked target-vs-clipboard.
 ```
+
+## Post-review republish (2026-12-25)
+
+After the code-review fixes on `ticket/code-review-fixes` (runtime packaging, start cue, product
+refactors, validation harness alignment), the self-contained app was re-published to
+`C:\Users\prate\apps\stt` with the same command and re-verified on the real target machine.
+
+- **Published artifact:** 255 files total (previous 233), including all three shipped runtime folders:
+  `runtimes\win-x64\whisper.dll` (Whisper.net.Runtime CPU), `runtimes\cuda12\win-x64\whisper.dll`,
+  `runtimes\vulkan\win-x64\whisper.dll`; `stt.exe` 162,304 bytes, `stt.dll` 137,728 bytes. No
+  `config.json`/`vocabulary.txt`/logs/WAV/GGUF files inside the app folder (only the normal runtime
+  metadata `stt.runtimeconfig.json`).
+- **Runtime-data survival:** before/after publish and after all smoke runs, SHA-256 was identical for
+  `config.json` (`EAA99F09…78DB6`), `vocabulary.txt` (`F6B1E73C…CF92415`), both models
+  (`1FC70F77…8E2BC69`, `2AA269B7…7FB6987`) and Startup `stt.lnk` (`DC7A3471…8F60`). Existing log
+  content was preserved as a byte prefix (`46925` → `58927` bytes appended); searching the log for
+  smoke transcript phrases/terms returned **0 matches**.
+- **Explicit runtime smoke (published exe):** with only `backend.runtime` changed and config restored
+  byte-exact afterward, all three explicit runtimes loaded and proved readback:
+  - `cpu`: `backend: model loaded runtime=Cpu … ms=2287` (listening session started, no fallback);
+  - `vulkan`: `backend: model loaded runtime=Vulkan … ms=5079` (Silence Rule auto-stop produced
+    `no speech detected; returning to idle`, no fallback);
+  - `cuda`: `backend: model loaded runtime=Cuda12 … ms=2407` (shipped default).
+  No runtime loaded a different library than requested; mismatch rejection remains covered by
+  `Runtime_pin_sets_only_requested_runtime_and_rejects_mismatch_without_fallback` and native asset
+  presence by `Shipped_runtime_packages_deploy_cpu_cuda12_and_vulkan_windows_natives`.
+- **Published E2E smoke (post-refactor):** manual-stop session completed Listening → Batch
+  Transcription → Insertion (`insertion: success; mode=clipboard_paste; chars=86`) with Focus App
+  text identical to clipboard; Silence Rule auto-stop session completed without a stop key
+  (`silence rule auto-stop` → insertion success `chars=63`, clipboard held the new transcript); the
+  reused scripted Focus App textbox contained the prior session text plus the new Insertion (the
+  script did not clear the UI textbox). Network-observed manual session ran with
+  `networkEndpointsObserved=0` and Focus App text identical to clipboard. Missing-model smoke showed
+  the typed model-load failure (`model file not found`), tray failed state, and Toggle re-arm to idle
+  (`failed state re-armed to idle`); on this rerun the UIA toast text sampler returned empty rather
+  than capturing the OS toast (the notification code path is unchanged from ticket 10's observed
+  screenshot evidence).
+- **Tests after fixes:** `dotnet test` → **181 passed, 0 failed** (172 prior + 9 new: runtime pin/
+  assets 2, system sound cues 2, VAD trimmer 4, non-ASCII hotkey consistency 1); Python validation
+  unittests → **46 passed**. Rebuilt validation harness re-run on the local corpus was
+  behavior-equivalent (0 transcript/VAD-speech differences; A/B identical), so ticket-09 numeric
+  results and the explicit user waiver remain unchanged and no numeric PASS is claimed.

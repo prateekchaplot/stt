@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — First Dictation Session to clipboard via local Transcription Backend
 
-**Status:** ready-for-agent
+**Status:** closed
 
 - [x] First run seeds `%LOCALAPPDATA%\stt\vocabulary.txt` with a comment header and never overwrites an existing file; missing or empty file produces no prompt, no warning, and no tray notification.
 - [x] Vocabulary format is one term per line exactly as spelled; `#` comment lines are ignored; terms are joined into one prompt by a code constant; there is no join syntax, editor, or config key.
