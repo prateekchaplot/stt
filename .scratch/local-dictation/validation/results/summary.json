@@ -1,6 +1,6 @@
 {
   "ticket": "09-accuracy-validation-report",
-  "generated_at_utc": "2026-12-23T20:17:24Z",
+  "generated_at_utc": "2026-12-24T13:50:16Z",
   "validation_complete": false,
   "model_sha256": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
   "environment": {
@@ -17,13 +17,13 @@
     "vad_threshold": 0.5,
     "cuda_runtime_on_path": "C:\\Users\\prate\\cuda12-runtime\\bin\\cudart64_12.dll",
     "gpu": {
-      "Samples": 283,
-      "PeakVramMb": 2727,
-      "AvgVramMb": 2577,
-      "SmClockAvgMhz": 1402,
-      "TempMaxC": 53,
-      "PowerAvgW": 18.8,
-      "UtilAvgPct": 39.6
+      "Samples": 223,
+      "PeakVramMb": 2906,
+      "AvgVramMb": 2666,
+      "SmClockAvgMhz": 2308,
+      "TempMaxC": 62,
+      "PowerAvgW": 32.5,
+      "UtilAvgPct": 29.2
     }
   },
   "config_used": {
@@ -373,10 +373,10 @@
     "passed": false,
     "gates": {
       "aggregate_content_wer": {
-        "value": 0.0518,
+        "value": 0.0381,
         "threshold": "<= 0.10",
         "passed": true,
-        "detail": "34 errors / 656 reference words"
+        "detail": "25 errors / 656 reference words"
       },
       "max_clip_content_wer": {
         "value": 0.1884,
@@ -386,31 +386,26 @@
         "per_clip": {
           "ac01_command": 0.0,
           "ac02_prose": 0.0,
-          "ac03_jargon": 0.1346,
-          "ac04_numbers": 0.1111,
+          "ac03_jargon": 0.0769,
+          "ac04_numbers": 0.037,
           "ac05_identifiers": 0.1884,
           "ac06_long": 0.0068,
-          "ac07_names": 0.0909,
+          "ac07_names": 0.0455,
           "ac08_prose_short": 0.0323,
           "ac10_trailing_silence": 0.0333
         }
       },
       "strict_written_form": {
-        "value": "missing tokens",
+        "value": "all correct",
         "threshold": "all numbers/dates/currency/times exact",
-        "passed": false,
-        "missing": [
-          {
-            "clip": "ac04_numbers",
-            "token": "€3,082,000"
-          }
-        ]
+        "passed": true,
+        "missing": []
       },
       "vocabulary_exact": {
-        "value": 0.6667,
+        "value": 0.8095,
         "threshold": ">= 0.90",
         "passed": false,
-        "exact": 14,
+        "exact": 17,
         "expected": 21
       },
       "unspoken_vocabulary": {
@@ -444,99 +439,99 @@
       }
     },
     "vad_delta": {
-      "aggregate_wer_vad_on": 0.0518,
-      "aggregate_wer_vad_off": 0.0549,
-      "aggregate_wer_delta_on_minus_off": -0.0031,
+      "aggregate_wer_vad_on": 0.0381,
+      "aggregate_wer_vad_off": 0.0595,
+      "aggregate_wer_delta_on_minus_off": -0.0214,
       "aggregate_wer_ticket13_baseline": null,
       "aggregate_wer_delta_on_minus_baseline": null,
       "note": "Ticket-13 baseline is Whisper.net fp16 greedy VAD-off; validation ships VAD on. Delta is reported explicitly, never folded into the baseline.",
       "per_clip": {
         "ac01_command": {
           "wer_vad_on": 0.0,
-          "wall_warm_vad_on_s": 0.83,
+          "wall_warm_vad_on_s": 0.89,
           "duration_s": 14.67,
           "vad_segments_on": 2,
           "vad_speech_s_on": 9.15,
           "wer_vad_off": 0.0,
           "wer_delta_on_minus_off": 0.0,
-          "wall_warm_vad_off_s": 0.8,
+          "wall_warm_vad_off_s": 0.7,
           "transcripts_identical": true
         },
         "ac02_prose": {
           "wer_vad_on": 0.0,
-          "wall_warm_vad_on_s": 2.16,
+          "wall_warm_vad_on_s": 1.61,
           "duration_s": 35,
           "vad_segments_on": 6,
           "vad_speech_s_on": 18.85,
           "wer_vad_off": 0.037,
           "wer_delta_on_minus_off": -0.037,
-          "wall_warm_vad_off_s": 1.89,
+          "wall_warm_vad_off_s": 1.38,
           "transcripts_identical": false
         },
         "ac03_jargon": {
-          "wer_vad_on": 0.1346,
-          "wall_warm_vad_on_s": 2.14,
-          "duration_s": 45,
-          "vad_segments_on": 7,
-          "vad_speech_s_on": 24.38,
-          "wer_vad_off": 0.0962,
-          "wer_delta_on_minus_off": 0.0384,
-          "wall_warm_vad_off_s": 2.36,
+          "wer_vad_on": 0.0769,
+          "wall_warm_vad_on_s": 1.66,
+          "duration_s": 44.67,
+          "vad_segments_on": 3,
+          "vad_speech_s_on": 21.75,
+          "wer_vad_off": 0.3269,
+          "wer_delta_on_minus_off": -0.25,
+          "wall_warm_vad_off_s": 12.02,
           "transcripts_identical": false
         },
         "ac04_numbers": {
-          "wer_vad_on": 0.1111,
-          "wall_warm_vad_on_s": 2.67,
+          "wer_vad_on": 0.037,
+          "wall_warm_vad_on_s": 1.96,
           "duration_s": 40,
-          "vad_segments_on": 13,
-          "vad_speech_s_on": 31.43,
-          "wer_vad_off": 0.1111,
+          "vad_segments_on": 8,
+          "vad_speech_s_on": 29.68,
+          "wer_vad_off": 0.037,
           "wer_delta_on_minus_off": 0.0,
-          "wall_warm_vad_off_s": 2.68,
+          "wall_warm_vad_off_s": 2.23,
           "transcripts_identical": true
         },
         "ac05_identifiers": {
           "wer_vad_on": 0.1884,
-          "wall_warm_vad_on_s": 3.27,
+          "wall_warm_vad_on_s": 2.89,
           "duration_s": 45,
-          "vad_segments_on": 14,
-          "vad_speech_s_on": 37.49,
-          "wer_vad_off": 0.1884,
-          "wer_delta_on_minus_off": 0.0,
-          "wall_warm_vad_off_s": 2.18,
+          "vad_segments_on": 10,
+          "vad_speech_s_on": 39.8,
+          "wer_vad_off": 0.1594,
+          "wer_delta_on_minus_off": 0.029,
+          "wall_warm_vad_off_s": 2.35,
           "transcripts_identical": false
         },
         "ac06_long": {
           "wer_vad_on": 0.0068,
-          "wall_warm_vad_on_s": 8.04,
+          "wall_warm_vad_on_s": 7.02,
           "duration_s": 165,
           "vad_segments_on": 28,
           "vad_speech_s_on": 85.25,
           "wer_vad_off": 0.0203,
           "wer_delta_on_minus_off": -0.0135,
-          "wall_warm_vad_off_s": 29.97,
+          "wall_warm_vad_off_s": 23.96,
           "transcripts_identical": false
         },
         "ac07_names": {
-          "wer_vad_on": 0.0909,
-          "wall_warm_vad_on_s": 1.58,
+          "wer_vad_on": 0.0455,
+          "wall_warm_vad_on_s": 0.66,
           "duration_s": 35,
-          "vad_segments_on": 5,
-          "vad_speech_s_on": 15.81,
-          "wer_vad_off": 0.0682,
-          "wer_delta_on_minus_off": 0.0227,
-          "wall_warm_vad_off_s": 1.86,
+          "vad_segments_on": 8,
+          "vad_speech_s_on": 17.85,
+          "wer_vad_off": 0.0,
+          "wer_delta_on_minus_off": 0.0455,
+          "wall_warm_vad_off_s": 1.48,
           "transcripts_identical": false
         },
         "ac08_prose_short": {
           "wer_vad_on": 0.0323,
-          "wall_warm_vad_on_s": 1.22,
+          "wall_warm_vad_on_s": 0.59,
           "duration_s": 25,
           "vad_segments_on": 3,
           "vad_speech_s_on": 10.46,
           "wer_vad_off": 0.0,
           "wer_delta_on_minus_off": 0.0323,
-          "wall_warm_vad_off_s": 1.05,
+          "wall_warm_vad_off_s": 0.67,
           "transcripts_identical": false
         },
         "ac09_no_speech": {
@@ -547,18 +542,18 @@
           "vad_speech_s_on": 0,
           "wer_vad_off": 0.0,
           "wer_delta_on_minus_off": null,
-          "wall_warm_vad_off_s": 0.78,
+          "wall_warm_vad_off_s": 0.57,
           "transcripts_identical": false
         },
         "ac10_trailing_silence": {
           "wer_vad_on": 0.0333,
-          "wall_warm_vad_on_s": 1.28,
+          "wall_warm_vad_on_s": 0.56,
           "duration_s": 35,
           "vad_segments_on": 3,
           "vad_speech_s_on": 9.07,
           "wer_vad_off": 0.0333,
           "wer_delta_on_minus_off": 0.0,
-          "wall_warm_vad_off_s": 1.96,
+          "wall_warm_vad_off_s": 1.16,
           "transcripts_identical": false
         }
       }
@@ -566,9 +561,9 @@
     "strict_summary": {
       "vocabulary": {
         "expected_occurrences": 21,
-        "exact_occurrences": 14,
-        "exact_matched_occurrences": 14,
-        "exact_rate": 0.6667,
+        "exact_occurrences": 17,
+        "exact_matched_occurrences": 17,
+        "exact_rate": 0.8095,
         "unspoken_occurrences": 0,
         "terms": {
           "Kubernetes": {
@@ -597,8 +592,8 @@
           },
           "OAuth2": {
             "expected": 1,
-            "exact": 0,
-            "exact_matched": 0,
+            "exact": 1,
+            "exact_matched": 1,
             "unspoken": 0
           },
           "DATABASE_URL": {
@@ -633,14 +628,14 @@
           },
           "Priya Raman": {
             "expected": 4,
-            "exact": 3,
-            "exact_matched": 3,
+            "exact": 4,
+            "exact_matched": 4,
             "unspoken": 0
           },
           "Mateusz Kowalczyk": {
             "expected": 2,
-            "exact": 1,
-            "exact_matched": 1,
+            "exact": 2,
+            "exact_matched": 2,
             "unspoken": 0
           },
           "Cloudflare": {
@@ -667,16 +662,9 @@
       },
       "written_form": {
         "tokens_checked": 12,
-        "tokens_present_exact": 11,
-        "all_present": false,
-        "missing": [
-          {
-            "clip": "ac04_numbers",
-            "token": "€3,082,000",
-            "kind": "currency",
-            "found_exact": false
-          }
-        ]
+        "tokens_present_exact": 12,
+        "all_present": true,
+        "missing": []
       }
     }
   },
@@ -868,16 +856,9 @@
       "token_kind": "time"
     },
     {
-      "kind": "strict_written_form_failure",
-      "tier": "acceptance",
-      "clip": "ac04_numbers",
-      "token": "€3,082,000",
-      "token_kind": "currency"
-    },
-    {
       "kind": "acceptance_vocabulary_exact_below_gate",
-      "exact_rate": 0.6667,
-      "exact": 14,
+      "exact_rate": 0.8095,
+      "exact": 17,
       "expected": 21
     },
     {
@@ -888,27 +869,9 @@
     },
     {
       "kind": "acceptance_vocabulary_term_miss",
-      "term": "OAuth2",
-      "expected": 1,
-      "exact_matched": 0
-    },
-    {
-      "kind": "acceptance_vocabulary_term_miss",
       "term": "DATABASE_URL",
       "expected": 1,
       "exact_matched": 0
-    },
-    {
-      "kind": "acceptance_vocabulary_term_miss",
-      "term": "Priya Raman",
-      "expected": 4,
-      "exact_matched": 3
-    },
-    {
-      "kind": "acceptance_vocabulary_term_miss",
-      "term": "Mateusz Kowalczyk",
-      "expected": 2,
-      "exact_matched": 1
     },
     {
       "kind": "acceptance_vocabulary_term_miss",
@@ -1026,10 +989,10 @@
       ]
     },
     "acceptance_aggregate_content_wer": {
-      "value": 0.0518,
+      "value": 0.0381,
       "threshold": "<= 0.10",
       "passed": true,
-      "detail": "34 errors / 656 reference words"
+      "detail": "25 errors / 656 reference words"
     },
     "acceptance_max_clip_content_wer": {
       "value": 0.1884,
@@ -1039,31 +1002,26 @@
       "per_clip": {
         "ac01_command": 0.0,
         "ac02_prose": 0.0,
-        "ac03_jargon": 0.1346,
-        "ac04_numbers": 0.1111,
+        "ac03_jargon": 0.0769,
+        "ac04_numbers": 0.037,
         "ac05_identifiers": 0.1884,
         "ac06_long": 0.0068,
-        "ac07_names": 0.0909,
+        "ac07_names": 0.0455,
         "ac08_prose_short": 0.0323,
         "ac10_trailing_silence": 0.0333
       }
     },
     "acceptance_strict_written_form": {
-      "value": "missing tokens",
+      "value": "all correct",
       "threshold": "all numbers/dates/currency/times exact",
-      "passed": false,
-      "missing": [
-        {
-          "clip": "ac04_numbers",
-          "token": "€3,082,000"
-        }
-      ]
+      "passed": true,
+      "missing": []
     },
     "acceptance_vocabulary_exact": {
-      "value": 0.6667,
+      "value": 0.8095,
       "threshold": ">= 0.90",
       "passed": false,
-      "exact": 14,
+      "exact": 17,
       "expected": 21
     },
     "acceptance_unspoken_vocabulary": {

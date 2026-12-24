@@ -192,14 +192,15 @@ A/B dry run **FAIL carry gate / requires_fallback=true (`remove_terms: Kubernete
 [report.md](report.md), machine results in `results/dry-run/` (`regression-scored.json`,
 `acceptance-scored.json`, `ab/ab-scored.json`, `summary.json`, raw VAD on/off harness results).
 
-## Ticket 09 result (2026-12-23/24 UTC)
+## Ticket 09 result (2026-12-24 updated recordings)
 
-Both tiers and real-mic A/B were run; see [report.md](report.md) and `results/{regression,acceptance,ab}/
-plus `results/summary.json`. Regression WER gate PASS, acceptance aggregate/max WER PASS, but acceptance
-strict Written Form FAIL (after follow-up re-score only genuine `£3,082,000` vs `€3,082,000` on
-ac04_numbers; strict tests still fail `2:15` vs `2.15`) and Vocabulary exact FAIL (14/21 = 0.6667);
-A/B no fallback trigger fired, user ear review PENDING. Ticket 09 is not complete until user ear
-sign-off and failing-gate disposition. Test Vocabulary now has all 15 acceptance terms; currency
-strict-token regex trailing-comma bug fixed; ordinal date suffix accepted for date tokens only and
-identifier digits excluded from standalone numeric tokens; `run_tier.py` accepts
-`--vocabulary`/`--carry`. All scored results were refreshed from existing raw harness outputs.
+Both tiers and real-mic A/B were run; the user re-recorded ac03/ac04/ac05/ac07 and acceptance + VAD-off
++ A/B were re-run on 2026-12-24. See [report.md](report.md) and `results/{regression,acceptance,ab}/`
+plus `results/summary.json`. Regression WER gate PASS; acceptance aggregate WER 0.0381 PASS, max clip
+0.1884 PASS, strict Written Form 12/12 PASS, unspoken 0 PASS, machine hard-failure candidates PASS, but
+**Vocabulary exact FAIL 17/21 = 0.8095** (misses WebSocket, DATABASE_URL, HTTPS_PROXY,
+ENABLE_ASYNC_V2) and user ear review PENDING. A/B no fallback trigger fired; user ear review PENDING.
+Ticket 09 is not complete until user ear sign-off and Vocabulary gate disposition. Test Vocabulary has
+all 15 acceptance terms; currency regex trailing-comma bug fixed; ordinal date suffix accepted for date
+tokens only and identifier digits excluded from standalone numeric tokens; `run_tier.py` accepts
+`--vocabulary`/`--carry`.

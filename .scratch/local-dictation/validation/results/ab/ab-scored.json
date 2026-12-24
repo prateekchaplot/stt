@@ -1,7 +1,7 @@
 {
   "tier": "ab",
   "manifest_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\manifest\\ab.json",
-  "generated_at_utc": "2026-12-23T19:58:12Z",
+  "generated_at_utc": "2026-12-24T13:49:43Z",
   "model": "C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-large-v3-turbo.bin",
   "vad_model": "C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin",
   "harness_manifest": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\ab\\ab-harness-manifest.json",
@@ -44,20 +44,20 @@
         "DotnetVersion": "10.0.16",
         "OsVersion": "Microsoft Windows NT 10.0.26300.0",
         "ModelLoad": {
-          "FromPathS": 10.63,
-          "BuildS": 0.01,
-          "TotalS": 10.65
+          "FromPathS": 8.87,
+          "BuildS": 0.02,
+          "TotalS": 8.88
         },
         "Gpu": {
-          "Samples": 161,
-          "PeakVramMb": 2735,
-          "AvgVramMb": 2504,
-          "SmClockAvgMhz": 1326,
-          "TempMaxC": 54,
-          "PowerAvgW": 16.8,
-          "UtilAvgPct": 36.4
+          "Samples": 226,
+          "PeakVramMb": 6095,
+          "AvgVramMb": 5773,
+          "SmClockAvgMhz": 901,
+          "TempMaxC": 60,
+          "PowerAvgW": 25,
+          "UtilAvgPct": 83.3
         },
-        "RamPeakRssMb": 526,
+        "RamPeakRssMb": 502,
         "VadEnabled": true,
         "VadModel": "C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin",
         "VadModelSha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987",
@@ -84,7 +84,7 @@
           "RuntimeLoaded": "Cuda12",
           "CudaRuntimeOnPath": "C:\\Users\\prate\\cuda12-runtime\\bin\\cudart64_12.dll",
           "CommandLine": "--manifest C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\ab\\ab-harness-manifest.json --model C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-large-v3-turbo.bin --vad on --vad-model C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin --beam greedy --out C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\ab\\ab-prompt_off.json --carry off",
-          "TimestampUtc": "2026-12-23T19:56:31.0787453Z"
+          "TimestampUtc": "2026-12-24T13:47:49.3542616Z"
         },
         "Errors": []
       },
@@ -415,14 +415,14 @@
           "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\regression\\jargon_60.wav",
           "reference": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to gRPC with protocol buffers version three. The Kubernetes cluster runs on node pools tagged worker-pool-alpha, and the ingress controller is configured with TLS termination using Let's Encrypt certificates. Please update the environment variable DATABASE_URL to point at the read replica, bump the container image to version 2.14.7-rc1, and rerun the integration test suite, especially the tests covering OAuth2 token refresh and the WebSocket streaming layer. Also file a ticket about the memory leak in the Redis cache eviction policy.",
           "duration_s": 59.1,
-          "wall_warm_s": 3.95,
-          "wall_cold_s": 3.42,
-          "rtf_warm": 0.0669,
+          "wall_warm_s": 6.49,
+          "wall_cold_s": 7.43,
+          "rtf_warm": 0.1098,
           "segments": 4,
-          "peak_vram_mb_warm": 2735,
+          "peak_vram_mb_warm": 6044,
           "vad_segments": 9,
           "vad_speech_s": 52.02,
-          "vad_detect_warm_s": 0.1856,
+          "vad_detect_warm_s": 0.1669,
           "process_called": true
         },
         "ab_long": {
@@ -751,14 +751,14 @@
           "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\ab\\ab_long.wav",
           "reference": "Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple: a notebook, a glass of water, and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab, because switching between tasks quietly drains the energy you need for careful thinking. Around midday, step away from the screen for ten minutes. Walk to the window, stretch your shoulders, and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning, answer the messages that need a short reply, and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud, check the numbers twice, and ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved, and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside, and they cost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the Kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find.",
           "duration_s": 165,
-          "wall_warm_s": 8.19,
-          "wall_cold_s": 6.94,
-          "rtf_warm": 0.0496,
+          "wall_warm_s": 11.46,
+          "wall_cold_s": 11.66,
+          "rtf_warm": 0.0694,
           "segments": 17,
-          "peak_vram_mb_warm": 2735,
+          "peak_vram_mb_warm": 6003,
           "vad_segments": 28,
           "vad_speech_s": 85.25,
-          "vad_detect_warm_s": 0.5748,
+          "vad_detect_warm_s": 0.4492,
           "process_called": true
         }
       },
@@ -891,20 +891,20 @@
         "DotnetVersion": "10.0.16",
         "OsVersion": "Microsoft Windows NT 10.0.26300.0",
         "ModelLoad": {
-          "FromPathS": 13.45,
-          "BuildS": 0.02,
-          "TotalS": 13.47
+          "FromPathS": 2.61,
+          "BuildS": 0,
+          "TotalS": 2.62
         },
         "Gpu": {
-          "Samples": 191,
-          "PeakVramMb": 2795,
-          "AvgVramMb": 2475,
-          "SmClockAvgMhz": 1463,
-          "TempMaxC": 51,
-          "PowerAvgW": 17,
-          "UtilAvgPct": 26.8
+          "Samples": 209,
+          "PeakVramMb": 6073,
+          "AvgVramMb": 5891,
+          "SmClockAvgMhz": 864,
+          "TempMaxC": 59,
+          "PowerAvgW": 25.1,
+          "UtilAvgPct": 80.6
         },
-        "RamPeakRssMb": 520,
+        "RamPeakRssMb": 506,
         "VadEnabled": true,
         "VadModel": "C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin",
         "VadModelSha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987",
@@ -933,7 +933,7 @@
           "RuntimeLoaded": "Cuda12",
           "CudaRuntimeOnPath": "C:\\Users\\prate\\cuda12-runtime\\bin\\cudart64_12.dll",
           "CommandLine": "--manifest C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\ab\\ab-harness-manifest.json --model C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-large-v3-turbo.bin --vad on --vad-model C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin --beam greedy --out C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\ab\\ab-prompt_on_carry_off.json --vocabulary C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\references\\vocabulary.txt --carry off",
-          "TimestampUtc": "2026-12-23T19:57:24.6702520Z"
+          "TimestampUtc": "2026-12-24T13:48:43.1856454Z"
         },
         "Errors": []
       },
@@ -1264,14 +1264,14 @@
           "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\regression\\jargon_60.wav",
           "reference": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to gRPC with protocol buffers version three. The Kubernetes cluster runs on node pools tagged worker-pool-alpha, and the ingress controller is configured with TLS termination using Let's Encrypt certificates. Please update the environment variable DATABASE_URL to point at the read replica, bump the container image to version 2.14.7-rc1, and rerun the integration test suite, especially the tests covering OAuth2 token refresh and the WebSocket streaming layer. Also file a ticket about the memory leak in the Redis cache eviction policy.",
           "duration_s": 59.1,
-          "wall_warm_s": 2.94,
-          "wall_cold_s": 3.76,
-          "rtf_warm": 0.0498,
+          "wall_warm_s": 6.18,
+          "wall_cold_s": 5.63,
+          "rtf_warm": 0.1046,
           "segments": 4,
-          "peak_vram_mb_warm": 2727,
+          "peak_vram_mb_warm": 6025,
           "vad_segments": 9,
           "vad_speech_s": 52.02,
-          "vad_detect_warm_s": 0.1741,
+          "vad_detect_warm_s": 0.1518,
           "process_called": true
         },
         "ab_long": {
@@ -1600,14 +1600,14 @@
           "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\ab\\ab_long.wav",
           "reference": "Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple: a notebook, a glass of water, and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab, because switching between tasks quietly drains the energy you need for careful thinking. Around midday, step away from the screen for ten minutes. Walk to the window, stretch your shoulders, and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning, answer the messages that need a short reply, and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud, check the numbers twice, and ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved, and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside, and they cost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the Kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find.",
           "duration_s": 165,
-          "wall_warm_s": 9.8,
-          "wall_cold_s": 9.18,
-          "rtf_warm": 0.0594,
+          "wall_warm_s": 15.27,
+          "wall_cold_s": 13.72,
+          "rtf_warm": 0.0925,
           "segments": 13,
-          "peak_vram_mb_warm": 2795,
+          "peak_vram_mb_warm": 6073,
           "vad_segments": 28,
           "vad_speech_s": 85.25,
-          "vad_detect_warm_s": 0.5349,
+          "vad_detect_warm_s": 0.4399,
           "process_called": true
         }
       },
@@ -1740,20 +1740,20 @@
         "DotnetVersion": "10.0.16",
         "OsVersion": "Microsoft Windows NT 10.0.26300.0",
         "ModelLoad": {
-          "FromPathS": 7.86,
+          "FromPathS": 7.66,
           "BuildS": 0.01,
-          "TotalS": 7.87
+          "TotalS": 7.67
         },
         "Gpu": {
-          "Samples": 165,
-          "PeakVramMb": 2727,
-          "AvgVramMb": 2539,
-          "SmClockAvgMhz": 1492,
-          "TempMaxC": 52,
-          "PowerAvgW": 17.7,
-          "UtilAvgPct": 31.8
+          "Samples": 233,
+          "PeakVramMb": 6011,
+          "AvgVramMb": 5820,
+          "SmClockAvgMhz": 827,
+          "TempMaxC": 59,
+          "PowerAvgW": 24.3,
+          "UtilAvgPct": 79
         },
-        "RamPeakRssMb": 497,
+        "RamPeakRssMb": 495,
         "VadEnabled": true,
         "VadModel": "C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin",
         "VadModelSha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987",
@@ -1782,7 +1782,7 @@
           "RuntimeLoaded": "Cuda12",
           "CudaRuntimeOnPath": "C:\\Users\\prate\\cuda12-runtime\\bin\\cudart64_12.dll",
           "CommandLine": "--manifest C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\ab\\ab-harness-manifest.json --model C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-large-v3-turbo.bin --vad on --vad-model C:\\Users\\prate\\AppData\\Local\\stt\\models\\ggml-silero-v6.2.0.bin --beam greedy --out C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\results\\ab\\ab-prompt_on_carry_on.json --vocabulary C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\references\\vocabulary.txt --carry on",
-          "TimestampUtc": "2026-12-23T19:58:11.2453210Z"
+          "TimestampUtc": "2026-12-24T13:49:42.2421314Z"
         },
         "Errors": []
       },
@@ -2113,14 +2113,14 @@
           "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\regression\\jargon_60.wav",
           "reference": "For the microservices deployment, we need to migrate the API gateway from the legacy REST endpoints to gRPC with protocol buffers version three. The Kubernetes cluster runs on node pools tagged worker-pool-alpha, and the ingress controller is configured with TLS termination using Let's Encrypt certificates. Please update the environment variable DATABASE_URL to point at the read replica, bump the container image to version 2.14.7-rc1, and rerun the integration test suite, especially the tests covering OAuth2 token refresh and the WebSocket streaming layer. Also file a ticket about the memory leak in the Redis cache eviction policy.",
           "duration_s": 59.1,
-          "wall_warm_s": 3.44,
-          "wall_cold_s": 4.43,
-          "rtf_warm": 0.0582,
+          "wall_warm_s": 5.94,
+          "wall_cold_s": 6.55,
+          "rtf_warm": 0.1005,
           "segments": 4,
-          "peak_vram_mb_warm": 2727,
+          "peak_vram_mb_warm": 5948,
           "vad_segments": 9,
           "vad_speech_s": 52.02,
-          "vad_detect_warm_s": 0.2757,
+          "vad_detect_warm_s": 0.1708,
           "process_called": true
         },
         "ab_long": {
@@ -2449,14 +2449,14 @@
           "wav_path": "C:\\Users\\prate\\AppData\\Local\\Temp\\opencode\\stt-worktrees\\09\\.scratch\\local-dictation\\validation\\audio\\ab\\ab_long.wav",
           "reference": "Before the workday begins, take a few minutes to look at the calendar and decide what actually deserves your attention. Most people start with the inbox because it feels urgent, but the messages will still be there after the first focused hour. Write down the three outcomes that would make today feel worthwhile, then pick the hardest one and work on it before anyone else is awake enough to interrupt you. Keep the desk simple: a notebook, a glass of water, and the one document you need for the current task. When a new idea arrives, jot it in the notebook instead of opening another tab, because switching between tasks quietly drains the energy you need for careful thinking. Around midday, step away from the screen for ten minutes. Walk to the window, stretch your shoulders, and let your eyes rest on something far away. After lunch, handle the small items that piled up during the morning, answer the messages that need a short reply, and update the plan for tomorrow. Save the last part of the afternoon for reviewing your own work. Read the important paragraph out loud, check the numbers twice, and ask whether a colleague could follow the steps without asking a question. Keep the shared calendar updated so nobody waits for a meeting that moved, and leave a short note for the next person who picks up the task. Small habits like these make a busy week feel calmer than it looks from the outside, and they cost almost nothing to maintain once they become routine. Finally, before you close the laptop, add a short handover note reminding the team to verify the Kubernetes cluster after the overnight maintenance window and to confirm that the rollback plan is easy to find.",
           "duration_s": 165,
-          "wall_warm_s": 9.04,
-          "wall_cold_s": 9.3,
-          "rtf_warm": 0.0548,
+          "wall_warm_s": 14.01,
+          "wall_cold_s": 13.36,
+          "rtf_warm": 0.0849,
           "segments": 12,
-          "peak_vram_mb_warm": 2727,
+          "peak_vram_mb_warm": 6011,
           "vad_segments": 28,
           "vad_speech_s": 85.25,
-          "vad_detect_warm_s": 0.5246,
+          "vad_detect_warm_s": 0.4532,
           "process_called": true
         }
       },
@@ -2808,7 +2808,5 @@
     }
   },
   "passed": false,
-  "requires_fallback": false,
-  "rescored_at_utc": "2026-12-23T20:17:08Z",
-  "rescore_note": "Re-scored ticket-09 raw harness outputs after strict Written Form ordinal-date acceptance and identifier digit exclusion (validation_scoring.py). No inference rerun."
+  "requires_fallback": false
 }
