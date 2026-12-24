@@ -12,8 +12,6 @@ namespace Stt.Backend;
 /// </summary>
 public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTranscriptionBackend
 {
-    private const float SampleRate = 16000f;
-
     private readonly LocalWhisperBackendOptions _options;
     private readonly IAppLog _log;
     private readonly object _gate = new();
@@ -92,7 +90,7 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
                 return string.Empty;
             }
 
-            var trimmed = ExtractSpeech(audio.Span, segments);
+            var trimmed = VadSpeechTrimmer.ExtractSpeech(audio.Span, segments);
             if (trimmed.Length == 0)
             {
                 _log.Info($"backend: VAD trimmed audio to empty; samples={audio.Length}");
@@ -185,7 +183,7 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
 
         var requestedRuntime = WhisperRuntimeMap.ToRuntimeLibrary(_options.Runtime);
         _log.Info($"backend: loading model file={modelPath} runtime={requestedRuntime} vad={vadPath}");
-        RuntimeOptions.RuntimeLibraryOrder = new List<RuntimeLibrary> { requestedRuntime };
+        WhisperRuntimePin.Pin(requestedRuntime);
 
         WhisperFactory? factory = null;
         WhisperVadFactory? vadFactory = null;
@@ -203,7 +201,7 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            VerifyLoadedRuntime(requestedRuntime);
+            WhisperRuntimePin.EnsureLoaded(requestedRuntime, RuntimeOptions.LoadedLibrary);
 
             try
             {
@@ -217,7 +215,7 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
                 throw new TranscriptionModelLoadException($"could not load VAD model: {Path.GetFileName(vadPath)}", ex);
             }
 
-            VerifyLoadedRuntime(requestedRuntime);
+            WhisperRuntimePin.EnsureLoaded(requestedRuntime, RuntimeOptions.LoadedLibrary);
             processor = BuildProcessor(factory, vocabularyBias: null);
             var loadedRuntime = RuntimeOptions.LoadedLibrary ?? throw new TranscriptionModelLoadException(
                 $"runtime {requestedRuntime} was not proven loaded");
@@ -235,16 +233,6 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
             vadFactory?.Dispose();
             factory?.Dispose();
             throw;
-        }
-    }
-
-    private static void VerifyLoadedRuntime(RuntimeLibrary requestedRuntime)
-    {
-        var loaded = RuntimeOptions.LoadedLibrary;
-        if (loaded != requestedRuntime)
-        {
-            throw new TranscriptionModelLoadException(
-                $"requested runtime {requestedRuntime} but loaded {loaded?.ToString() ?? "none"}; no silent fallback");
         }
     }
 
@@ -315,55 +303,6 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
         {
             return _loaded ?? throw new TranscriptionFailedException("transcription model is not loaded");
         }
-    }
-
-    private static float[] ExtractSpeech(ReadOnlySpan<float> samples, IReadOnlyList<VadSegmentData> segments)
-    {
-        var ranges = new List<(int Start, int End)>(segments.Count);
-        foreach (var segment in segments)
-        {
-            var start = (int)Math.Floor(segment.Start.TotalSeconds * SampleRate);
-            var end = (int)Math.Ceiling(segment.End.TotalSeconds * SampleRate);
-            start = Math.Clamp(start, 0, samples.Length);
-            end = Math.Clamp(end, 0, samples.Length);
-            if (end > start)
-                ranges.Add((start, end));
-        }
-
-        if (ranges.Count == 0)
-            return Array.Empty<float>();
-
-        ranges.Sort((a, b) => a.Start.CompareTo(b.Start));
-        var merged = new List<(int Start, int End)>(ranges.Count);
-        foreach (var range in ranges)
-        {
-            if (merged.Count > 0 && range.Start <= merged[^1].End)
-            {
-                var last = merged[^1];
-                merged[^1] = (last.Start, Math.Max(last.End, range.End));
-            }
-            else
-            {
-                merged.Add(range);
-            }
-        }
-
-        var total = 0;
-        foreach (var (start, end) in merged)
-            total += end - start;
-        if (total == 0)
-            return Array.Empty<float>();
-
-        var output = new float[total];
-        var offset = 0;
-        foreach (var (start, end) in merged)
-        {
-            var length = end - start;
-            samples.Slice(start, length).CopyTo(output.AsSpan(offset, length));
-            offset += length;
-        }
-
-        return output;
     }
 
     public void Dispose()

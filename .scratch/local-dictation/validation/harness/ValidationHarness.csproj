@@ -11,4 +11,8 @@
     <PackageReference Include="Whisper.net" Version="1.9.1" />
     <PackageReference Include="Whisper.net.Runtime.Cuda12.Windows" Version="1.9.1" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Shared product VAD segment trimmer (sort + merge) so the harness matches shipped behavior. -->
+    <Compile Include="..\..\..\..\src\Stt\Backend\VadSpeechTrimmer.cs" Link="VadSpeechTrimmer.cs" />
+  </ItemGroup>
 </Project>

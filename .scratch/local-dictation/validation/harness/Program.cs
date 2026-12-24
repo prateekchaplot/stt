@@ -17,6 +17,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Stt.Backend;
 using Whisper.net;
 using Whisper.net.LibraryLoader;
 using Whisper.net.Logger;
@@ -173,8 +174,9 @@ static async Task RunAsync(string[] args, string outPath)
         var durationS = clip.DurationS > 0 ? clip.DurationS : audio.Length / 16000.0;
         var entry = new ClipResult { DurationS = Math.Round(durationS, 2) };
 
-        foreach (var pass in new[] { "cold", "warm" })
+        foreach (var warmPass in new[] { false, true })
         {
+            var passLabel = warmPass ? "warm" : "cold";
             var t0 = Environment.TickCount64;
             var swClip = Stopwatch.StartNew();
 
@@ -190,15 +192,8 @@ static async Task RunAsync(string[] args, string outPath)
                 var segments = await vadProcessor.DetectSpeechAsync((ReadOnlyMemory<float>)audio, CancellationToken.None);
                 swDetect.Stop();
                 vadDetectS = swDetect.Elapsed.TotalSeconds;
-                var trimmed = new List<float>();
-                foreach (var seg in segments)
-                {
-                    var start = (int)Math.Clamp(Math.Floor(seg.Start.TotalSeconds * 16000.0), 0, audio.Length);
-                    var end = (int)Math.Clamp(Math.Ceiling(seg.End.TotalSeconds * 16000.0), 0, audio.Length);
-                    if (end <= start) continue;
-                    trimmed.AddRange(audio[start..end]);
-                }
-                transcriptionAudio = trimmed.ToArray();
+                // Use the same floor/ceil, sort, merge, and splice logic as the product backend.
+                transcriptionAudio = VadSpeechTrimmer.ExtractSpeech(audio, segments);
                 vadSegments = segments.Count;
                 vadSpeechS = transcriptionAudio.Length / 16000.0;
             }
@@ -224,9 +219,9 @@ static async Task RunAsync(string[] args, string outPath)
             var wall = swClip.Elapsed.TotalSeconds;
             var peakVram = gpu.PeakVramMb(t0, Environment.TickCount64);
 
-            entry.Set(pass, wall, durationS, peakVram,
+            entry.Set(warmPass, wall, durationS, peakVram,
                 Process.GetCurrentProcess().WorkingSet64 / 1024.0 / 1024.0);
-            if (pass == "warm")
+            if (warmPass)
             {
                 entry.Text = sb.ToString().Trim();
                 entry.Segments = segCount;
@@ -237,7 +232,7 @@ static async Task RunAsync(string[] args, string outPath)
                 entry.TranscribeWarmS = transcribeS.HasValue ? Math.Round(transcribeS.Value, 4) : null;
                 entry.ProcessCalled = processCalled;
             }
-            Console.WriteLine($"[{clip.Name}/{pass}] {wall:F2}s  vram={peakVram:F0}MB  segs={segCount}  vadSegs={vadSegments?.ToString() ?? "n/a"}  speechS={vadSpeechS?.ToString("F2") ?? "n/a"}");
+            Console.WriteLine($"[{clip.Name}/{passLabel}] {wall:F2}s  vram={peakVram:F0}MB  segs={segCount}  vadSegs={vadSegments?.ToString() ?? "n/a"}  speechS={vadSpeechS?.ToString("F2") ?? "n/a"}");
         }
         results[clip.Name] = entry;
     }
@@ -439,10 +434,22 @@ sealed class ClipResult
     public double? TranscribeWarmS { get; set; }
     public bool? ProcessCalled { get; set; }
 
-    public void Set(string pass, double wall, double dur, double vram, double rss)
+    public void Set(bool warm, double wall, double dur, double vram, double rss)
     {
-        if (pass == "cold") { WallColdS = Math.Round(wall, 2); RtfCold = Math.Round(wall / dur, 4); PeakVramMbCold = Math.Round(vram); RamRssMbCold = Math.Round(rss); }
-        else { WallWarmS = Math.Round(wall, 2); RtfWarm = Math.Round(wall / dur, 4); PeakVramMbWarm = Math.Round(vram); RamRssMbWarm = Math.Round(rss); }
+        if (!warm)
+        {
+            WallColdS = Math.Round(wall, 2);
+            RtfCold = Math.Round(wall / dur, 4);
+            PeakVramMbCold = Math.Round(vram);
+            RamRssMbCold = Math.Round(rss);
+        }
+        else
+        {
+            WallWarmS = Math.Round(wall, 2);
+            RtfWarm = Math.Round(wall / dur, 4);
+            PeakVramMbWarm = Math.Round(vram);
+            RamRssMbWarm = Math.Round(rss);
+        }
     }
 }
 
