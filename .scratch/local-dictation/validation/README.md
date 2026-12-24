@@ -204,3 +204,12 @@ PENDING. A/B no fallback trigger fired; user ear review PENDING. Ticket 09 is no
 ear sign-off and failing-gate disposition. Test Vocabulary has all 15 acceptance terms; currency regex
 trailing-comma bug fixed; ordinal date suffix accepted for date tokens only and identifier digits
 excluded from standalone numeric tokens; `run_tier.py` accepts `--vocabulary`/`--carry`.
+
+**Prompt-assembly probe (2026-12-24, diagnostic only):** 8 formats of the single prompt string built
+from the 15 Vocabulary terms (current comma+period, comma no period, newline, `Vocabulary:` prefix,
+`Spell exactly:` prefix, per-term periods, repeated terms, semicolon) were run directly on latest
+acceptance audio + real A/B clips with shipped config otherwise identical. No variant passed gates or
+improved max clip WER (best 0.2174 ac05) / Vocabulary exact (best 17/21 = 0.8095); clean variants miss
+the same WebSocket, DATABASE_URL, HTTPS_PROXY, ENABLE_ASYNC_V2; newline caused loops/hallucination and
+triggered fallbacks. Product/harness prompt assembly unchanged. Evidence: `results/prompt-probe/`,
+report §10.

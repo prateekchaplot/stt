@@ -29,6 +29,12 @@ Vocabulary changes; A/B retained because `ac06_long` is unchanged). Results:
   condition did not occur); recorded honestly, no fallback required by §9.5 triggers.
 - **Ear review:** every transcript in regression, acceptance, and A/B is **PENDING user ear review**
   (§8 checklist). This agent cannot sign off for the user. No `{"status":"passed"}` was written.
+- **Prompt-assembly probe (diagnostic, 2026-12-24):** 8 prompt-string formats (current comma+period,
+  no trailing period, newline, `Vocabulary:` prefix, `Spell exactly:` prefix, per-term periods,
+  repeated terms, semicolon) were run directly on the latest acceptance audio and real A/B clips with
+  shipped config otherwise identical. **No variant passed the gates or improved the failing
+  max-clip/WER or Vocabulary exact rate**; best variants tied current at max WER 0.2174 and exact 17/21,
+  newline broke hard-failure/A-B checks. Product prompt assembly unchanged; details in §10.
 
 This report does not fabricate or soften a pass. Ticket 09's remaining acceptance failures are
 **max clip WER 0.2174 (`ac05_identifiers`, 15/69 errors > 0.20)** and **Vocabulary exact 17/21 = 0.8095**
@@ -464,7 +470,58 @@ then and until failing gates are resolved or explicitly dispositioned per spec/t
     worktree's gitignored `audio/` for the runs; no WAVs committed. Volatile run wall times are from
     these runs (machine/GPU load varies; not a validation gate).
 
-## 10. How to rerun
+## 10. Prompt assembly format probe (diagnostic; product unchanged)
+
+Date 2026-12-24. Motivation: after the latest re-record fixed strict Written Form (12/12) but left
+max clip content WER `ac05_identifiers` 0.2174 > 0.20 and Vocabulary exact 17/21 < 0.90, probe whether
+the Vocabulary prompt-string assembly format (spec §4.8: one prompt string assembled from terms by a
+code constant) can legitimately improve exact-term retention on the existing real-mic audio. No audio,
+references, Vocabulary terms, product code, or harness code were changed. Shipped config otherwise
+identical: Whisper.net 1.9.1, pinned fp16 GGUF turbo, Cuda12 loaded, greedy, VAD on threshold 0.5,
+carry on; A/B also ran prompt-on/carry-off per variant and reused existing prompt-off. Harness was
+invoked directly with `--prompt <variant string> --carry on` (acceptance full 10 clips + A/B
+`jargon_60` and real `ac06_long`, 12 clips) and `--carry off` on the 2 A/B clips. All variants are one
+prompt string built from the same 15 test Vocabulary terms; sizes 187–403 chars / 21–42 words, well
+under the engine ~224-token cap. Scoring used the corrected strict check; ear review remains PENDING
+(not signed). Evidence: `results/prompt-probe/summary.json` + `result-<variant>.json`.
+
+| variant | prompt shape | chars / words | acc agg WER | acc max clip WER | strict WF | Vocab exact | unspoken | machine hard | A/B loops/hallu | A/B jargon prompt-on exact (WER) vs off 3/10 (0.0792) | carry target gate | A/B fallback triggers |
+|---|---|---:|---:|---:|---|---:|---:|---|---|---|---|---|
+| **current** | `t1, t2, …, tN.` | 201 / 21 | 0.0412 | **0.2174** (ac05) | pass | **17/21 = 0.8095** | 0 | pass | pass | carry-off 8/10 (0.0594); carry-on 8/10 (0.0594) | false (both arms retain target) | none |
+| comma_no_period | `t1, t2, …, tN` | 200 / 21 | 0.0442 | 0.2319 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 8/10 (0.0594); carry-on 8/10 (0.0594) | false | none |
+| newline | `t1\nt2\n…\ntN.` | 187 / 21 | 0.2165 | 1.0000 (ac01) | pass | 9/21 = 0.4286 | 0 | **fail** | **fail** (ab_long loop `when a new idea arrives` ×3; jargon_60 dropped-sentence candidates in carry-on) | carry-off 3/10 (0.0792); carry-on 3/10 (0.4653) | false | **drop_to_initial_only=true; drop_prompt_path=true**; remove_terms=false |
+| vocab_prefix | `Vocabulary: t1, t2, …, tN.` | 213 / 22 | 0.0412 | 0.2174 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 7/10 (0.0693); carry-on 7/10 (0.0693) | false | none |
+| spell_prefix | `Spell exactly: t1, t2, …, tN.` | 216 / 23 | 0.0412 | 0.2174 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 8/10 (0.0594); carry-on 8/10 (0.0594) | false | none |
+| per_term_periods | `t1. t2. … tN.` | 201 / 21 | 0.0457 | 0.2319 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 7/10 (0.0693); carry-on 7/10 (0.0693) | false | none |
+| repeated | `t1, …, tN. t1, …, tN.` | 403 / 42 | 0.0457 | 0.2319 (ac05) | pass | 17/21 = 0.8095 | 0 | pass | pass | carry-off 7/10 (0.0693); carry-on 7/10 (0.0693) | false | none |
+| semicolon | `t1; t2; …; tN.` | 201 / 21 | 0.0457 | 0.2319 (ac05) | pass | 16/21 = 0.7619 | 0 | pass | pass | carry-off 7/10 (0.0693); carry-on 7/10 (0.0693) | false | none |
+
+Findings:
+
+- **No variant passed acceptance gates.** Every variant failed max clip content WER (best 0.2174
+  `ac05_identifiers`; others 0.2319) and Vocabulary exact (best 17/21 = 0.8095; semicolon 16/21;
+  newline 9/21). No variant reached the required ≥19/21 exact or recovered the missing terms.
+- **The four remaining vocabulary misses persist across the clean variants**: `WebSocket` and
+  `DATABASE_URL` in `ac03_jargon`; `HTTPS_PROXY` (mangled toward `HTTPS_PROXY_ENVIRMENT` /
+  `HTTPS_ProxyEnvironment` / `HTTPSProxyEnvironment`) and `ENABLE_ASYNC_V2` (mostly
+  `Enable_ASYNC_V2`) in `ac05_identifiers`. `vocab_prefix`, `spell_prefix`, and current produced
+  identical aggregate/max/Vocab metrics (0.0412 / 0.2174 / 17/21); `spell_prefix` matched current on
+  A/B too, while other variants reduced jargon exact 8/10→7/10.
+- **Newline format is harmful and triggered §9.5 fallbacks on this probe:** hard-failure candidates
+  failed (`ab_long` repetition loop; `jargon_60` dropped sentences), carry-on jargon WER 0.4653, and
+  `drop_to_initial_only` + `drop_prompt_path` triggers fired. This confirms the format is a real prompt
+  tokenization input, but it does not yield a passing alternative.
+- **Carry gate:** all variants produce `carry_retains_target=false` as literally worded because
+  prompt-on initial-only also retained the target in the A/B rows (except newline, where neither
+  retained target); no fallback trigger fired for any clean variant.
+- **Conclusion:** prompt string assembly format is not the limiting factor; the residual errors are
+  acoustic/model recognition/tokenization failures on these real-mic takes (especially ac05
+  identifiers/acronyms and two ac03 terms). **Product and harness prompt assembly were NOT changed**;
+  current `VocabularyFile.JoinPrompt` constant (`", "` join + `"."`) remains. No product-code TDD was
+  needed. Next step is user decision (accept/waive/disposition gates, or further recording/engine
+  revisit), not a prompt-format change; ear review remains PENDING.
+
+## 11. How to rerun
 
 ```powershell
 # build + tests
