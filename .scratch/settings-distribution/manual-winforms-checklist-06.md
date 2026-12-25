@@ -21,13 +21,14 @@ system-wide CUDA runtime or driver from the app during these checks.
 - [ ] `Open data folder` opens `%LOCALAPPDATA%\stt\`; `Open logs folder` opens `%LOCALAPPDATA%\stt\logs\`.
 - [ ] `THIRD-PARTY-NOTICES` viewer shows every component/license/source from `ThirdPartyNotices.RenderText()`
       (OpenAI/whisper.cpp weights, Silero VAD, Whisper.net, whisper.cpp, .NET runtime, NVIDIA CUDA EULA,
-      NVIDIA cuDNN SLA).
+      NVIDIA cuDNN SLA). In the packaged app (NVIDIA license text files next to `stt.exe`) it also shows the
+      NVIDIA license texts inline; from source without those files the license links remain as fallback.
 - [ ] If explorer or clipboard is unavailable, an inline shell error appears instead of crashing.
 
 ## Catalog and recommendation
 
 - [ ] Catalog lists exactly `large-v3-turbo fp16` and `large-v3-turbo q8_0`.
-- [ ] Each card shows exact bytes and human-readable size, peak VRAM labelled to the RTX 4060 Laptop
+- [ ] Each card shows exact bytes and human-readable size, SHA-256, peak VRAM labelled to the RTX 4060 Laptop
       reference machine, reference speed/load/clip numbers labelled to the reference machine/corpus,
       and accuracy (`0.0412 content WER (...)` for fp16, `not measured` for q8_0).
 - [ ] On a fitting GPU/disk, fp16 is marked `Recommended` and q8_0 is enabled but not recommended.
@@ -40,43 +41,52 @@ system-wide CUDA runtime or driver from the app during these checks.
 - [ ] No download starts automatically on open; all files under `models\` are unchanged until `Download`
       is clicked.
 - [ ] Click `Download` on fp16: progress bar and `Downloading <file> ... %` text appear, then a verifying
-      message; the model and shared Silero VAD (`ggml-silero-v6.2.0.bin`) are installed into `models\`.
+      message; the Transcription Model and shared Silero VAD (`ggml-silero-v6.2.0.bin`) are installed into `models\`.
 - [ ] During download, `Cancel download` (and the card `Cancel` button) cancels; no `.part` remains; an
       inline `Download cancelled.` message and `Retry` button are shown.
-- [ ] During download, click the window X: confirmation `A download is in progress. Cancel the download
-      and close Settings?` appears; Cancel keeps window and download running; Yes cancels the download and
+- [ ] During download, click the window X: confirmation `A Transcription Model download is in progress. Cancel the download
+      and close Settings?` appears; Cancel keeps window and download running; Yes cancels the download, waits for cleanup, and
       closes; no background download continues and no `.part` remains.
+- [ ] During download, closing the Settings Window via tray `Exit` also prompts/cancels/waits, or keeps the app open when declined.
 - [ ] Make a download fail with network unavailable: inline `Download failed ...` message + `Retry`;
-      existing installed models/VAD remain untouched; restoring network and clicking `Retry` installs.
+      existing installed Transcription Models/VAD remain untouched; restoring network and clicking `Retry` installs.
 - [ ] Corrupt a download so SHA-256 mismatches (or serve a wrong-sized file): inline hash/size error,
       partial removed, `Retry` works after fixing the source.
 - [ ] Fill/limit the disk so preflight fails: inline insufficient-disk error before any network call;
-      `Retry` remains available for the same model.
-- [ ] While a download is active, other model `Download`/`Use`/`Delete` buttons are disabled and the
+      `Retry` remains available for the same Transcription Model.
+- [ ] While a download is active, other Transcription Model `Download`/`Use`/`Delete` buttons are disabled and the
       `Restart stt` button is disabled.
 
 ## Silero VAD repair and first-run setup
 
-- [ ] Fresh profile: download the first model (before any Dictation Session has loaded the backend):
-      model + Silero VAD download/verify; the downloaded model becomes active; `model.file` is saved;
+- [ ] Fresh profile: download the first Transcription Model (before any Dictation Session has loaded the backend):
+      Transcription Model + Silero VAD download/verify; the downloaded Transcription Model becomes active; `model.file` is saved;
       no restart-required banner appears; closing Settings and pressing Toggle starts dictation without
-      restart (setup gate refreshed).
-- [ ] Delete/rename only `ggml-silero-v6.2.0.bin` while a model file remains, reopen Settings: installed
-      list shows the model, Silero VAD line says missing, repair message appears, `Repair Silero VAD`
+      restart (setup gate refreshed), and the first Toggle uses the downloaded Transcription Model.
+- [ ] With a usable active Transcription Model already present before backend load, downloading another
+      Transcription Model installs it inactive and does not change `model.file`.
+- [ ] Delete/rename only `ggml-silero-v6.2.0.bin` while a Transcription Model file remains, reopen Settings: installed
+      list shows the Transcription Model, Silero VAD line says missing, repair message appears, `Repair Silero VAD`
       button is visible; clicking it downloads/verifies only Silero VAD and clears the repair message.
+      On unsupported/non-fitting hardware, `Repair Silero VAD` is unavailable/denied.
 
-## Installed models, switching, deletion, and restart
+## Installed Transcription Models, switching, deletion, and restart
 
-- [ ] Installed list shows each catalog model with state and exact byte size (`Active`, `Installed`,
+- [ ] Installed list shows each catalog Transcription Model with state and exact byte size (`Active`, `Installed`,
       `Partial`, or omitted when missing and inactive); Silero VAD line shows installed/missing size.
-- [ ] Download a second model while the backend has already been loaded by a Dictation Session: it is
+- [ ] Download a second Transcription Model while the backend has already been loaded by a Dictation Session: it is
       installed inactive; `Use` becomes enabled. Clicking `Use` writes `model.file` in `config.json`,
       immediately shows the restart-required banner and `Restart stt` button, and logs activation.
+- [ ] Switching back to the loaded Transcription Model clears the restart-required banner.
 - [ ] External same-key edit to `model.file` while Settings is open and then `Use`: Reload / Overwrite /
       Cancel prompt appears; Cancel/Reload leave the external file intact and show inline error.
-- [ ] `Delete` on an inactive model prompts for confirmation; Cancel leaves file and shared VAD untouched;
-      Confirm deletes only that GGUF and keeps Silero VAD and the active model.
-- [ ] Active model row has `Delete (active)` disabled; invoking the command path directly never deletes it.
+- [ ] If saving `model.file` fails (config read-only/locked), inline error + `Retry` appears; unlocking and clicking Retry activates.
+- [ ] `Delete` on an inactive Transcription Model prompts for confirmation; Cancel leaves file and shared VAD untouched;
+      Confirm deletes only that GGML `.bin` file and keeps Silero VAD and the active Transcription Model.
+- [ ] If delete fails (file locked), inline error + `Retry` appears; unlocking and clicking Retry deletes.
+- [ ] Active Transcription Model row has `Delete (active)` disabled; invoking the command path directly never deletes it.
+      After switching A→B before restart, A is still protected from deletion because the backend still has it loaded.
+- [ ] An installed non-fitting Transcription Model has `Use` disabled with a VRAM/disk reason; invoking activation directly is denied.
 - [ ] `Restart stt` is enabled while idle and no download is active; clicking it asks the service restart
       coordinator to relaunch the app. It is disabled during a Dictation Session and during a download.
 - [ ] If the restart coordinator is unavailable/throws, an inline error appears; the app stays open and

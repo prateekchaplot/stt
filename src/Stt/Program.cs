@@ -108,7 +108,10 @@ internal static class Program
         tray.SetHotkey(hotkeyBinding.ActiveLabel);
         log.Info($"tray: active hotkey={hotkeyBinding.ActiveLabel}");
 
-        using var backend = new LocalWhisperBackend(LocalWhisperBackendOptions.FromConfig(config), log);
+        SettingsService? settingsRef = null;
+        using var backend = new LocalWhisperBackend(
+            () => LocalWhisperBackendOptions.FromConfig(settingsRef?.CurrentConfig ?? config),
+            log);
         var sessionFeedback = new TraySessionFeedback(tray, form);
         using var controller = CreateController(config, backend, sessionFeedback, log, vocabulary.Prompt);
         using var vocabularySaver = new VocabularyAutoSaver(vocabularyStore, vocabulary, log);
@@ -146,12 +149,18 @@ internal static class Program
             exePath,
             vocabularySaver,
             restartCoordinator,
-            log);
+            log,
+            () => backend.IsLoaded &&
+                  backend.LoadedModelPath is { } loadedModelPath &&
+                  backend.LoadedRuntime is { } loadedRuntime
+                ? new LoadedBackendState(loadedModelPath, loadedRuntime)
+                : null);
+        settingsRef = settings;
         settings.ActiveHotkeyChanged += gesture => tray.SetHotkey(gesture.ToString());
 
         var catalog = ModelCatalog.Default;
         using var provisioning = ModelProvisioningService.CreateDefault(paths, log);
-        var installedModelStore = new InstalledModelStore(paths, catalog, configStore, log);
+        var installedModelStore = new InstalledModelStore(paths, catalog, settings, log);
         using var modelsDiagnostics = new ModelsDiagnosticsPresenter(
             settings,
             catalog,
@@ -161,8 +170,10 @@ internal static class Program
             paths,
             version,
             new SystemModelsDiagnosticsShell(),
-            log,
-            () => backend.IsLoaded);
+            log)
+        {
+            UiThreadInvoke = action => InvokeOnUiThreadAsync(form, action),
+        };
 
         using var presenter = new SettingsPresenter(settings, setupState, log, modelsDiagnostics);
         modelsDiagnostics.SetupStateChanged += state =>
@@ -176,6 +187,41 @@ internal static class Program
             p => new SettingsForm(p, form, modelsDiagnostics),
             message => tray.ShowNotification("stt", message, ToolTipIcon.Warning),
             log);
+        var allowMainClose = false;
+        var mainCloseChecking = false;
+        form.FormClosing += async (_, e) =>
+        {
+            if (allowMainClose ||
+                e.CloseReason is CloseReason.WindowsShutDown
+                    or CloseReason.ApplicationExitCall
+                    or CloseReason.TaskManagerClosing)
+            {
+                return;
+            }
+
+            if (!settingsCoordinator.IsWindowOpen)
+                return;
+
+            e.Cancel = true;
+            if (mainCloseChecking)
+                return;
+
+            mainCloseChecking = true;
+            try
+            {
+                if (await settingsCoordinator.TryCloseWindowAsync())
+                {
+                    if (form.IsDisposed)
+                        return;
+                    allowMainClose = true;
+                    form.Close();
+                }
+            }
+            finally
+            {
+                mainCloseChecking = false;
+            }
+        };
         tray.SettingsRequested += (_, _) =>
         {
             try
@@ -368,6 +414,38 @@ internal static class Program
                 // App is shutting down; the second launch still exits cleanly.
             }
         };
+    }
+
+    private static Task InvokeOnUiThreadAsync(Form form, Func<Task> action)
+    {
+        if (form.IsDisposed)
+            return Task.CompletedTask;
+
+        if (!form.InvokeRequired)
+            return action();
+
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            form.BeginInvoke(new Action(async () =>
+            {
+                try
+                {
+                    await action();
+                    tcs.TrySetResult();
+                }
+                catch (Exception ex)
+                {
+                    tcs.TrySetException(ex);
+                }
+            }));
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+        {
+            tcs.TrySetResult();
+        }
+
+        return tcs.Task;
     }
 
     private static void NotifyConfigInvalid(ConfigLoadResult configResult, TrayIconController tray, IAppLog log)

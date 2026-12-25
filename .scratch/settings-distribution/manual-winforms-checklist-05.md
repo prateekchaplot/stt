@@ -23,14 +23,14 @@ Automated WinForms UI automation is out of scope; verify these controls by hand 
 
 - [ ] Remove/rename the active Transcription Model file and start the app: Settings Window auto-opens; tray icon
       remains in the normal idle state (no new tray state or error icon).
-- [ ] With model present but sibling Silero VAD missing (`ggml-silero-v6.2.0.bin` next to the active model), start
+- [ ] With the active Transcription Model present but sibling Silero VAD missing (`ggml-silero-v6.2.0.bin` next to the active Transcription Model), start
       the app: Settings Window auto-opens with setup text; tray stays idle.
 - [ ] On a machine with no NVIDIA GPU or missing bundled CUDA runtime DLLs: Settings auto-opens and shows hardware
       guidance; tray stays idle.
 - [ ] Close Settings without setting up: app remains in tray. Press Toggle: tray state becomes failed and the
       notification says `not set up — open Settings`; no Dictation Session starts.
 - [ ] Same Toggle refusal/notification for unsupported hardware.
-- [ ] When setup becomes ready (model/VAD present and supported hardware), Toggle starts a session normally
+- [ ] When setup becomes ready (Transcription Model/VAD present and supported hardware), Toggle starts a session normally
       (ticket 06 must refresh `SetupGate` after a successful first-run download).
 
 ## General tab controls
@@ -52,8 +52,9 @@ Automated WinForms UI automation is out of scope; verify these controls by hand 
       3600 are rejected/reverted with inline error. Valid changes apply live to the next Silence Rule evaluation
       without restart.
 - [ ] `Reset General settings` prompts for confirmation; Cancel leaves everything unchanged. Confirm resets only
-      hotkey, autostart, and silence timeout to defaults. Verify Vocabulary content, `model.file`, `beamSize`,
-      `silence.rmsThreshold`, `vad.threshold`, other file-only keys, and unknown keys in `config.json` are untouched.
+      hotkey, autostart, and silence timeout to defaults. Verify Vocabulary content, Transcription Model selection
+      (`model.file`), `beamSize`, `silence.rmsThreshold`, `vad.threshold`, other file-only keys, and unknown keys in
+      `config.json` are untouched.
 - [ ] If Reset's default hotkey probe fails, the old hotkey remains with an inline error while the other General
       fields still reset.
 
@@ -88,10 +89,9 @@ Automated WinForms UI automation is out of scope; verify these controls by hand 
 
 ## Models & Diagnostics tab placeholder and ticket 06 seams
 
-- [ ] Third tab is present and titled `Models & Diagnostics`; placeholder content is shown until ticket 06 fills
-      `SettingsForm.ModelsDiagnosticsHost`.
+- [ ] Third tab is present and titled `Models & Diagnostics`; placeholder content is shown if no Models presenter is supplied.
 - [ ] Ticket 06 wires `ISettingsDownloadGuard` into `SettingsPresenter`: while a download is active, closing the
-      window prompts to cancel the download; Cancel keeps the window/download running; confirm cancels it and
-      closes with no background download.
+      window prompts to cancel the download; Cancel keeps the window/download running; confirm cancels it, waits
+      for partial-file cleanup, and closes with no background download. Tray Exit/owner close uses the same guard.
 - [ ] Ticket 06 updates `SetupGate.Update`/`SettingsPresenter.UpdateSetupState` after first-run download so Toggle
       unblocks without restart (first-run before backend load).

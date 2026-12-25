@@ -142,8 +142,12 @@ public sealed class SettingsServiceTests
 
     private sealed class Harness : IDisposable
     {
-        public Harness(ISessionRuntime? session = null, string? initialVocabularyText = null)
+        public Harness(
+            ISessionRuntime? session = null,
+            string? initialVocabularyText = null,
+            Func<LoadedBackendState?>? loadedBackend = null)
         {
+            LoadedBackendProvider = loadedBackend;
             Temp = new TempDirectory();
             Log = new RecordingLog();
             ConfigPath = Path.Combine(Temp.Path, "config.json");
@@ -172,8 +176,11 @@ public sealed class SettingsServiceTests
                 ExePath,
                 Saver,
                 Restart,
-                Log);
+                Log,
+                loadedBackend);
         }
+
+        public Func<LoadedBackendState?>? LoadedBackendProvider { get; }
 
         public TempDirectory Temp { get; }
         public RecordingLog Log { get; }
@@ -530,6 +537,79 @@ public sealed class SettingsServiceTests
         Assert.True(h.Service.RestartRequired);
         Assert.Equal(new[] { true }, changes);
         Assert.Equal(BackendRuntime.Cpu, h.ReadConfigFile().Backend.Runtime);
+    }
+
+    [Fact]
+    public void Restart_required_uses_loaded_backend_baseline_and_switching_back_clears_it()
+    {
+        LoadedBackendState? loaded = null;
+        using var h = new Harness(loadedBackend: () => loaded);
+        var changed = Path.Combine(h.Temp.Path, "models", "changed.bin");
+        var stable = Path.Combine(h.Temp.Path, "models", "loaded.bin");
+
+        var preLoad = h.Service.SetModelFile(changed);
+        Assert.Equal(SettingsApplyStatus.Applied, preLoad.Status);
+        Assert.False(preLoad.RestartRequired);
+        Assert.False(h.Service.RestartRequired);
+
+        loaded = new LoadedBackendState(stable, BackendRuntime.Cuda);
+        var switchedAway = h.Service.SetModelFile(h.InitialConfig.Model.File);
+        Assert.True(switchedAway.RestartRequired);
+        Assert.True(h.Service.RestartRequired);
+
+        var backToLoaded = h.Service.SetModelFile(stable);
+        Assert.False(backToLoaded.RestartRequired);
+        Assert.False(h.Service.RestartRequired);
+        Assert.Equal(stable, h.Service.LoadedModelPath);
+    }
+
+    [Fact]
+    public void Hotkey_conflict_reload_adopts_external_hotkey_into_live_binding_and_notifies()
+    {
+        using var h = new Harness();
+        var notified = new List<HotkeyGesture>();
+        h.Service.ActiveHotkeyChanged += notified.Add;
+        File.WriteAllText(h.ConfigPath, File.ReadAllText(h.ConfigPath).Replace("\"Ctrl+Alt+D\"", "\"Ctrl+Alt+E\""));
+
+        var result = h.Service.SetHotkey("Ctrl+Shift+K", _ => ConfigConflictDecision.Reload);
+
+        Assert.Equal(SettingsApplyStatus.ConfigReloaded, result.Status);
+        Assert.Equal("Ctrl+Alt+E", h.Service.CurrentConfig.Hotkey.ToString());
+        Assert.Equal("Ctrl+Alt+E", h.Hotkeys.ActiveGesture!.ToString());
+        Assert.Equal("Ctrl+Alt+E", h.Registrar.Registered);
+        Assert.Equal("Ctrl+Alt+E", result.ActiveHotkey!.ToString());
+        Assert.Contains(notified, gesture => gesture.ToString() == "Ctrl+Alt+E");
+    }
+
+    [Fact]
+    public void Hotkey_conflict_reload_while_suspended_rearms_external_hotkey_on_close()
+    {
+        using var h = new Harness();
+        Assert.True(h.Service.TryOpenSettings().Opened);
+        File.WriteAllText(h.ConfigPath, File.ReadAllText(h.ConfigPath).Replace("\"Ctrl+Alt+D\"", "\"Ctrl+Alt+E\""));
+
+        var result = h.Service.SetHotkey("Ctrl+Shift+K", _ => ConfigConflictDecision.Reload);
+
+        Assert.Equal(SettingsApplyStatus.ConfigReloaded, result.Status);
+        Assert.Equal("Ctrl+Alt+E", h.Hotkeys.ActiveGesture!.ToString());
+        Assert.Null(h.Registrar.Registered);
+        Assert.True(h.Service.CloseSettings().HotkeyRearmed);
+        Assert.Equal("Ctrl+Alt+E", h.Registrar.Registered);
+    }
+
+    [Fact]
+    public void Autostart_conflict_reload_syncs_shortcut_to_external_config_value()
+    {
+        using var h = new Harness();
+        File.WriteAllText(h.ConfigPath, File.ReadAllText(h.ConfigPath).Replace("\"autostart\": true", "\"autostart\": false"));
+
+        var result = h.Service.SetAutostart(true, _ => ConfigConflictDecision.Reload);
+
+        Assert.Equal(SettingsApplyStatus.ConfigReloaded, result.Status);
+        Assert.False(h.Service.CurrentConfig.Autostart);
+        Assert.False(result.EffectiveAutostart);
+        Assert.False(h.Autostart.Calls[^1].Enabled);
+        Assert.False(h.ReadConfigFile().Autostart);
     }
 
     [Fact]

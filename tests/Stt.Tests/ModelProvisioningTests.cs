@@ -107,6 +107,41 @@ public sealed class ModelProvisioningTests
     }
 
     [Fact]
+    public async Task Progress_reports_are_throttled_for_large_payloads_and_include_completion()
+    {
+        using var temp = new TempDirectory();
+        var paths = AppPaths.ForRoot(temp.Path);
+        var payload = new byte[10 * 1024 * 1024];
+        var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(payload)).ToLowerInvariant();
+        var entry = ModelCatalog.Fp16Entry with
+        {
+            Id = "large-payload",
+            DisplayName = "large payload",
+            FileName = "ggml-large-payload.bin",
+            DownloadUrl = new Uri("https://example.test/models/ggml-large-payload.bin"),
+            ExactBytes = payload.LongLength,
+            Sha256 = sha,
+        };
+        var vad = ModelTestData.VadArtifact("vad!");
+        var source = new FakeDownloadSource();
+        source.Serve(entry.DownloadUrl, payload);
+        source.ServeText(vad.DownloadUrl, "vad!");
+        var progress = new RecordingProgress();
+        using var service = new ModelProvisioningService(
+            paths, source, new FakeDiskSpaceProbe(), new RecordingLog(), options: null, vadArtifact: vad);
+
+        var result = await service.ProvisionAsync(entry, progress);
+
+        Assert.Equal(ModelProvisioningStatus.Installed, result.Status);
+        var modelProgress = progress.Items
+            .Where(p => p.Artifact == ModelProvisioningArtifact.TranscriptionModel &&
+                        p.Stage == ModelProvisioningStage.Downloading)
+            .ToArray();
+        Assert.InRange(modelProgress.Length, 2, 105);
+        Assert.Contains(modelProgress, p => p.BytesReceived == entry.ExactBytes);
+    }
+
+    [Fact]
     public async Task Hash_mismatch_deletes_partial_returns_typed_error_and_can_be_retried()
     {
         using var temp = new TempDirectory();

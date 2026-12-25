@@ -9,4 +9,7 @@ public interface ISettingsDownloadGuard
     bool IsDownloadActive { get; }
 
     void CancelDownload();
+
+    /// <summary>Cancels any active download and waits for its partial-file cleanup to complete.</summary>
+    Task WaitForDownloadToStopAsync();
 }

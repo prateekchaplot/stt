@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using Stt.Io;
 
 namespace Stt.Hardware;
 
@@ -31,10 +32,14 @@ public static class CudaRuntimeFiles
 public sealed class WindowsHardwareProbe : IHardwareProbe
 {
     private readonly string _runtimeDirectory;
+    private readonly Func<string, string?> _getEnvironmentVariable;
 
-    public WindowsHardwareProbe(string? runtimeDirectory = null)
+    public WindowsHardwareProbe(
+        string? runtimeDirectory = null,
+        Func<string, string?>? getEnvironmentVariable = null)
     {
         _runtimeDirectory = runtimeDirectory ?? AppContext.BaseDirectory;
+        _getEnvironmentVariable = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
     }
 
     public NvidiaGpuInfo? DetectNvidiaGpu()
@@ -70,23 +75,44 @@ public sealed class WindowsHardwareProbe : IHardwareProbe
     public IReadOnlyList<string> FindMissingCudaRuntimeFiles()
     {
         var missing = new List<string>();
+        var pathDirectories = ResolvePathDirectories();
         foreach (var fileName in CudaRuntimeFiles.Required)
         {
-            if (!File.Exists(Path.Combine(_runtimeDirectory, fileName)))
-                missing.Add(fileName);
+            if (ExistsInAppDirectory(fileName))
+                continue;
+            if (pathDirectories.Any(directory => File.Exists(Path.Combine(directory, fileName))))
+                continue;
+            missing.Add(fileName);
         }
 
         return missing;
+    }
+
+    private bool ExistsInAppDirectory(string fileName) =>
+        File.Exists(Path.Combine(_runtimeDirectory, fileName));
+
+    private IReadOnlyList<string> ResolvePathDirectories()
+    {
+        var path = _getEnvironmentVariable("PATH");
+        if (string.IsNullOrWhiteSpace(path))
+            return Array.Empty<string>();
+
+        var directories = new List<string>();
+        foreach (var rawEntry in path.Split(Path.PathSeparator))
+        {
+            var entry = rawEntry.Trim().Trim('"');
+            if (entry.Length > 0)
+                directories.Add(entry);
+        }
+
+        return directories;
     }
 
     public long GetFreeDiskBytes(string directory)
     {
         try
         {
-            var root = Path.GetPathRoot(Path.GetFullPath(directory));
-            if (string.IsNullOrEmpty(root))
-                return 0;
-            return new DriveInfo(root).AvailableFreeSpace;
+            return DiskSpace.GetFreeBytes(directory);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {

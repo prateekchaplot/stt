@@ -109,9 +109,6 @@ public sealed class SettingsConfigStore
         if (!double.IsFinite(timeoutSeconds) || timeoutSeconds < 0)
             return Invalid(ConfigField.SilenceTimeoutSeconds, "silence.timeoutSeconds must be a finite value >= 0.");
 
-        if (timeoutSeconds == 0)
-            timeoutSeconds = 0;
-
         return SaveField(
             ConfigField.SilenceTimeoutSeconds,
             JsonValue.Create(timeoutSeconds),
@@ -122,7 +119,7 @@ public sealed class SettingsConfigStore
         string modelFile,
         Func<ConfigConflict, ConfigConflictDecision>? resolveConflict = null)
     {
-        if (!IsValidModelFile(modelFile))
+        if (!ConfigFields.IsValidModelFile(modelFile))
             return Invalid(ConfigField.ModelFile, "model.file must be a fully qualified path.");
 
         return SaveField(ConfigField.ModelFile, JsonValue.Create(modelFile), resolveConflict);
@@ -144,7 +141,7 @@ public sealed class SettingsConfigStore
             }
             catch (Exception ex)
             {
-                _log.Error($"config: failed to read before saving {FieldName(field)}", ex);
+                _log.Error($"config: failed to read before saving {ConfigFields.Name(field)}", ex);
                 return new ConfigWriteResult(ConfigWriteStatus.ReadFailed, _current, Error: ex);
             }
 
@@ -155,7 +152,7 @@ public sealed class SettingsConfigStore
             }
             catch (JsonException ex)
             {
-                _log.Error($"config: failed to parse before saving {FieldName(field)}", ex);
+                _log.Error($"config: failed to parse before saving {ConfigFields.Name(field)}", ex);
                 return new ConfigWriteResult(ConfigWriteStatus.ParseFailed, _current, Error: ex);
             }
 
@@ -191,7 +188,7 @@ public sealed class SettingsConfigStore
             }
             catch (Exception ex)
             {
-                _log.Error($"config: failed to serialize after editing {FieldName(field)}", ex);
+                _log.Error($"config: failed to serialize after editing {ConfigFields.Name(field)}", ex);
                 return new ConfigWriteResult(ConfigWriteStatus.WriteFailed, _current, Error: ex);
             }
 
@@ -201,14 +198,14 @@ public sealed class SettingsConfigStore
             }
             catch (Exception ex)
             {
-                _log.Error($"config: failed to write {FieldName(field)}", ex);
+                _log.Error($"config: failed to write {ConfigFields.Name(field)}", ex);
                 return new ConfigWriteResult(ConfigWriteStatus.WriteFailed, _current, Error: ex);
             }
 
             var parsed = ConfigParser.Parse(mergedJson, _log);
             _current = parsed.Config;
             _snapshot![field] = GetRaw(root, field);
-            _log.Info($"config: saved {FieldName(field)}");
+            _log.Info($"config: saved {ConfigFields.Name(field)}");
             return new ConfigWriteResult(ConfigWriteStatus.Saved, parsed.Config);
         }
     }
@@ -264,20 +261,15 @@ public sealed class SettingsConfigStore
 
     private ConfigWriteResult Invalid(ConfigField field, string message)
     {
-        _log.Error($"config: rejected {FieldName(field)}: {message}");
+        _log.Error($"config: rejected {ConfigFields.Name(field)}: {message}");
         return new ConfigWriteResult(ConfigWriteStatus.InvalidValue, _current, Message: message);
     }
 
     private static string? GetRaw(JsonObject root, ConfigField field)
     {
-        return field switch
-        {
-            ConfigField.Hotkey => root["hotkey"]?.ToJsonString(CompactJsonOptions),
-            ConfigField.Autostart => root["autostart"]?.ToJsonString(CompactJsonOptions),
-            ConfigField.SilenceTimeoutSeconds => GetSectionValue(root, "silence", "timeoutSeconds")?.ToJsonString(CompactJsonOptions),
-            ConfigField.ModelFile => GetSectionValue(root, "model", "file")?.ToJsonString(CompactJsonOptions),
-            _ => null,
-        };
+        var (section, key) = ConfigFields.Location(field);
+        var value = section is null ? root[key] : GetSectionValue(root, section, key);
+        return value?.ToJsonString(CompactJsonOptions);
     }
 
     private static JsonNode? GetSectionValue(JsonObject root, string sectionName, string key)
@@ -287,23 +279,15 @@ public sealed class SettingsConfigStore
 
     private static bool TrySetField(JsonObject root, ConfigField field, JsonNode? value, out string? error)
     {
-        error = null;
-        switch (field)
+        var (section, key) = ConfigFields.Location(field);
+        if (section is null)
         {
-            case ConfigField.Hotkey:
-                root["hotkey"] = value;
-                return true;
-            case ConfigField.Autostart:
-                root["autostart"] = value;
-                return true;
-            case ConfigField.SilenceTimeoutSeconds:
-                return TrySetSectionValue(root, "silence", "timeoutSeconds", value, out error);
-            case ConfigField.ModelFile:
-                return TrySetSectionValue(root, "model", "file", value, out error);
-            default:
-                error = $"Unknown config field '{field}'.";
-                return false;
+            root[key] = value;
+            error = null;
+            return true;
         }
+
+        return TrySetSectionValue(root, section, key, value, out error);
     }
 
     private static bool TrySetSectionValue(
@@ -331,25 +315,4 @@ public sealed class SettingsConfigStore
         section[key] = value;
         return true;
     }
-
-    private static bool IsValidModelFile(string? candidate)
-    {
-        if (string.IsNullOrWhiteSpace(candidate))
-            return false;
-
-        var expanded = PathExpansion.Expand(candidate);
-        if (expanded.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
-            return false;
-
-        return Path.IsPathFullyQualified(expanded);
-    }
-
-    private static string FieldName(ConfigField field) => field switch
-    {
-        ConfigField.Hotkey => "hotkey",
-        ConfigField.Autostart => "autostart",
-        ConfigField.SilenceTimeoutSeconds => "silence.timeoutSeconds",
-        ConfigField.ModelFile => "model.file",
-        _ => field.ToString(),
-    };
 }

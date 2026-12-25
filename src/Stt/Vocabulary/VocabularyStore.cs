@@ -55,43 +55,28 @@ public sealed class VocabularyStore
     {
         lock (_gate)
         {
-            if (!File.Exists(_path))
+            var seed = VocabularyFile.SeedIfMissing(_path, _log, out var seedError);
+            if (seed == VocabularyFile.VocabularySeedOutcome.Failed)
             {
-                try
-                {
-                    AtomicFile.WriteAllText(_path, VocabularyFile.Header);
-                    _log.Info("vocabulary: wrote header template");
-                }
-                catch (Exception ex)
-                {
-                    _log.Error("vocabulary: failed to seed vocabulary file", ex);
-                    return new VocabularyLoadResult(
-                        VocabularyLoadStatus.Failed,
-                        VocabularyFile.Analyze(string.Empty),
-                        ex);
-                }
-
-                return new VocabularyLoadResult(
-                    VocabularyLoadStatus.Seeded,
-                    VocabularyFile.Analyze(VocabularyFile.Header));
-            }
-
-            string content;
-            try
-            {
-                content = File.ReadAllText(_path, Encoding.UTF8);
-            }
-            catch (Exception ex)
-            {
-                _log.Error("vocabulary: failed to read vocabulary file", ex);
                 return new VocabularyLoadResult(
                     VocabularyLoadStatus.Failed,
                     VocabularyFile.Analyze(string.Empty),
-                    ex);
+                    seedError);
+            }
+
+            if (!VocabularyFile.TryReadContent(_path, _log, out var content, out var readError))
+            {
+                return new VocabularyLoadResult(
+                    VocabularyLoadStatus.Failed,
+                    VocabularyFile.Analyze(string.Empty),
+                    readError);
             }
 
             var analyzed = VocabularyFile.Analyze(content);
-            LogContent("loaded", analyzed);
+            if (seed == VocabularyFile.VocabularySeedOutcome.Seeded)
+                return new VocabularyLoadResult(VocabularyLoadStatus.Seeded, analyzed);
+
+            VocabularyFile.LogContent("loaded", analyzed, _log);
             return new VocabularyLoadResult(VocabularyLoadStatus.Loaded, analyzed);
         }
     }
@@ -112,22 +97,8 @@ public sealed class VocabularyStore
                 return new VocabularySaveResult(VocabularySaveStatus.WriteFailed, analyzed, ex);
             }
 
-            LogContent("saved", analyzed);
+            VocabularyFile.LogContent("saved", analyzed, _log);
             return new VocabularySaveResult(VocabularySaveStatus.Saved, analyzed);
-        }
-    }
-
-    private void LogContent(string action, VocabularyContent content)
-    {
-        _log.Info(
-            $"vocabulary: {action} terms={content.TermCount} chars={content.CharacterCount} " +
-            $"prompt={(content.Prompt is null ? "off" : "on")}");
-        if (content.ExceedsSizeWarning)
-        {
-            _log.Info(
-                $"vocabulary: warning: file exceeds {VocabularyFile.SizeWarningThreshold} chars " +
-                $"(rough token-size proxy; engine may truncate prompt); " +
-                $"terms={content.TermCount} chars={content.CharacterCount}");
         }
     }
 }

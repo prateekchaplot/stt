@@ -107,12 +107,28 @@ public sealed class ModelRankingTests
     public void Exact_vram_and_disk_boundaries_count_as_fitting()
     {
         var fp16 = ModelCatalog.Fp16Entry;
+        var requiredDisk = fp16.ExactBytes + SileroVadArtifact.ExactBytes;
         var ranking = ModelCatalogRanker.Rank(
             ModelCatalog.Default,
-            SupportedHardware(fp16.PeakVramMb, fp16.ExactBytes));
+            SupportedHardware(fp16.PeakVramMb, requiredDisk));
 
         Assert.True(ranking.Models.Single(m => m.Model.Id == fp16.Id).IsEnabled);
         Assert.Equal(fp16.Id, ranking.Recommended!.Id);
+    }
+
+    [Fact]
+    public void Disk_fit_includes_silero_vad_bytes()
+    {
+        var fp16 = ModelCatalog.Fp16Entry;
+        var ranking = ModelCatalogRanker.Rank(
+            ModelCatalog.Default,
+            SupportedHardware(Rtx4060VramMb, fp16.ExactBytes + SileroVadArtifact.ExactBytes - 1));
+
+        var fit = ranking.Models.Single(m => m.Model.Id == fp16.Id);
+
+        Assert.False(fit.IsEnabled);
+        Assert.Equal(ModelAvailability.InsufficientDisk, fit.Availability);
+        Assert.Contains("Silero VAD", fit.DisabledReason);
     }
 
     [Fact]

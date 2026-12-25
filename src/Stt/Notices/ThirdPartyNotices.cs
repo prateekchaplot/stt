@@ -16,16 +16,22 @@ public sealed record ThirdPartyNotice(
 /// </summary>
 public static class ThirdPartyNotices
 {
+    public static IReadOnlyList<string> PackagedNvidiaLicenseFiles { get; } = Array.AsReadOnly(new[]
+    {
+        "LICENSE-NVIDIA-CUDA-EULA.txt",
+        "LICENSE-NVIDIA-CUDNN-SLA.txt",
+    });
+
     public static IReadOnlyList<ThirdPartyNotice> All { get; } = Array.AsReadOnly(new[]
     {
         new ThirdPartyNotice(
             Id: "openai-whisper-weights",
-            Component: "OpenAI Whisper / whisper.cpp model weights",
+            Component: "OpenAI Whisper / whisper.cpp Transcription Model weights",
             License: "MIT (OpenAI Whisper and whisper.cpp)",
             SourceUrl: "https://huggingface.co/ggerganov/whisper.cpp",
             LicenseUrl: "https://github.com/openai/whisper/blob/main/LICENSE",
             Notes:
-                "large-v3-turbo GGUF transcription model weights (fp16 and q8_0) are downloaded from " +
+                "large-v3-turbo GGML Transcription Model weights (.bin, fp16 and q8_0) are downloaded from " +
                 "ggerganov/whisper.cpp on Hugging Face and converted from OpenAI Whisper weights."),
         new ThirdPartyNotice(
             Id: "silero-vad",
@@ -34,7 +40,7 @@ public static class ThirdPartyNotices
             SourceUrl: "https://github.com/snakers4/silero-vad",
             LicenseUrl: "https://github.com/snakers4/silero-vad/blob/master/LICENSE",
             Notes:
-                "Silero VAD model ggml-silero-v6.2.0.bin is downloaded from " +
+                "Silero VAD weights ggml-silero-v6.2.0.bin are downloaded from " +
                 "https://huggingface.co/ggml-org/whisper-vad."),
         new ThirdPartyNotice(
             Id: "whisper-net",
@@ -79,7 +85,11 @@ public static class ThirdPartyNotices
                 "Bundled cuDNN 9 runtime DLLs (cudnn*_9.dll) distributed under the NVIDIA cuDNN SLA."),
     });
 
-    public static string RenderText()
+    /// <summary>
+    /// Renders the notices manifest plus packaged NVIDIA license texts when present next to the
+    /// app; otherwise the manifest's NVIDIA license links remain the fallback.
+    /// </summary>
+    public static string RenderText(string? licenseDirectory = null)
     {
         var builder = new StringBuilder();
         builder.AppendLine("stt - THIRD-PARTY NOTICES");
@@ -91,6 +101,27 @@ public static class ThirdPartyNotices
             builder.AppendLine(notice.Notes);
             builder.AppendLine("Source: " + notice.SourceUrl);
             builder.AppendLine("License text: " + notice.LicenseUrl);
+            builder.AppendLine();
+        }
+
+        var directory = licenseDirectory ?? AppContext.BaseDirectory;
+        foreach (var fileName in PackagedNvidiaLicenseFiles)
+        {
+            var path = Path.Combine(directory, fileName);
+            string text;
+            try
+            {
+                if (!File.Exists(path))
+                    continue;
+                text = File.ReadAllText(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+
+            builder.AppendLine("=== Packaged license text: " + fileName + " ===");
+            builder.AppendLine(text);
             builder.AppendLine();
         }
 

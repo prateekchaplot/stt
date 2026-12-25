@@ -10,6 +10,9 @@ public interface ISettingsWindow
     void ShowAndActivate();
 
     void ActivateExisting();
+
+    /// <summary>Closes after the presenter close guard has already approved the close.</summary>
+    void CloseWithoutGuard();
 }
 
 /// <summary>
@@ -74,6 +77,26 @@ public sealed class SettingsWindowCoordinator : IDisposable
         _log.Info($"settings: opening window trigger={trigger}");
         window.ShowAndActivate();
         return result;
+    }
+
+    /// <summary>
+    /// Runs the Settings close guard (download cancel/wait, unwritten Vocabulary, failed write
+    /// warnings) for the open window and closes it only when approved. Used by tray Exit and
+    /// app shutdown paths before the owner form closes.
+    /// </summary>
+    public async Task<bool> TryCloseWindowAsync()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var window = _window;
+        if (window is null)
+            return true;
+
+        if (!await _presenter.TryCloseAsync())
+            return false;
+
+        if (_window == window)
+            window.CloseWithoutGuard();
+        return true;
     }
 
     private void OnWindowClosed()

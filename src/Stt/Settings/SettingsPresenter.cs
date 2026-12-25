@@ -15,7 +15,7 @@ public static class SettingsUiMessages
         "change cancelled — config.json has a newer value for this setting";
     public const string VocabularySaveFailed = "could not save vocabulary — retry";
     public const string VocabularySizeWarning =
-        "Vocabulary exceeds 1,500 characters — the engine may truncate the bias prompt.";
+        "Vocabulary exceeds 1,500 characters — the Transcription Backend may truncate the bias prompt.";
     public const string ResetConfirm =
         "Reset General settings to defaults (hotkey, autostart, and silence timeout)? " +
         "Vocabulary and Transcription Model settings are not changed.";
@@ -24,7 +24,7 @@ public static class SettingsUiMessages
     public const string VocabularySaveFailedCloseConfirm =
         "Vocabulary could not be saved. Close Settings anyway?";
     public const string DownloadCloseConfirm =
-        "A download is in progress. Cancel the download and close Settings?";
+        "A Transcription Model download is in progress. Cancel the download and close Settings?";
     public const string HotkeyRearmFailed = "could not re-arm the Toggle hotkey — restart stt";
     public const string SilenceTimeoutInvalid =
         "silence.timeoutSeconds must be between 0 and 3600 in 0.5 s steps.";
@@ -44,10 +44,10 @@ public sealed class SettingsPresenter : IDisposable
     private readonly SettingsService _service;
     private readonly IAppLog _log;
     private readonly ISettingsDownloadGuard? _downloadGuard;
+    private readonly FieldAttempt<string> _hotkeyAttempt = new();
+    private readonly FieldAttempt<bool> _autostartAttempt = new();
+    private readonly FieldAttempt<double> _silenceAttempt = new();
     private SetupState _setupState;
-    private string? _lastHotkeyAttempt;
-    private bool? _lastAutostartAttempt;
-    private double? _lastSilenceAttempt;
     private bool _disposed;
 
     public SettingsPresenter(
@@ -102,17 +102,17 @@ public sealed class SettingsPresenter : IDisposable
 
     public bool IsDownloadInProgress => _downloadGuard?.IsDownloadActive ?? false;
 
-    public string? HotkeyError { get; private set; }
+    public string? HotkeyError => _hotkeyAttempt.Error;
 
-    public bool CanRetryHotkey { get; private set; }
+    public bool CanRetryHotkey => _hotkeyAttempt.CanRetry;
 
-    public string? AutostartError { get; private set; }
+    public string? AutostartError => _autostartAttempt.Error;
 
-    public bool CanRetryAutostart { get; private set; }
+    public bool CanRetryAutostart => _autostartAttempt.CanRetry;
 
-    public string? SilenceTimeoutError { get; private set; }
+    public string? SilenceTimeoutError => _silenceAttempt.Error;
 
-    public bool CanRetrySilenceTimeout { get; private set; }
+    public bool CanRetrySilenceTimeout => _silenceAttempt.CanRetry;
 
     public string? VocabularyError { get; private set; }
 
@@ -141,66 +141,40 @@ public sealed class SettingsPresenter : IDisposable
 
     public HotkeyChangeResult SetHotkey(string? hotkey)
     {
-        _lastHotkeyAttempt = hotkey;
-        var result = _service.SetHotkey(hotkey ?? string.Empty, ResolveConflict);
-        if (result.Status == SettingsApplyStatus.Applied)
-        {
-            HotkeyError = null;
-            CanRetryHotkey = false;
-            _lastHotkeyAttempt = null;
-        }
-        else
-        {
-            var failure = DescribeFailure(result.Status, result.Message);
-            HotkeyError = failure.Message;
-            CanRetryHotkey = failure.CanRetry && _lastHotkeyAttempt is not null;
-        }
-
+        var attempt = hotkey ?? string.Empty;
+        var result = _service.SetHotkey(attempt, ResolveConflict);
+        _hotkeyAttempt.Apply(attempt, result.Status, result.Message);
         RaiseChanged();
         return result;
     }
 
     public HotkeyChangeResult? RetryHotkey()
     {
-        if (!CanRetryHotkey || _lastHotkeyAttempt is null)
+        if (!CanRetryHotkey)
             return null;
-        return SetHotkey(_lastHotkeyAttempt);
+        return SetHotkey(_hotkeyAttempt.Value);
     }
 
     public AutostartChangeResult SetAutostart(bool enabled)
     {
-        _lastAutostartAttempt = enabled;
         var result = _service.SetAutostart(enabled, ResolveConflict);
-        if (result.Status == SettingsApplyStatus.Applied)
-        {
-            AutostartError = null;
-            CanRetryAutostart = false;
-            _lastAutostartAttempt = null;
-        }
-        else
-        {
-            var failure = DescribeFailure(result.Status, result.Message);
-            AutostartError = failure.Message;
-            CanRetryAutostart = failure.CanRetry && _lastAutostartAttempt is not null;
-        }
-
+        _autostartAttempt.Apply(enabled, result.Status, result.Message);
         RaiseChanged();
         return result;
     }
 
     public AutostartChangeResult? RetryAutostart()
     {
-        if (!CanRetryAutostart || _lastAutostartAttempt is null)
+        if (!CanRetryAutostart)
             return null;
-        return SetAutostart(_lastAutostartAttempt.Value);
+        return SetAutostart(_autostartAttempt.Value);
     }
 
     public SilenceChangeResult SetSilenceTimeoutSeconds(double seconds)
     {
         if (!IsValidSilenceTimeout(seconds))
         {
-            SilenceTimeoutError = SettingsUiMessages.SilenceTimeoutInvalid;
-            CanRetrySilenceTimeout = false;
+            _silenceAttempt.Fail(SettingsUiMessages.SilenceTimeoutInvalid);
             RaiseChanged();
             return new SilenceChangeResult(
                 SettingsApplyStatus.InvalidValue,
@@ -208,33 +182,17 @@ public sealed class SettingsPresenter : IDisposable
                 Message: SettingsUiMessages.SilenceTimeoutInvalid);
         }
 
-        if (seconds == 0)
-            seconds = 0;
-
-        _lastSilenceAttempt = seconds;
         var result = _service.SetSilenceTimeoutSeconds(seconds, ResolveConflict);
-        if (result.Status == SettingsApplyStatus.Applied)
-        {
-            SilenceTimeoutError = null;
-            CanRetrySilenceTimeout = false;
-            _lastSilenceAttempt = null;
-        }
-        else
-        {
-            var failure = DescribeFailure(result.Status, result.Message);
-            SilenceTimeoutError = failure.Message;
-            CanRetrySilenceTimeout = failure.CanRetry && _lastSilenceAttempt is not null;
-        }
-
+        _silenceAttempt.Apply(seconds, result.Status, result.Message);
         RaiseChanged();
         return result;
     }
 
     public SilenceChangeResult? RetrySilenceTimeout()
     {
-        if (!CanRetrySilenceTimeout || _lastSilenceAttempt is null)
+        if (!CanRetrySilenceTimeout)
             return null;
-        return SetSilenceTimeoutSeconds(_lastSilenceAttempt.Value);
+        return SetSilenceTimeoutSeconds(_silenceAttempt.Value);
     }
 
     public bool ResetGeneral()
@@ -286,16 +244,21 @@ public sealed class SettingsPresenter : IDisposable
     }
 
     /// <summary>
-    /// Called by the view's FormClosing. Confirms/cancels active downloads, warns and flushes
-    /// unwritten Vocabulary, and warns when a write failed. False keeps the window open.
+    /// Called by the view's FormClosing. Confirms/cancels active downloads and waits for their
+    /// cleanup, warns and flushes unwritten Vocabulary, and warns when a write failed. False
+    /// keeps the window open.
     /// </summary>
-    public bool TryClose()
+    public async Task<bool> TryCloseAsync()
     {
         if (IsDownloadInProgress)
         {
             if (!Confirm(SettingsUiMessages.DownloadCloseConfirm))
                 return false;
-            _downloadGuard?.CancelDownload();
+            if (_downloadGuard is not null)
+            {
+                _downloadGuard.CancelDownload();
+                await _downloadGuard.WaitForDownloadToStopAsync();
+            }
         }
 
         if (_service.Vocabulary.HasPendingSave)
@@ -314,6 +277,9 @@ public sealed class SettingsPresenter : IDisposable
 
         return true;
     }
+
+    /// <summary>Synchronous compatibility wrapper for non-UI callers.</summary>
+    public bool TryClose() => TryCloseAsync().GetAwaiter().GetResult();
 
     private void OnVocabularySaveCompleted(VocabularySaveResult result)
     {
@@ -358,6 +324,42 @@ public sealed class SettingsPresenter : IDisposable
         };
     }
 
+    private sealed class FieldAttempt<T>
+    {
+        private T _value = default!;
+        private bool _hasAttempt;
+
+        public string? Error { get; private set; }
+
+        public bool CanRetry { get; private set; }
+
+        public T Value => _value;
+
+        public void Apply(T value, SettingsApplyStatus status, string? serviceMessage)
+        {
+            if (status == SettingsApplyStatus.Applied)
+            {
+                _value = default!;
+                _hasAttempt = false;
+                Error = null;
+                CanRetry = false;
+                return;
+            }
+
+            _value = value;
+            _hasAttempt = true;
+            var failure = DescribeFailure(status, serviceMessage);
+            Error = failure.Message;
+            CanRetry = failure.CanRetry;
+        }
+
+        public void Fail(string message)
+        {
+            Error = message;
+            CanRetry = _hasAttempt;
+        }
+    }
+
     private void RaiseChanged() => StateChanged?.Invoke();
 
     public void Dispose()
@@ -367,16 +369,4 @@ public sealed class SettingsPresenter : IDisposable
         _disposed = true;
         _service.Vocabulary.SaveCompleted -= OnVocabularySaveCompleted;
     }
-}
-
-internal static class ConfigConflictFieldNames
-{
-    public static string DisplayName(ConfigField field) => field switch
-    {
-        ConfigField.Hotkey => "hotkey",
-        ConfigField.Autostart => "autostart",
-        ConfigField.SilenceTimeoutSeconds => "silence.timeoutSeconds",
-        ConfigField.ModelFile => "model.file",
-        _ => field.ToString(),
-    };
 }

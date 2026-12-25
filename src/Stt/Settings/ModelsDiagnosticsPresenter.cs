@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Diagnostics;
 using Stt.Config;
+using Stt.Formatting;
 using Stt.Hardware;
 using Stt.Logging;
 using Stt.Models;
@@ -38,9 +39,6 @@ public sealed class SystemModelsDiagnosticsShell : IModelsDiagnosticsShell
 
 public sealed record CatalogModelItem(
     TranscriptionModelEntry Model,
-    string Id,
-    string DisplayName,
-    long ExactBytes,
     string SizeText,
     string ExactBytesText,
     string VramText,
@@ -57,13 +55,19 @@ public sealed record CatalogModelItem(
     string? DisabledReason,
     string DownloadButtonText)
 {
+    public string Id => Model.Id;
+
+    public string DisplayName => Model.DisplayName;
+
+    public long ExactBytes => Model.ExactBytes;
+
+    public string Sha256Text => "SHA-256: " + Model.Sha256;
+
     public string RecommendedLabel => IsRecommended ? "Recommended" : string.Empty;
 }
 
 public sealed record InstalledModelItem(
     TranscriptionModelEntry Model,
-    string Id,
-    string DisplayName,
     long SizeBytes,
     string SizeText,
     InstalledModelState State,
@@ -72,15 +76,23 @@ public sealed record InstalledModelItem(
     bool IsInstalled,
     bool IsPartial,
     bool CanActivate,
-    bool CanDelete);
+    bool CanDelete,
+    string? DisabledReason = null)
+{
+    public string Id => Model.Id;
+
+    public string DisplayName => Model.DisplayName;
+}
 
 /// <summary>
 /// Headless view-model and command surface for the Models &amp; Diagnostics tab:
 /// hardware/runtime status, catalog fit and recommendation, explicit provisioning,
 /// installed-model management, restart action, notices, and folder shortcuts.
 /// </summary>
-public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDisposable
+public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDisposable
 {
+    private const string UnknownModelMessage = "Unknown Transcription Model.";
+
     private readonly SettingsService _settings;
     private readonly ModelCatalog _catalog;
     private readonly HardwareReport _hardware;
@@ -90,7 +102,6 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
     private readonly string _appVersion;
     private readonly IModelsDiagnosticsShell _shell;
     private readonly IAppLog _log;
-    private readonly Func<bool> _isBackendLoaded;
     private readonly object _gate = new();
     private readonly ModelRecommendation _recommendation;
 
@@ -101,14 +112,18 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
     private string? _activationError;
     private string? _deleteError;
     private string? _restartError;
-    private bool _restartRequired;
     private string? _activeDownloadModelId;
     private string? _activeDownloadDisplayName;
     private string? _lastDownloadAttemptId;
     private string? _lastDownloadFailureId;
+    private string? _lastActivationAttemptId;
+    private string? _lastDeleteAttemptId;
     private bool _lastDownloadWasRepairVad;
     private CancellationTokenSource? _activeCts;
+    private TaskCompletionSource? _downloadCompletion;
     private bool _canRetryDownload;
+    private bool _canRetryActivation;
+    private bool _canRetryDelete;
     private double _downloadProgress;
     private string? _downloadStageText;
     private bool _disposed;
@@ -122,8 +137,7 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         AppPaths paths,
         string appVersion,
         IModelsDiagnosticsShell shell,
-        IAppLog log,
-        Func<bool>? isBackendLoaded = null)
+        IAppLog log)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -134,14 +148,19 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         _appVersion = appVersion ?? throw new ArgumentNullException(nameof(appVersion));
         _shell = shell ?? throw new ArgumentNullException(nameof(shell));
         _log = log ?? throw new ArgumentNullException(nameof(log));
-        _isBackendLoaded = isBackendLoaded ?? (() => false);
         _recommendation = ModelCatalogRanker.Rank(_catalog, _hardware);
         _snapshot = _store.Scan();
+        _settings.RestartRequiredChanged += OnRestartRequiredChanged;
     }
 
     public event Action? StateChanged;
 
+    public event Action? DownloadProgressChanged;
+
     public event Action<SetupState>? SetupStateChanged;
+
+    /// <summary>Marshals background download completion/activation prompts onto the UI thread.</summary>
+    public Func<Func<Task>, Task>? UiThreadInvoke { get; set; }
 
     public Func<string, bool> Confirm { get; set; } = _ => false;
 
@@ -158,7 +177,7 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         ? vram.ToString("N0", CultureInfo.InvariantCulture) + " MB total VRAM"
         : "VRAM unavailable";
 
-    public string FreeDiskText => FormatBytes(_hardware.FreeDiskBytes) + " free disk";
+    public string FreeDiskText => ByteSizeFormatter.FormatBytes(_hardware.FreeDiskBytes) + " free disk";
 
     public string RuntimeStatusText => _hardware.RuntimeStatusText;
 
@@ -211,11 +230,8 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
                 var canDownload = fit.IsEnabled && !isInstalled && !IsDownloadActive;
                 items.Add(new CatalogModelItem(
                     Model: entry,
-                    Id: entry.Id,
-                    DisplayName: entry.DisplayName,
-                    ExactBytes: entry.ExactBytes,
-                    SizeText: FormatBytes(entry.ExactBytes),
-                    ExactBytesText: FormatExactBytes(entry.ExactBytes),
+                    SizeText: ByteSizeFormatter.FormatBytes(entry.ExactBytes),
+                    ExactBytesText: ByteSizeFormatter.FormatExactBytes(entry.ExactBytes),
                     VramText: FormatVram(entry),
                     ReferenceText: FormatReference(entry),
                     AccuracyText: entry.Accuracy.DisplayText,
@@ -242,27 +258,39 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         get
         {
             var snapshot = Snapshot;
-            return snapshot.Models.Select(model => new InstalledModelItem(
-                Model: model.Model,
-                Id: model.Model.Id,
-                DisplayName: model.Model.DisplayName,
-                SizeBytes: model.SizeBytes,
-                SizeText: FormatExactBytes(model.SizeBytes),
-                State: model.State,
-                StateText: model.State switch
-                {
-                    InstalledModelState.Installed when model.IsActive => "Active",
-                    InstalledModelState.Installed => "Installed",
-                    InstalledModelState.Partial => "Partial",
-                    _ => "Missing",
-                },
-                IsActive: model.IsActive,
-                IsInstalled: model.IsInstalled,
-                IsPartial: model.IsPartial,
-                CanActivate: model.IsInstalled && !model.IsActive && !IsDownloadActive,
-                CanDelete: !model.IsActive &&
-                           (model.IsInstalled || model.IsPartial) &&
-                           !IsDownloadActive)).ToArray();
+            var fits = _recommendation.Models.ToDictionary(
+                fit => fit.Model.Id,
+                fit => fit,
+                StringComparer.Ordinal);
+            return snapshot.Models.Select(model =>
+            {
+                fits.TryGetValue(model.Model.Id, out var fit);
+                var fitEnabled = fit?.IsEnabled == true;
+                var isRuntimeLoaded = IsRuntimeLoadedModel(model);
+                return new InstalledModelItem(
+                    Model: model.Model,
+                    SizeBytes: model.SizeBytes,
+                    SizeText: ByteSizeFormatter.FormatExactBytes(model.SizeBytes),
+                    State: model.State,
+                    StateText: model.State switch
+                    {
+                        InstalledModelState.Installed when model.IsActive => "Active",
+                        InstalledModelState.Installed => "Installed",
+                        InstalledModelState.Partial => "Partial",
+                        _ => "Missing",
+                    },
+                    IsActive: model.IsActive,
+                    IsInstalled: model.IsInstalled,
+                    IsPartial: model.IsPartial,
+                    CanActivate: model.IsInstalled && !model.IsActive && !IsDownloadActive && fitEnabled,
+                    CanDelete: !model.IsActive &&
+                               !isRuntimeLoaded &&
+                               (model.IsInstalled || model.IsPartial) &&
+                               !IsDownloadActive,
+                    DisabledReason: fitEnabled
+                        ? null
+                        : fit?.DisabledReason ?? "Unsupported hardware");
+            }).ToArray();
         }
     }
 
@@ -272,9 +300,9 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         {
             var vad = Snapshot.Vad;
             return vad.IsInstalled
-                ? "Silero VAD: installed (" + FormatExactBytes(vad.SizeBytes) + ")"
+                ? "Silero VAD: installed (" + ByteSizeFormatter.FormatExactBytes(vad.SizeBytes) + ")"
                 : vad.State == InstalledModelState.Partial
-                    ? "Silero VAD: partial download (" + FormatExactBytes(vad.SizeBytes) + ")"
+                    ? "Silero VAD: partial download (" + ByteSizeFormatter.FormatExactBytes(vad.SizeBytes) + ")"
                     : "Silero VAD: missing";
         }
     }
@@ -287,7 +315,8 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         {
             var snapshot = Snapshot;
             return !snapshot.Vad.IsInstalled &&
-                   snapshot.Models.Any(model => model.IsInstalled);
+                   _hardware.IsSupported &&
+                   snapshot.Models.Any(model => model.IsInstalled && IsModelFitEnabled(model.Model.Id));
         }
     }
 
@@ -298,8 +327,10 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
             var snapshot = Snapshot;
             if (snapshot.Vad.IsInstalled)
                 return null;
-            if (snapshot.Models.Any(model => model.IsInstalled))
+            if (snapshot.Models.Any(model => model.IsInstalled && IsModelFitEnabled(model.Model.Id)))
                 return "Silero VAD is missing while a Transcription Model is installed. Use Repair Silero VAD to download and verify it.";
+            if (snapshot.Models.Any(model => model.IsInstalled))
+                return "Silero VAD repair requires supported hardware and a fitting installed Transcription Model.";
             return "Silero VAD is downloaded and verified automatically with the first Transcription Model.";
         }
     }
@@ -312,8 +343,6 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
                 return _activeCts is not null;
         }
     }
-
-    public bool IsDownloading => IsDownloadActive;
 
     public bool IsVerifying
     {
@@ -389,14 +418,7 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         }
     }
 
-    public bool RestartRequired
-    {
-        get
-        {
-            lock (_gate)
-                return _restartRequired;
-        }
-    }
+    public bool RestartRequired => _settings.RestartRequired;
 
     public string? RestartRequiredMessage => RestartRequired
         ? "Restart stt to use the new Transcription Model."
@@ -408,6 +430,15 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         {
             lock (_gate)
                 return _activationError;
+        }
+    }
+
+    public bool CanRetryActivation
+    {
+        get
+        {
+            lock (_gate)
+                return _canRetryActivation && _lastActivationAttemptId is not null;
         }
     }
 
@@ -429,6 +460,15 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         }
     }
 
+    public bool CanRetryDelete
+    {
+        get
+        {
+            lock (_gate)
+                return _canRetryDelete && _lastDeleteAttemptId is not null;
+        }
+    }
+
     public bool CanRestart => !IsDownloadActive && _settings.CanRestart;
 
     public ModelActivationResult ActivateModel(string modelId)
@@ -437,30 +477,56 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         if (!_catalog.TryGet(modelId, out var entry) || entry is null)
             return UnknownModelActivation(modelId);
 
+        var targetPath = Path.GetFullPath(entry.LocalPath(_paths.ModelsDirectory));
+        var fit = _recommendation.Models.FirstOrDefault(item => item.Model.Id == entry.Id);
+        if (fit is null || !fit.IsEnabled)
+        {
+            var message = fit?.DisabledReason ?? "This Transcription Model cannot run on the detected hardware.";
+            lock (_gate)
+            {
+                _activationError = message;
+                _canRetryActivation = false;
+                _lastActivationAttemptId = null;
+            }
+
+            _log.Error($"models: activation rejected for non-fitting model={entry.FileName}: {message}");
+            RaiseStateChanged();
+            return new ModelActivationResult(
+                ModelActivationStatus.Disabled,
+                entry,
+                targetPath,
+                RestartRequired: false,
+                Message: message);
+        }
+
         if (IsDownloadActive)
         {
             var busy = new ModelActivationResult(
                 ModelActivationStatus.ConfigWriteFailed,
                 entry,
-                Path.GetFullPath(entry.LocalPath(_paths.ModelsDirectory)),
+                targetPath,
                 RestartRequired: false,
                 Message: "Wait for the active download to finish before switching Transcription Models.");
             lock (_gate)
+            {
                 _activationError = busy.Message;
+                _canRetryActivation = false;
+                _lastActivationAttemptId = null;
+            }
+
             RaiseStateChanged();
             return busy;
         }
 
-        var backendLoaded = _isBackendLoaded();
-        var result = _store.ActivateModel(entry, backendLoaded, ResolveConflict);
+        var result = _store.ActivateModel(entry, ResolveConflict);
 
         lock (_gate)
         {
             if (result.Status == ModelActivationStatus.Activated)
             {
-                if (result.RestartRequired)
-                    _restartRequired = true;
                 _activationError = null;
+                _canRetryActivation = false;
+                _lastActivationAttemptId = null;
                 _statusMessage = result.RestartRequired
                     ? $"{entry.DisplayName} is now the active Transcription Model. Restart stt to use it."
                     : $"{entry.DisplayName} is now the active Transcription Model.";
@@ -468,11 +534,15 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
             else if (result.Status == ModelActivationStatus.AlreadyActive)
             {
                 _activationError = null;
+                _canRetryActivation = false;
+                _lastActivationAttemptId = null;
                 _statusMessage = $"{entry.DisplayName} is already the active Transcription Model.";
             }
             else
             {
                 _activationError = result.Message ?? DefaultActivationError(result.Status);
+                _canRetryActivation = result.Status == ModelActivationStatus.ConfigWriteFailed;
+                _lastActivationAttemptId = _canRetryActivation ? modelId : null;
             }
         }
 
@@ -483,12 +553,30 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         return result;
     }
 
+    public ModelActivationResult? RetryActivation()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        string? modelId;
+        lock (_gate)
+        {
+            if (!_canRetryActivation || _lastActivationAttemptId is null)
+                return null;
+            modelId = _lastActivationAttemptId;
+        }
+
+        return ActivateModel(modelId);
+    }
+
     private ModelActivationResult UnknownModelActivation(string modelId)
     {
-        var fallback = _catalog.Entries.Count > 0 ? _catalog.Entries[0] : ModelCatalog.Fp16Entry;
-        const string message = "Unknown Transcription Model.";
+        var fallback = FallbackModel();
         lock (_gate)
-            _activationError = message;
+        {
+            _activationError = UnknownModelMessage;
+            _canRetryActivation = false;
+            _lastActivationAttemptId = null;
+        }
+
         _log.Error($"models: activate rejected for unknown id '{modelId}'");
         RaiseStateChanged();
         return new ModelActivationResult(
@@ -496,12 +584,16 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
             fallback,
             string.Empty,
             RestartRequired: false,
-            Message: message);
+            Message: UnknownModelMessage);
     }
+
+    private TranscriptionModelEntry FallbackModel() =>
+        _catalog.Entries.Count > 0 ? _catalog.Entries[0] : ModelCatalog.Fp16Entry;
 
     private static string DefaultActivationError(ModelActivationStatus status) => status switch
     {
         ModelActivationStatus.NotInstalled => "The Transcription Model is not installed. Download it first.",
+        ModelActivationStatus.Disabled => "This Transcription Model cannot run on the detected hardware.",
         ModelActivationStatus.ConfigConflict => "model.file changed externally; choose Reload, Overwrite, or Cancel.",
         ModelActivationStatus.ConfigCancelled => SettingsUiMessages.ConfigCancelled,
         ModelActivationStatus.ConfigReloaded => SettingsUiMessages.ConfigReloaded,
@@ -509,24 +601,50 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         _ => "Could not switch the active Transcription Model.",
     };
 
-    public ModelDeleteResult DeleteModel(string modelId)
+    public ModelDeleteResult DeleteModel(string modelId) => DeleteModelInternal(modelId, skipConfirmation: false);
+
+    public ModelDeleteResult? RetryDelete()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        string? modelId;
+        lock (_gate)
+        {
+            if (!_canRetryDelete || _lastDeleteAttemptId is null)
+                return null;
+            modelId = _lastDeleteAttemptId;
+        }
+
+        return DeleteModelInternal(modelId, skipConfirmation: true);
+    }
+
+    private ModelDeleteResult DeleteModelInternal(string modelId, bool skipConfirmation)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!_catalog.TryGet(modelId, out var entry) || entry is null)
         {
-            var fallback = _catalog.Entries.Count > 0 ? _catalog.Entries[0] : ModelCatalog.Fp16Entry;
-            const string message = "Unknown Transcription Model.";
+            var fallback = FallbackModel();
             lock (_gate)
-                _deleteError = message;
+            {
+                _deleteError = UnknownModelMessage;
+                _canRetryDelete = false;
+                _lastDeleteAttemptId = null;
+            }
+
+            _log.Error($"models: delete rejected for unknown id '{modelId}'");
             RaiseStateChanged();
-            return new ModelDeleteResult(ModelDeleteStatus.NotInstalled, fallback, string.Empty, Message: message);
+            return new ModelDeleteResult(ModelDeleteStatus.NotInstalled, fallback, string.Empty, Message: UnknownModelMessage);
         }
 
         if (IsDownloadActive)
         {
             const string busyMessage = "Wait for the active download to finish before deleting Transcription Models.";
             lock (_gate)
+            {
                 _deleteError = busyMessage;
+                _canRetryDelete = false;
+                _lastDeleteAttemptId = null;
+            }
+
             RaiseStateChanged();
             return new ModelDeleteResult(
                 ModelDeleteStatus.FileError,
@@ -537,11 +655,16 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
 
         var snapshot = Snapshot;
         var info = snapshot.Models.FirstOrDefault(model => model.Model.Id == entry.Id);
-        if (info is not null && info.IsActive)
+        if (info is not null && (info.IsActive || IsRuntimeLoadedModel(info)))
         {
             var protectedResult = _store.DeleteModel(entry, confirmed: true);
             lock (_gate)
+            {
                 _deleteError = protectedResult.Message ?? "The active Transcription Model cannot be deleted.";
+                _canRetryDelete = false;
+                _lastDeleteAttemptId = null;
+            }
+
             RaiseStateChanged();
             return protectedResult;
         }
@@ -550,13 +673,18 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         {
             var missingResult = _store.DeleteModel(entry, confirmed: true);
             lock (_gate)
+            {
                 _deleteError = missingResult.Message ?? $"{entry.DisplayName} is not installed.";
+                _canRetryDelete = false;
+                _lastDeleteAttemptId = null;
+            }
+
             RaiseStateChanged();
             return missingResult;
         }
 
-        var sizeText = FormatExactBytes(info.SizeBytes);
-        if (!Confirm(
+        var sizeText = ByteSizeFormatter.FormatExactBytes(info.SizeBytes);
+        if (!skipConfirmation && !Confirm(
                 $"Delete {entry.DisplayName} ({sizeText})? " +
                 "Only this Transcription Model file is removed; the shared Silero VAD is kept."))
         {
@@ -565,6 +693,8 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
             {
                 _deleteError = null;
                 _statusMessage = "Deletion cancelled.";
+                _canRetryDelete = false;
+                _lastDeleteAttemptId = null;
             }
 
             RaiseStateChanged();
@@ -578,10 +708,14 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
             {
                 _deleteError = null;
                 _statusMessage = $"{entry.DisplayName} deleted. Shared Silero VAD was kept.";
+                _canRetryDelete = false;
+                _lastDeleteAttemptId = null;
             }
             else
             {
                 _deleteError = result.Message ?? $"Could not delete {entry.DisplayName}.";
+                _canRetryDelete = result.Status == ModelDeleteStatus.FileError;
+                _lastDeleteAttemptId = _canRetryDelete ? modelId : null;
             }
         }
 
@@ -634,291 +768,6 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         }
     }
 
-    public void CancelDownload()
-    {
-        CancellationTokenSource? cts;
-        lock (_gate)
-            cts = _activeCts;
-        if (cts is null)
-            return;
-        try
-        {
-            cts.Cancel();
-        }
-        catch (ObjectDisposedException)
-        {
-        }
-    }
-
-    public Task<ModelProvisioningResult> DownloadAsync(string modelId)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (!_catalog.TryGet(modelId, out var entry) || entry is null)
-            return Task.FromResult(RejectDownload($"Unknown Transcription Model '{modelId}'."));
-
-        var fit = _recommendation.Models.FirstOrDefault(item => item.Model.Id == entry.Id);
-        if (fit is null || !fit.IsEnabled)
-            return Task.FromResult(RejectDownload(
-                fit?.DisabledReason ?? "This Transcription Model cannot run on the detected hardware."));
-
-        return RunDownloadAsync(entry, autoActivateOnFirstRun: true, repairVad: false);
-    }
-
-    public async Task<ModelProvisioningResult?> RetryDownloadAsync()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        string? modelId;
-        lock (_gate)
-        {
-            if (!_canRetryDownload || _activeCts is not null)
-                return null;
-            modelId = _lastDownloadFailureId ?? _lastDownloadAttemptId;
-        }
-
-        if (!_catalog.TryGet(modelId ?? string.Empty, out var entry) || entry is null)
-            return null;
-
-        var fit = _recommendation.Models.FirstOrDefault(item => item.Model.Id == entry.Id);
-        if (fit is null || !fit.IsEnabled)
-        {
-            RejectDownload(fit?.DisabledReason ?? "This Transcription Model cannot run on the detected hardware.");
-            return null;
-        }
-
-        var wasRepairVad = _lastDownloadWasRepairVad;
-        return await RunDownloadAsync(entry, autoActivateOnFirstRun: !wasRepairVad, repairVad: wasRepairVad);
-    }
-
-    public Task<ModelProvisioningResult> RepairVadAsync()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        InstalledModelInfo? installed;
-        lock (_gate)
-            installed = _snapshot.Models.FirstOrDefault(model => model.IsInstalled);
-        if (installed is null)
-        {
-            var failure = RejectDownload("No installed Transcription Model is available to repair Silero VAD.");
-            return Task.FromResult(failure);
-        }
-
-        return RunDownloadAsync(installed.Model, autoActivateOnFirstRun: false, repairVad: true);
-    }
-
-    private async Task<ModelProvisioningResult> RunDownloadAsync(
-        TranscriptionModelEntry entry,
-        bool autoActivateOnFirstRun,
-        bool repairVad)
-    {
-        CancellationTokenSource cts;
-        lock (_gate)
-        {
-            if (_activeCts is not null)
-            {
-                _downloadError = "A model download is already in progress.";
-                _canRetryDownload = false;
-                _lastDownloadFailureId = null;
-                cts = null!;
-            }
-            else
-            {
-                cts = new CancellationTokenSource();
-                _activeCts = cts;
-                _activeDownloadModelId = entry.Id;
-                _activeDownloadDisplayName = entry.DisplayName;
-                _downloadProgress = 0;
-                _downloadStageText = "Starting download — " + entry.FileName;
-                _downloadError = null;
-                _canRetryDownload = false;
-                _statusMessage = null;
-                _lastDownloadAttemptId = entry.Id;
-                _lastDownloadFailureId = null;
-                _lastDownloadWasRepairVad = repairVad;
-            }
-        }
-
-        if (cts is null)
-        {
-            RaiseStateChanged();
-            return Failure(
-                ModelProvisioningErrorKind.Busy,
-                "A model download is already in progress.");
-        }
-
-        RaiseStateChanged();
-
-        var progress = new InlineProgress<ModelDownloadProgress>(value => OnDownloadProgress(entry, value));
-        ModelProvisioningResult result;
-        try
-        {
-            result = await _provisioning.ProvisionAsync(entry, progress, cts.Token).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            _log.Error("models: download threw unexpectedly", ex);
-            result = Failure(
-                ModelProvisioningErrorKind.FileError,
-                "Model provisioning failed: " + ex.Message);
-        }
-        finally
-        {
-            lock (_gate)
-            {
-                if (ReferenceEquals(_activeCts, cts))
-                {
-                    _activeCts = null;
-                    _activeDownloadModelId = null;
-                    _activeDownloadDisplayName = null;
-                }
-            }
-
-            cts.Dispose();
-        }
-
-        try
-        {
-            await ApplyDownloadResultAsync(entry, result, autoActivateOnFirstRun, repairVad).ConfigureAwait(false);
-        }
-        finally
-        {
-            RaiseStateChanged();
-        }
-
-        return result;
-    }
-
-    private void OnDownloadProgress(TranscriptionModelEntry entry, ModelDownloadProgress progress)
-    {
-        if (_disposed)
-            return;
-        lock (_gate)
-        {
-            if (_activeCts is null || _activeDownloadModelId != entry.Id)
-                return;
-            _downloadProgress = progress.Fraction;
-            if (progress.Stage == ModelProvisioningStage.Verifying)
-            {
-                _downloadStageText = $"Verifying {progress.FileName} (SHA-256)...";
-            }
-            else
-            {
-                var percent = (int)Math.Round(progress.Fraction * 100);
-                _downloadStageText =
-                    $"Downloading {progress.FileName} — {percent}% " +
-                    $"({FormatBytes(progress.BytesReceived)} / {FormatBytes(progress.TotalBytes)})";
-            }
-        }
-
-        RaiseStateChanged();
-    }
-
-    private async Task ApplyDownloadResultAsync(
-        TranscriptionModelEntry entry,
-        ModelProvisioningResult result,
-        bool autoActivateOnFirstRun,
-        bool repairVad)
-    {
-        var snapshot = _store.Scan();
-        lock (_gate)
-        {
-            _snapshot = snapshot;
-            switch (result.Status)
-            {
-                case ModelProvisioningStatus.Installed:
-                case ModelProvisioningStatus.AlreadyInstalled:
-                    _downloadError = null;
-                    _canRetryDownload = false;
-                    _lastDownloadFailureId = null;
-                    _downloadProgress = 1;
-                    _downloadStageText = string.Empty;
-                    _statusMessage = repairVad
-                        ? "Silero VAD installed and verified."
-                        : $"{entry.DisplayName} installed and verified. Silero VAD is ready.";
-                    break;
-                case ModelProvisioningStatus.Cancelled:
-                    _downloadError = "Download cancelled.";
-                    _canRetryDownload = true;
-                    _lastDownloadFailureId = entry.Id;
-                    _downloadStageText = string.Empty;
-                    break;
-                default:
-                    _downloadError = result.Error?.Message ?? "Download failed.";
-                    _canRetryDownload = true;
-                    _lastDownloadFailureId = entry.Id;
-                    _downloadStageText = string.Empty;
-                    break;
-            }
-        }
-
-        if (!result.Succeeded)
-            return;
-
-        if (autoActivateOnFirstRun && !_isBackendLoaded())
-        {
-            var current = snapshot.ForModel(entry.Id);
-            if (!current.IsActive)
-            {
-                var activation = _store.ActivateModel(entry, backendLoaded: false, ResolveConflict);
-                if (activation.Status == ModelActivationStatus.Activated)
-                {
-                    lock (_gate)
-                        _statusMessage = $"{entry.DisplayName} installed and set as the active Transcription Model.";
-                }
-                else if (!activation.Succeeded && activation.Status != ModelActivationStatus.AlreadyActive)
-                {
-                    lock (_gate)
-                        _activationError = activation.Message ?? "Could not activate the downloaded Transcription Model.";
-                }
-
-                RefreshSnapshotOnly();
-            }
-        }
-
-        if (result.Succeeded)
-            RaiseSetupStateChanged(EvaluateSetupState());
-    }
-
-    private void RefreshSnapshotOnly()
-    {
-        var snapshot = _store.Scan();
-        lock (_gate)
-            _snapshot = snapshot;
-    }
-
-    private SetupState EvaluateSetupState()
-    {
-        try
-        {
-            var config = ConfigLoader.LoadOrCreate(_paths.ConfigPath, _log).Config;
-            return SetupStateEvaluator.Evaluate(config, _store.SileroVadPath, _hardware);
-        }
-        catch (Exception ex)
-        {
-            _log.Error("models: failed to evaluate setup state after provisioning", ex);
-            return SetupStateEvaluator.Evaluate(_settings.CurrentConfig, _store.SileroVadPath, _hardware);
-        }
-    }
-
-    private ModelProvisioningResult RejectDownload(string message)
-    {
-        lock (_gate)
-        {
-            _downloadError = message;
-            _canRetryDownload = false;
-            _lastDownloadFailureId = null;
-            _lastDownloadAttemptId = null;
-            _downloadStageText = string.Empty;
-        }
-
-        _log.Error("models: download rejected: " + message);
-        RaiseStateChanged();
-        return Failure(ModelProvisioningErrorKind.Rejected, message);
-    }
-
-    private static ModelProvisioningResult Failure(ModelProvisioningErrorKind kind, string message) =>
-        new(
-            ModelProvisioningStatus.Failed,
-            string.Empty,
-            Error: new ModelProvisioningError(kind, message));
 
     private sealed class InlineProgress<T> : IProgress<T>
     {
@@ -1023,19 +872,7 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         return string.Join("; ", parts);
     }
 
-    public static string FormatExactBytes(long bytes) =>
-        bytes.ToString("N0", CultureInfo.InvariantCulture) + " bytes";
-
-    public static string FormatBytes(long bytes)
-    {
-        if (bytes >= 1_000_000_000L)
-            return (bytes / 1_000_000_000.0).ToString("0.##", CultureInfo.InvariantCulture) + " GB";
-        if (bytes >= 1_000_000L)
-            return (bytes / 1_000_000.0).ToString("0.#", CultureInfo.InvariantCulture) + " MB";
-        if (bytes >= 1_000L)
-            return (bytes / 1_000.0).ToString("0.#", CultureInfo.InvariantCulture) + " KB";
-        return bytes.ToString(CultureInfo.InvariantCulture) + " bytes";
-    }
+    private void OnRestartRequiredChanged(bool restartRequired) => RaiseStateChanged();
 
     private void RaiseStateChanged() => StateChanged?.Invoke();
 
@@ -1046,6 +883,7 @@ public sealed class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDispos
         if (_disposed)
             return;
         _disposed = true;
+        _settings.RestartRequiredChanged -= OnRestartRequiredChanged;
         CancelDownload();
     }
 }

@@ -2,7 +2,7 @@
 
 Personal, Windows-only, offline-first hands-free dictation tray app (.NET 10, WinForms, Whisper.net).
 
-Behavior and architecture live in `.scratch/local-dictation/spec.md`; Settings Window, guided model provisioning, and distribution rules live in `.scratch/settings-distribution/spec.md`. Decisions are in `docs/adr/`. Domain terms: `GLOSSARY.md`.
+Behavior and architecture live in `.scratch/local-dictation/spec.md`; Settings Window, guided Transcription Model provisioning, and distribution rules live in `.scratch/settings-distribution/spec.md`. Decisions are in `docs/adr/`. Domain terms: `GLOSSARY.md`.
 
 ## Private early release
 
@@ -31,7 +31,7 @@ Prerequisites:
 
 - .NET 10 SDK: `C:\Users\prate\.dotnet\dotnet.exe` (the `dotnet` on `PATH` has no SDK).
 - For packaging: CUDA 12 runtime source DLLs (default `C:\Users\prate\cuda12-runtime\bin`; override with `-CudaRuntimeDirectory`). The pinned filenames, sizes, and SHA-256 hashes are in `packaging/cuda-runtime.json`; the package script rejects missing or mismatched DLLs.
-- For running from source or `publish.ps1`: Transcription Model weights in `%LOCALAPPDATA%\stt\models\` (paths, SHA-256s, and URLs in v1 spec §3.5) and CUDA 12 runtime on `PATH` (v1 spec §3.4). The portable package replaces the `PATH` requirement with its bundled runtime DLLs.
+- For running from source or `publish.ps1`: Transcription Model weights in `%LOCALAPPDATA%\stt\models\` (paths, SHA-256s, and URLs in v1 spec §3.5) and CUDA 12 runtime DLLs on `PATH` (v1 spec §3.4). Runtime detection checks app-local DLLs first, then `PATH`, mirroring OS DLL resolution. The portable package bundles the runtime DLLs next to `stt.exe`, replacing the `PATH` requirement.
 
 ```powershell
 # tests
@@ -55,7 +55,7 @@ The app runs hidden with a tray icon: `Ctrl+Alt+D` toggles dictation; tray `Exit
 
 Lives in `%LOCALAPPDATA%\stt\` and survives replacing the app folder or re-publishing:
 
-- `config.json` — canonical config; the Settings Window auto-saves general edits and applies safe keys live, while model/backend changes need a restart. Hand edits remain supported (restart to apply). Defaults are written on first run.
+- `config.json` — canonical config; the Settings Window auto-saves general edits and applies safe keys live, while Transcription Model/Transcription Backend changes need a restart. Hand edits remain supported (restart to apply). Defaults are written on first run.
 - `vocabulary.txt` — app-owned; seeded on first run and edited through the Settings Window's Vocabulary tab (auto-saves and applies live). External edits are unsupported and overwritten on the next app save.
 - `logs\stt.log` (+ `stt.1.log`, `stt.2.log`) — rotating Info log, ~1 MB × 3 (v1 spec §4.12). Logs never include transcripts, audio, clipboard contents, or Vocabulary term text.
 - `models\` — Transcription Model weights and Silero VAD (v1 spec §3.5; guided provisioning per `.scratch/settings-distribution/spec.md`).
@@ -65,7 +65,7 @@ Validation evidence for the Settings Window and private early-release packaging 
 
 ## Layout
 
-- `src/Stt/` — tray app shell, config, audio, backend, clipboard/insertion, sessions, model catalog, hardware detection, notices.
+- `src/Stt/` — tray app shell, config, audio, backend, clipboard/insertion, sessions, Transcription Model catalog, hardware detection, notices.
 - `tests/Stt.Tests/` — headless xUnit tests.
 - `scripts/package.ps1` — private early-release portable zip packaging.
 - `scripts/publish.ps1` — personal publish helper.

@@ -1,6 +1,10 @@
 using System.Text.Json;
 using Stt.Config;
+using Stt.Hotkeys;
 using Stt.Models;
+using Stt.Sessions;
+using Stt.Settings;
+using Stt.Vocabulary;
 
 namespace Stt.Tests;
 
@@ -164,10 +168,16 @@ public sealed class InstalledModelStoreTests
             activePath.Replace("\\", "\\\\"));
         File.WriteAllText(paths.ConfigPath, originalJson);
         configStore.Load();
-        var store = CreateStore(paths, catalog, configStore, vad, log);
+        var store = CreateStore(
+            paths,
+            catalog,
+            configStore,
+            vad,
+            log,
+            loadedBackend: () => new LoadedBackendState(activePath, BackendRuntime.Cuda));
         var targetPath = Path.GetFullPath(q8.LocalPath(paths.ModelsDirectory));
 
-        var result = store.ActivateModel(q8, backendLoaded: true);
+        var result = store.ActivateModel(q8);
 
         Assert.Equal(ModelActivationStatus.Activated, result.Status);
         Assert.True(result.RestartRequired);
@@ -188,9 +198,45 @@ public sealed class InstalledModelStoreTests
         Assert.True(scan.Models.Single(m => m.Model.Id == q8.Id).IsActive);
         Assert.False(scan.Models.Single(m => m.Model.Id == fp16.Id).IsActive);
 
-        var again = store.ActivateModel(q8, backendLoaded: true);
+        var again = store.ActivateModel(q8);
         Assert.Equal(ModelActivationStatus.AlreadyActive, again.Status);
         Assert.False(again.RestartRequired);
+    }
+
+    [Fact]
+    public void Loaded_model_is_protected_from_deletion_after_switch_and_switching_back_clears_restart_required()
+    {
+        using var temp = new TempDirectory();
+        var (paths, catalog, entries, vad, configStore, log) = SetUpWithConfigTemplate(temp);
+        var (fp16, q8, _, _) = entries;
+        Directory.CreateDirectory(paths.ModelsDirectory);
+        File.WriteAllText(fp16.LocalPath(paths.ModelsDirectory), "abc");
+        File.WriteAllText(q8.LocalPath(paths.ModelsDirectory), "q8!!");
+        File.WriteAllText(vad.LocalPath(paths.ModelsDirectory), "vad!");
+        var fp16Path = Path.GetFullPath(fp16.LocalPath(paths.ModelsDirectory));
+        var originalJson = ConfigWithUnknownsTemplate.Replace(
+            "__ACTIVE__",
+            fp16Path.Replace("\\", "\\\\"));
+        File.WriteAllText(paths.ConfigPath, originalJson);
+        configStore.Load();
+        var store = CreateStore(
+            paths,
+            catalog,
+            configStore,
+            vad,
+            log,
+            loadedBackend: () => new LoadedBackendState(fp16Path, BackendRuntime.Cuda));
+
+        var switched = store.ActivateModel(q8);
+        Assert.True(switched.RestartRequired);
+
+        var protectedLoaded = store.DeleteModel(fp16, confirmed: true);
+        Assert.Equal(ModelDeleteStatus.ActiveModelProtected, protectedLoaded.Status);
+        Assert.True(File.Exists(fp16.LocalPath(paths.ModelsDirectory)));
+
+        var backToLoaded = store.ActivateModel(fp16);
+        Assert.Equal(ModelActivationStatus.Activated, backToLoaded.Status);
+        Assert.False(backToLoaded.RestartRequired);
     }
 
     [Fact]
@@ -212,11 +258,11 @@ public sealed class InstalledModelStoreTests
         var store = CreateStore(paths, catalog, configStore, vad, log);
         var targetPath = Path.GetFullPath(fp16.LocalPath(paths.ModelsDirectory));
 
-        var notInstalled = store.ActivateModel(q8, backendLoaded: false);
+        var notInstalled = store.ActivateModel(q8);
         Assert.Equal(ModelActivationStatus.NotInstalled, notInstalled.Status);
         Assert.False(notInstalled.RestartRequired);
 
-        var firstRun = store.ActivateModel(fp16, backendLoaded: false);
+        var firstRun = store.ActivateModel(fp16);
 
         Assert.Equal(ModelActivationStatus.Activated, firstRun.Status);
         Assert.False(firstRun.RestartRequired);
@@ -247,7 +293,7 @@ public sealed class InstalledModelStoreTests
         File.WriteAllText(paths.ConfigPath, externalJson);
         var store = CreateStore(paths, catalog, configStore, vad, log);
 
-        var result = store.ActivateModel(q8, backendLoaded: true);
+        var result = store.ActivateModel(q8);
 
         Assert.Equal(ModelActivationStatus.ConfigConflict, result.Status);
         Assert.False(result.RestartRequired);
@@ -274,17 +320,21 @@ public sealed class InstalledModelStoreTests
         source.ServeText(vad.DownloadUrl, "vad!");
         using var provisioner = new ModelProvisioningService(
             paths, source, new FakeDiskSpaceProbe(), log, options: null, vadArtifact: vad);
-        var store = CreateStore(paths, catalog, configStore, vad, log);
+        LoadedBackendState? loaded = null;
+        var store = CreateStore(paths, catalog, configStore, vad, log, loadedBackend: () => loaded);
 
         var firstProvision = await provisioner.ProvisionAsync(fp16);
         Assert.Equal(ModelProvisioningStatus.Installed, firstProvision.Status);
-        var firstActivation = store.ActivateModel(fp16, backendLoaded: false);
+        var firstActivation = store.ActivateModel(fp16);
         Assert.Equal(ModelActivationStatus.Activated, firstActivation.Status);
         Assert.False(firstActivation.RestartRequired);
+        loaded = new LoadedBackendState(
+            Path.GetFullPath(fp16.LocalPath(paths.ModelsDirectory)),
+            BackendRuntime.Cuda);
 
         var secondProvision = await provisioner.ProvisionAsync(q8);
         Assert.Equal(ModelProvisioningStatus.Installed, secondProvision.Status);
-        var postLoadSwitch = store.ActivateModel(q8, backendLoaded: true);
+        var postLoadSwitch = store.ActivateModel(q8);
         Assert.Equal(ModelActivationStatus.Activated, postLoadSwitch.Status);
         Assert.True(postLoadSwitch.RestartRequired);
 
@@ -303,8 +353,27 @@ public sealed class InstalledModelStoreTests
         ModelCatalog catalog,
         SettingsConfigStore configStore,
         ModelArtifact vad,
-        RecordingLog log) =>
-        new(paths, catalog, configStore, log, vadArtifact: vad);
+        RecordingLog log,
+        Func<LoadedBackendState?>? loadedBackend = null)
+    {
+        var initial = ConfigLoader.LoadOrCreate(configStore.ConfigPath, log).Config;
+        var hotkeys = new ToggleHotkeyManager(new FakeHotkeyRegistrarUi(), log);
+        var vocabStore = new VocabularyStore(paths.VocabularyPath, log);
+        var vocab = vocabStore.Load().Content;
+        var saver = new VocabularyAutoSaver(vocabStore, vocab, log, new ManualVocabularyScheduler());
+        var settings = new SettingsService(
+            configStore,
+            initial,
+            new StubSessionRuntimeUi(),
+            hotkeys,
+            new FakeAutostartSyncUi(),
+            @"C:\apps\stt\stt.exe",
+            saver,
+            new FakeRestartCoordinatorUi(),
+            log,
+            loadedBackend ?? (() => null));
+        return new InstalledModelStore(paths, catalog, settings, log, vadArtifact: vad);
+    }
 
     private static (
         AppPaths Paths,

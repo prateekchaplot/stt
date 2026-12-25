@@ -11,12 +11,10 @@ public interface IHotkeyRegistrar : IDisposable
     /// <summary>
     /// Checks whether a combo can be registered without disturbing the active binding.
     /// </summary>
-    bool TryProbe(HotkeyGesture gesture, out int errorCode) => TryRegister(gesture, out errorCode);
+    bool TryProbe(HotkeyGesture gesture, out int errorCode);
 
     /// <summary>Releases the active binding, if any.</summary>
-    void Unregister()
-    {
-    }
+    void Unregister();
 }
 
 public sealed record HotkeyBindingResult(HotkeyGesture ActiveGesture, bool UsedFallback)

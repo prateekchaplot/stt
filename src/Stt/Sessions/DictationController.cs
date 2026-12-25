@@ -68,9 +68,6 @@ public sealed class DictationController : ISessionRuntime, IDisposable, IAsyncDi
         if (!double.IsFinite(timeoutSeconds) || timeoutSeconds < 0)
             throw new ArgumentOutOfRangeException(nameof(timeoutSeconds), "silence.timeoutSeconds must be finite and >= 0.");
 
-        if (timeoutSeconds == 0)
-            timeoutSeconds = 0;
-
         lock (_gate)
             _silence = _silence with { TimeoutSeconds = timeoutSeconds };
 
@@ -460,7 +457,7 @@ public sealed class DictationController : ISessionRuntime, IDisposable, IAsyncDi
             _feedback.SetState(DictationSessionState.Failed);
             _feedback.ShowNotification(
                 "stt",
-                "could not load transcription model — see log",
+                "could not load Transcription Model — see log",
                 SessionNotificationSeverity.Warning);
             transitioned = true;
         }

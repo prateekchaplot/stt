@@ -16,6 +16,20 @@ public sealed class HotkeyBindingTests
 
         public void Fail(string gesture) => _unavailable.Add(gesture);
 
+        public bool TryProbe(HotkeyGesture gesture, out int errorCode)
+        {
+            var label = gesture.ToString();
+            Attempts.Add("probe:" + label);
+            if (_unavailable.Contains(label))
+            {
+                errorCode = 1409; // ERROR_HOTKEY_ALREADY_REGISTERED
+                return false;
+            }
+
+            errorCode = 0;
+            return true;
+        }
+
         public bool TryRegister(HotkeyGesture gesture, out int errorCode)
         {
             var label = gesture.ToString();
@@ -29,6 +43,10 @@ public sealed class HotkeyBindingTests
             Registered.Add(label);
             errorCode = 0;
             return true;
+        }
+
+        public void Unregister()
+        {
         }
 
         public void Press() => HotkeyPressed?.Invoke();
