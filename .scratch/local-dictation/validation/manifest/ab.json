@@ -1,0 +1,42 @@
+{
+  "tier": "ab",
+  "description": "Three-arm prompt/carry A/B (spec 9.5): prompt off, prompt on/carry off (initial-only), prompt on/carry on, run on jargon_60 and a >=120 s long clip with the target term near the end. ab_long is a TTS fixture synthesized from the ac06_long Written Form reference so the runner can execute before the real-mic acceptance corpus is recorded; pass a recorded >=120 s clip via the runner's --long-clip override for final validation.",
+  "vocabulary_file": "../references/vocabulary.txt",
+  "long_target_term": "Kubernetes",
+  "long_target_near_end_fraction": 0.75,
+  "jargon_clip": "jargon_60",
+  "long_clip": "ab_long",
+  "jargon_target_terms": [
+    "Kubernetes",
+    "gRPC",
+    "Redis cache",
+    "WebSocket",
+    "OAuth2",
+    "DATABASE_URL",
+    "Let's Encrypt",
+    "microservices",
+    "read replica",
+    "ingress controller"
+  ],
+  "arms": [
+    {"name": "prompt_off", "prompt": false, "carry": false},
+    {"name": "prompt_on_carry_off", "prompt": true, "carry": false},
+    {"name": "prompt_on_carry_on", "prompt": true, "carry": true}
+  ],
+  "clips": [
+    {
+      "name": "jargon_60",
+      "wav": "../audio/regression/jargon_60.wav",
+      "reference_file": "../references/regression/jargon_60.txt",
+      "min_duration_s": 50,
+      "source": "regression"
+    },
+    {
+      "name": "ab_long",
+      "wav": "../audio/ab/ab_long.wav",
+      "reference_file": "../references/acceptance/ac06_long.txt",
+      "min_duration_s": 120,
+      "source": "tts-fixture-from-ac06-long-reference"
+    }
+  ]
+}
