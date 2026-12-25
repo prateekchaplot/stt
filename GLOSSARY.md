@@ -1,6 +1,6 @@
 # Hands-free Dictation
 
-A personal, Windows-only tool that turns spoken English into text inserted into whatever application the user is working in, so the user can type hands-free.
+A Windows-only tool that turns spoken English into text inserted into whatever application the user is working in, so the user can type hands-free.
 
 ## Language
 
@@ -24,6 +24,10 @@ _Avoid_: live transcription, streaming, partial results
 The component that converts recorded audio to text. Local engines and future cloud engines are interchangeable implementations of one contract; the tool never depends on a specific engine.
 _Avoid_: model, engine, ASR (name a specific engine only when meaning that engine, not the contract)
 
+**Transcription Model**:
+A selectable set of speech-recognition weights that a local **Transcription Backend** loads to convert audio to text; models differ in size, speed, accuracy, and hardware fit.
+_Avoid_: model (bare), checkpoint, engine
+
 **Insertion**:
 Placing transcribed text into the **Focus App** as if the user had typed it.
 _Avoid_: output, paste (paste is one possible mechanism, not the concept)
@@ -43,3 +47,7 @@ _Avoid_: verbatim (the output is faithful to what was said, not to the words spo
 **Vocabulary**:
 A user-maintained list of names and technical terms that biases a **Transcription Backend** toward correct spelling and tokenization of those terms. It nudges formatting; it does not fix acoustically misheard words.
 _Avoid_: dictionary (implies definitions), hotwords (industry term for a different mechanism), word list (the file is a word list; the concept is the Vocabulary)
+
+**Settings Window**:
+The user-facing window where the user changes app preferences and maintains their **Vocabulary**.
+_Avoid_: settings page, options dialog, preferences screen
