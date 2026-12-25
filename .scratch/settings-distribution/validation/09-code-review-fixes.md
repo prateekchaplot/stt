@@ -5,7 +5,7 @@
 
 ## Automated verification
 
-- Full headless suite: `C:\Users\prate\.dotnet\dotnet.exe test tests\Stt.Tests\Stt.Tests.csproj --nologo -v q` — PASS.
+- Full headless suite: `C:\Users\prate\.dotnet\dotnet.exe test tests\Stt.Tests\Stt.Tests.csproj --nologo -v q` — PASS, **383 passed, 0 failed, 0 skipped** re-verified on `feat/settings-distribution` tip `c2d39f7` (2026-12-25).
 - New/expanded automated coverage for the review fixes:
   - `LocalWhisperBackendTests.Options_provider_is_re_evaluated_before_each_load_attempt` — backend re-reads Transcription Model path/options before loading; first-run activation is usable on next Toggle without restart.
   - `ModelsDiagnosticsPresenterTests.Pre_load_download_does_not_auto_activate_when_usable_active_model_exists` — pre-load download does not steal active Transcription Model when a usable one exists.

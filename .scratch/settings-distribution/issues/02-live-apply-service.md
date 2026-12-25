@@ -4,12 +4,16 @@
 
 **Blocked by:** 01 — Settings persistence layer
 
-**Status:** ready-for-agent
+**Status:** closed
 
-- [ ] Hotkey change probes registration, swaps the active hotkey atomically, and restores the previous binding if registration fails; no silent fallback on save.
-- [ ] `autostart` change syncs the Startup-folder shortcut immediately; failure rolls back the effective value and reports an error.
-- [ ] Updated `silence.timeoutSeconds` is read per session/rule without app restart; `0` disables auto-stop.
-- [ ] Updated **Vocabulary** bias is used by the next **Batch Transcription** without restart (reuse/replace `DictationController` bias; backend already rebuilds processor on bias change).
-- [ ] Model/backend changes expose `restartRequired`; `Restart stt` cleanly shuts down only when idle and relaunches the app.
-- [ ] Active-session guard: settings open/apply hooks respect listening/transcribing state; hotkey can be suspended and re-armed while Settings is open.
-- [ ] Tests cover swap/rollback, live silence/vocabulary, restart-required, session-guard behavior.
+- [x] Hotkey change probes registration, swaps the active hotkey atomically, and restores the previous binding if registration fails; no silent fallback on save.
+- [x] `autostart` change syncs the Startup-folder shortcut immediately; failure rolls back the effective value and reports an error.
+- [x] Updated `silence.timeoutSeconds` is read per session/rule without app restart; `0` disables auto-stop.
+- [x] Updated **Vocabulary** bias is used by the next **Batch Transcription** without restart (reuse/replace `DictationController` bias; backend already rebuilds processor on bias change).
+- [x] Model/backend changes expose `restartRequired`; `Restart stt` cleanly shuts down only when idle and relaunches the app.
+- [x] Active-session guard: settings open/apply hooks respect listening/transcribing state; hotkey can be suspended and re-armed while Settings is open.
+- [x] Tests cover swap/rollback, live silence/vocabulary, restart-required, session-guard behavior.
+
+## Comments
+
+- Closed. Implemented in `3293368` (merged `54deb2d`); live-apply coverage in `SettingsServiceTests`, `DictationControllerTests`, `ToggleHotkeyManagerTests`. Full suite green at integration tip `c2d39f7` (383 passed, 0 failed).

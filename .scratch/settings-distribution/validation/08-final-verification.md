@@ -5,6 +5,8 @@
 **Result:** Automated suite PASS; packaged portable-zip fresh-profile smoke PASS for the checks below;
 interactive WinForms UI sign-off remains **open for a human** (see `manual-winforms-checklist-08.md`).
 
+**Post-review fixes:** code-review findings and fixes recorded in `09-code-review-fixes.md` (fix commit `863f665`, merged `c2d39f7`); full suite re-verified at `feat/settings-distribution` tip `c2d39f7` — **383 passed, 0 failed, 0 skipped**.
+
 ## 1. Full test suite
 
 Command:
