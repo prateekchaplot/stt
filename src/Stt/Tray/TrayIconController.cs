@@ -19,6 +19,8 @@ public sealed class TrayIconController : IDisposable
 
     public event EventHandler? ExitRequested;
 
+    public event EventHandler? SettingsRequested;
+
     public TrayState State => _state;
 
     public TrayIconController()
@@ -26,6 +28,10 @@ public sealed class TrayIconController : IDisposable
         _icons = TrayIcons.Create();
 
         _contextMenu = new ContextMenuStrip();
+        var settingsItem = new ToolStripMenuItem("Settings…");
+        settingsItem.Click += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
+        _contextMenu.Items.Add(settingsItem);
+        _contextMenu.Items.Add(new ToolStripSeparator());
         var exitItem = new ToolStripMenuItem("Exit");
         exitItem.Click += (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty);
         _contextMenu.Items.Add(exitItem);
@@ -35,6 +41,7 @@ public sealed class TrayIconController : IDisposable
             ContextMenuStrip = _contextMenu,
             Visible = false,
         };
+        _notifyIcon.DoubleClick += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
         _flashTimer = new System.Windows.Forms.Timer { Interval = FlashIntervalMs };
         _flashTimer.Tick += OnFlashTick;
