@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Stt.Io;
 using Stt.Logging;
 
 namespace Stt.Config;
@@ -42,7 +43,7 @@ public static class ConfigLoader
                 if (!string.IsNullOrEmpty(directory))
                     Directory.CreateDirectory(directory);
 
-                File.WriteAllText(configPath, ConfigTemplates.DefaultJson, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                AtomicFile.WriteAllText(configPath, ConfigTemplates.DefaultJson);
                 log.Info("config: wrote default template");
             }
             catch (Exception ex)

@@ -1,13 +1,24 @@
 using System.Text;
+using Stt.Io;
 using Stt.Logging;
 
 namespace Stt.Vocabulary;
 
 public sealed record VocabularyPrompt(string? Text, int TermCount, int CharacterCount);
 
+public sealed record VocabularyContent(
+    string Content,
+    IReadOnlyList<string> Terms,
+    string? Prompt,
+    int TermCount,
+    int CharacterCount)
+{
+    public bool ExceedsSizeWarning => CharacterCount > VocabularyFile.SizeWarningThreshold;
+}
+
 /// <summary>
-/// Spec §4.8: %LOCALAPPDATA%\stt\vocabulary.txt is created once with a comment header,
-/// never rewritten. Missing or empty file means no Vocabulary prompt.
+/// App-owned Vocabulary storage. Settings edits the full content; comments, order,
+/// and blank lines are preserved as stored. Existing v1 prompt rules stay unchanged.
 /// </summary>
 public static class VocabularyFile
 {
@@ -17,7 +28,15 @@ public static class VocabularyFile
 
     public const string Header =
         "# Vocabulary: one term per line, spelled as it should appear in the transcript.\n" +
-        "# Lines starting with # are ignored. Restart the application after editing.\n";
+        "# Lines starting with # are ignored. Managed by stt Settings.\n";
+
+    public static VocabularyContent Analyze(string content)
+    {
+        content ??= string.Empty;
+        var terms = ParseTerms(content);
+        var prompt = JoinPrompt(terms);
+        return new VocabularyContent(content, terms, prompt, terms.Count, content.Length);
+    }
 
     public static IReadOnlyList<string> ParseTerms(string content)
     {
@@ -89,7 +108,7 @@ public static class VocabularyFile
             var directory = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(directory))
                 Directory.CreateDirectory(directory);
-            File.WriteAllText(path, Header, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            AtomicFile.WriteAllText(path, Header);
             log.Info("vocabulary: wrote header template");
         }
         catch (Exception ex)
