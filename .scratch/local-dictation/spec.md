@@ -467,8 +467,8 @@ Validation is complete when both tiers pass all gates and the report is checked 
 - **Vocabulary biasing is a spelling/tokenization nudge only** — acoustic mishearings persist; turbo tokenizer can backfire on individual terms; unspoken terms can appear; `WithPrompt`/`WithCarryInitialPrompt` are marked experimental.
 - **TTS validation lower bound** — real-mic accuracy is expected to be worse; acceptance tier uses real recordings.
 - **Unsigned local build** may need Smart App Control exception.
-- **Manual model provisioning** — no downloader, no auto-update.
-- **No distribution polish** — personal single-user tool.
+- **Manual model provisioning** — v1 behavior; superseded for the distributed build by guided in-app provisioning in [`.scratch/settings-distribution/spec.md`](../settings-distribution/spec.md) (bundled CUDA runtime + pinned HTTPS downloads and SHA-256 verification). No auto-update.
+- **No distribution polish** — private early-release unsigned portable zip is now specified in [`.scratch/settings-distribution/spec.md`](../settings-distribution/spec.md); public per-user installer, code signing, and in-app updater remain deferred.
 
 ## 11. Decision traceability
 

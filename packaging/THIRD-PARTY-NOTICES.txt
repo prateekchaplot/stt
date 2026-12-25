@@ -1,0 +1,43 @@
+stt - THIRD-PARTY NOTICES
+
+OpenAI Whisper / whisper.cpp model weights
+License: MIT (OpenAI Whisper and whisper.cpp)
+large-v3-turbo GGUF transcription model weights (fp16 and q8_0) are downloaded from ggerganov/whisper.cpp on Hugging Face and converted from OpenAI Whisper weights.
+Source: https://huggingface.co/ggerganov/whisper.cpp
+License text: https://github.com/openai/whisper/blob/main/LICENSE
+
+Silero VAD
+License: MIT
+Silero VAD model ggml-silero-v6.2.0.bin is downloaded from https://huggingface.co/ggml-org/whisper-vad.
+Source: https://github.com/snakers4/silero-vad
+License text: https://github.com/snakers4/silero-vad/blob/master/LICENSE
+
+Whisper.net 1.9.1
+License: MIT
+Includes Whisper.net, Whisper.net.Runtime, Whisper.net.Runtime.Cuda12.Windows, and Whisper.net.Runtime.Vulkan packages.
+Source: https://github.com/sandrohanea/whisper.net
+License text: https://github.com/sandrohanea/whisper.net/blob/main/LICENSE
+
+whisper.cpp
+License: MIT
+Native Whisper inference library wrapped by Whisper.net.
+Source: https://github.com/ggerganov/whisper.cpp
+License text: https://github.com/ggerganov/whisper.cpp/blob/master/LICENSE
+
+.NET 10 runtime
+License: MIT
+Self-contained .NET runtime bundled with the win-x64 application.
+Source: https://github.com/dotnet/runtime
+License text: https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
+
+NVIDIA CUDA 12 runtime (cudart, cuBLAS)
+License: NVIDIA CUDA Toolkit End User License Agreement (EULA)
+Bundled runtime DLLs: cudart64_12.dll, cublas64_12.dll, cublasLt64_12.dll. Distributed under the NVIDIA CUDA Toolkit EULA. The NVIDIA display driver (nvcuda.dll) is not redistributed; users supply a compatible NVIDIA driver.
+Source: https://docs.nvidia.com/cuda/eula/index.html
+License text: https://docs.nvidia.com/cuda/eula/index.html
+
+NVIDIA cuDNN 9 runtime
+License: NVIDIA cuDNN Software License Agreement (SLA)
+Bundled cuDNN 9 runtime DLLs (cudnn*_9.dll) distributed under the NVIDIA cuDNN SLA.
+Source: https://docs.nvidia.com/deeplearning/cudnn/latest/reference/eula.html
+License text: https://docs.nvidia.com/deeplearning/cudnn/latest/reference/eula.html
