@@ -4,6 +4,7 @@ using Stt.Autostart;
 using Stt.Backend;
 using Stt.Clipboard;
 using Stt.Config;
+using Stt.Hardware;
 using Stt.Hotkeys;
 using Stt.Insertion;
 using Stt.Logging;
@@ -75,6 +76,12 @@ internal static class Program
         LogConfig(config, log);
         var vocabularyStore = new VocabularyStore(paths.VocabularyPath, log);
         var vocabulary = vocabularyStore.Load().Content;
+        var hardwareReport = HardwareDetector.CreateDefault().Detect(paths.ModelsDirectory);
+        var setupState = SetupStateEvaluator.Evaluate(config, null, hardwareReport);
+        var setupGate = new SetupGate(setupState);
+        log.Info(
+            $"setup: blocked={setupState.IsBlocked} modelMissing={setupState.ModelMissing} " +
+            $"vadMissing={setupState.VadMissing} hardwareUnsupported={setupState.HardwareUnsupported}");
 
         var startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
         var autostart = new AutostartManager(new WshShortcutStore(), startupFolder, log);
@@ -101,7 +108,8 @@ internal static class Program
         log.Info($"tray: active hotkey={hotkeyBinding.ActiveLabel}");
 
         using var backend = new LocalWhisperBackend(LocalWhisperBackendOptions.FromConfig(config), log);
-        using var controller = CreateController(config, backend, tray, form, log, vocabulary.Prompt);
+        var sessionFeedback = new TraySessionFeedback(tray, form);
+        using var controller = CreateController(config, backend, sessionFeedback, log, vocabulary.Prompt);
         using var vocabularySaver = new VocabularyAutoSaver(vocabularyStore, vocabulary, log);
         var restartRequested = 0;
         var restartCoordinator = new CallbackRestartCoordinator(() =>
@@ -140,15 +148,42 @@ internal static class Program
             log);
         settings.ActiveHotkeyChanged += gesture => tray.SetHotkey(gesture.ToString());
 
-        var onHotkeyPressed = CreateToggleHandler(controller, log);
+        using var presenter = new SettingsPresenter(settings, setupState, log);
+        using var settingsCoordinator = new SettingsWindowCoordinator(
+            settings,
+            presenter,
+            p => new SettingsForm(p, form),
+            message => tray.ShowNotification("stt", message, ToolTipIcon.Warning),
+            log);
+        tray.SettingsRequested += (_, _) =>
+        {
+            try
+            {
+                if (form.IsDisposed || !form.IsHandleCreated)
+                    return;
+                form.BeginInvoke(() => settingsCoordinator.RequestOpenFromTray());
+            }
+            catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+            {
+                // App is shutting down.
+            }
+        };
+
+        var setupToggleGate = new SetupToggleGate(setupGate);
+        var onHotkeyPressed = CreateToggleHandler(controller, setupToggleGate, sessionFeedback, log);
         hotkeyRegistrar.HotkeyPressed += onHotkeyPressed;
-        AttachFlashHandler(guard, form, tray, log);
+        AttachFlashHandler(guard, form, settingsCoordinator, log);
 
         log.Info("tray: shell initialized (state=idle)");
         // Start delivering flash signals only after the tray and handler exist. An AutoReset
         // event keeps a second-launch signal that arrived during startup pending.
         guard.StartListening();
         NotifyConfigInvalid(configResult, tray, log);
+        if (setupState.IsBlocked)
+        {
+            // Auto-open on the message pump without adding a new tray state.
+            form.BeginInvoke(() => settingsCoordinator.RequestAutoOpen());
+        }
 
         Application.Run(form);
 
@@ -248,8 +283,7 @@ internal static class Program
     private static DictationController CreateController(
         AppConfig config,
         ITranscriptionBackend backend,
-        TrayIconController tray,
-        Form form,
+        ISessionFeedback feedback,
         IAppLog log,
         string? vocabularyBias) =>
         new(
@@ -257,15 +291,25 @@ internal static class Program
             backend,
             new DefaultAudioCaptureFactory(),
             CreateDelivery(log),
-            new TraySessionFeedback(tray, form),
+            feedback,
             new SystemSoundCues(),
             log,
             vocabularyBias);
 
-    private static Action CreateToggleHandler(DictationController controller, IAppLog log)
+    private static Action CreateToggleHandler(
+        DictationController controller,
+        SetupToggleGate setupToggleGate,
+        ISessionFeedback feedback,
+        IAppLog log)
     {
         async void OnHotkeyPressed()
         {
+            if (setupToggleGate.TryBlock(feedback))
+            {
+                log.Info("settings: toggle refused; not set up — open Settings");
+                return;
+            }
+
             try
             {
                 await controller.ToggleAsync();
@@ -282,7 +326,7 @@ internal static class Program
     private static void AttachFlashHandler(
         SingleInstanceGuard guard,
         Form form,
-        TrayIconController tray,
+        SettingsWindowCoordinator settingsCoordinator,
         IAppLog log)
     {
         guard.FlashRequested += () =>
@@ -294,8 +338,8 @@ internal static class Program
 
                 form.BeginInvoke(() =>
                 {
-                    log.Info("single-instance: second launch acknowledged; flashing tray icon");
-                    tray.Flash();
+                    log.Info("single-instance: second launch acknowledged; opening/focusing Settings Window");
+                    settingsCoordinator.RequestOpenFromSecondLaunch();
                 });
             }
             catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
