@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using Stt.Config;
 using Stt.Logging;
 using Whisper.net;
 using Whisper.net.LibraryLoader;
@@ -12,23 +13,27 @@ namespace Stt.Backend;
 /// </summary>
 public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTranscriptionBackend
 {
-    private readonly LocalWhisperBackendOptions _options;
+    private readonly Func<LocalWhisperBackendOptions> _optionsProvider;
     private readonly IAppLog _log;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _transcribeGate = new(1, 1);
 
     private Task? _loadTask;
-    private LoadedRuntime? _loaded;
+    private ResidentState? _loaded;
+    private string? _loadedModelPath;
+    private BackendRuntime? _loadedRuntime;
     private int _disposed;
 
     public LocalWhisperBackend(LocalWhisperBackendOptions options, IAppLog log)
+        : this(() => options ?? throw new ArgumentNullException(nameof(options)), log)
     {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        ValidateOptions(options!);
+    }
+
+    public LocalWhisperBackend(Func<LocalWhisperBackendOptions> optionsProvider, IAppLog log)
+    {
+        _optionsProvider = optionsProvider ?? throw new ArgumentNullException(nameof(optionsProvider));
         _log = log ?? throw new ArgumentNullException(nameof(log));
-        if (options.BeamSize < 1)
-            throw new ArgumentOutOfRangeException(nameof(options), "BeamSize must be >= 1.");
-        if (options.VadThreshold is < 0 or > 1)
-            throw new ArgumentOutOfRangeException(nameof(options), "VadThreshold must be in [0, 1].");
     }
 
     public bool IsLoaded
@@ -38,6 +43,32 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
             lock (_gate)
                 return _loaded is not null;
         }
+    }
+
+    public string? LoadedModelPath
+    {
+        get
+        {
+            lock (_gate)
+                return _loadedModelPath;
+        }
+    }
+
+    public BackendRuntime? LoadedRuntime
+    {
+        get
+        {
+            lock (_gate)
+                return _loadedRuntime;
+        }
+    }
+
+    private static void ValidateOptions(LocalWhisperBackendOptions options)
+    {
+        if (options.BeamSize < 1)
+            throw new ArgumentOutOfRangeException(nameof(options), "BeamSize must be >= 1.");
+        if (options.VadThreshold is < 0 or > 1)
+            throw new ArgumentOutOfRangeException(nameof(options), "VadThreshold must be in [0, 1].");
     }
 
     public Task PreloadAsync(CancellationToken cancellationToken)
@@ -133,7 +164,7 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
             }
             catch (Exception ex)
             {
-                throw new TranscriptionFailedException("transcription engine error", ex);
+                throw new TranscriptionFailedException("Transcription Backend error", ex);
             }
             finally
             {
@@ -157,7 +188,11 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
                 if (_disposed != 0)
                     disposeNow = true;
                 else
+                {
                     _loaded = loaded;
+                    _loadedModelPath = loaded.Options.ModelPath;
+                    _loadedRuntime = loaded.Options.Runtime;
+                }
             }
 
             if (disposeNow)
@@ -169,29 +204,31 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
         }
         catch (TranscriptionModelLoadException ex)
         {
-            _log.Error("backend: model load failed", ex);
+            _log.Error("backend: Transcription Model load failed", ex);
             throw;
         }
         catch (Exception ex)
         {
-            _log.Error("backend: model load failed", ex);
-            throw new TranscriptionModelLoadException("model or runtime failed to initialize", ex);
+            _log.Error("backend: Transcription Model load failed", ex);
+            throw new TranscriptionModelLoadException("Transcription Model or runtime failed to initialize", ex);
         }
     }
 
-    private LoadedRuntime LoadCore(CancellationToken cancellationToken)
+    private ResidentState LoadCore(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        var options = _optionsProvider() ?? throw new TranscriptionModelLoadException("local Whisper backend options are missing");
+        ValidateOptions(options);
         var stopwatch = Stopwatch.StartNew();
-        var modelPath = _options.ModelPath;
-        var vadPath = _options.ResolvedVadModelPath;
+        var modelPath = options.ModelPath;
+        var vadPath = options.ResolvedVadModelPath;
 
-        ValidateReadableFile(modelPath, "model");
-        ValidateReadableFile(vadPath, "VAD model");
+        ValidateReadableFile(modelPath, "Transcription Model");
+        ValidateReadableFile(vadPath, "Silero VAD");
         cancellationToken.ThrowIfCancellationRequested();
 
-        var requestedRuntime = WhisperRuntimeMap.ToRuntimeLibrary(_options.Runtime);
-        _log.Info($"backend: loading model file={modelPath} runtime={requestedRuntime} vad={vadPath}");
+        var requestedRuntime = WhisperRuntimeMap.ToRuntimeLibrary(options.Runtime);
+        _log.Info($"backend: loading Transcription Model file={modelPath} runtime={requestedRuntime} vad={vadPath}");
         WhisperRuntimePin.Pin(requestedRuntime);
 
         WhisperFactory? factory = null;
@@ -206,7 +243,7 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
             }
             catch (Exception ex)
             {
-                throw new TranscriptionModelLoadException($"could not load transcription model: {Path.GetFileName(modelPath)}", ex);
+                throw new TranscriptionModelLoadException($"could not load Transcription Model: {Path.GetFileName(modelPath)}", ex);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -216,24 +253,24 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
             {
                 vadFactory = WhisperVadFactory.FromPath(vadPath);
                 vadProcessor = vadFactory.CreateBuilder()
-                    .WithThreshold((float)_options.VadThreshold)
+                    .WithThreshold((float)options.VadThreshold)
                     .Build();
             }
             catch (Exception ex)
             {
-                throw new TranscriptionModelLoadException($"could not load VAD model: {Path.GetFileName(vadPath)}", ex);
+                throw new TranscriptionModelLoadException($"could not load Silero VAD: {Path.GetFileName(vadPath)}", ex);
             }
 
             WhisperRuntimePin.EnsureLoaded(requestedRuntime, RuntimeOptions.LoadedLibrary);
-            processor = BuildProcessor(factory, vocabularyBias: null);
+            processor = BuildProcessor(factory, options, vocabularyBias: null);
             var loadedRuntime = RuntimeOptions.LoadedLibrary ?? throw new TranscriptionModelLoadException(
                 $"runtime {requestedRuntime} was not proven loaded");
             stopwatch.Stop();
             _log.Info(
-                $"backend: model loaded runtime={loadedRuntime} beamSize={_options.BeamSize} " +
-                $"vad.threshold={_options.VadThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)} " +
+                $"backend: Transcription Model loaded runtime={loadedRuntime} beamSize={options.BeamSize} " +
+                $"vad.threshold={options.VadThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)} " +
                 $"ms={stopwatch.ElapsedMilliseconds}");
-            return new LoadedRuntime(factory, vadFactory, processor, vadProcessor);
+            return new ResidentState(factory, vadFactory, processor, vadProcessor, options);
         }
         catch
         {
@@ -266,14 +303,14 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
         }
     }
 
-    private WhisperProcessor GetProcessor(LoadedRuntime runtime, string? vocabularyBias)
+    private WhisperProcessor GetProcessor(ResidentState runtime, string? vocabularyBias)
     {
         if (!string.Equals(runtime.CachedBias, vocabularyBias, StringComparison.Ordinal))
         {
             WhisperProcessor? replacement = null;
             try
             {
-                replacement = BuildProcessor(runtime.Factory, vocabularyBias);
+                replacement = BuildProcessor(runtime.Factory, runtime.Options, vocabularyBias);
             }
             catch (Exception ex)
             {
@@ -289,13 +326,16 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
         return runtime.Processor!;
     }
 
-    private WhisperProcessor BuildProcessor(WhisperFactory factory, string? vocabularyBias)
+    private WhisperProcessor BuildProcessor(
+        WhisperFactory factory,
+        LocalWhisperBackendOptions options,
+        string? vocabularyBias)
     {
         var builder = factory.CreateBuilder().WithLanguage("en");
-        if (_options.BeamSize == 1)
+        if (options.BeamSize == 1)
             builder = builder.WithGreedySamplingStrategy();
         else
-            builder = builder.WithBeamSearchSamplingStrategy(beam => beam.WithBeamSize(_options.BeamSize));
+            builder = builder.WithBeamSearchSamplingStrategy(beam => beam.WithBeamSize(options.BeamSize));
 
         builder = VocabularyBiasPolicy.Apply(
             builder,
@@ -306,46 +346,51 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
         return builder.Build();
     }
 
-    private LoadedRuntime GetLoaded()
+    private ResidentState GetLoaded()
     {
         lock (_gate)
         {
-            return _loaded ?? throw new TranscriptionFailedException("transcription model is not loaded");
+            return _loaded ?? throw new TranscriptionFailedException("Transcription Model is not loaded");
         }
     }
 
     public void Dispose()
     {
-        LoadedRuntime? loaded;
+        ResidentState? loaded;
         lock (_gate)
         {
             if (Interlocked.Exchange(ref _disposed, 1) != 0)
                 return;
             loaded = _loaded;
             _loaded = null;
+            _loadedModelPath = null;
+            _loadedRuntime = null;
         }
 
         loaded?.Dispose();
     }
 
-    private sealed class LoadedRuntime : IDisposable
+    private sealed class ResidentState : IDisposable
     {
-        public LoadedRuntime(
+        public ResidentState(
             WhisperFactory factory,
             WhisperVadFactory vadFactory,
             WhisperProcessor processor,
-            WhisperVadProcessor vadProcessor)
+            WhisperVadProcessor vadProcessor,
+            LocalWhisperBackendOptions options)
         {
             Factory = factory;
             VadFactory = vadFactory;
             Processor = processor;
             VadProcessor = vadProcessor;
+            Options = options;
         }
 
         public WhisperFactory Factory { get; }
         public WhisperVadFactory VadFactory { get; }
         public WhisperProcessor? Processor { get; set; }
         public WhisperVadProcessor VadProcessor { get; }
+        public LocalWhisperBackendOptions Options { get; }
         public string? CachedBias { get; set; }
 
         public void Dispose()

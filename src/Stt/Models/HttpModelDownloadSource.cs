@@ -1,3 +1,5 @@
+using Stt.Io;
+
 namespace Stt.Models;
 
 /// <summary>
@@ -105,13 +107,5 @@ public sealed class HttpModelDownloadSource : IModelDownloadSource
 /// <summary>Default free-disk probe for the models directory's volume.</summary>
 public sealed class SystemModelDiskSpaceProbe : IModelDiskSpaceProbe
 {
-    public long GetFreeBytes(string directory)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
-        var fullPath = Path.GetFullPath(directory);
-        var root = Path.GetPathRoot(fullPath);
-        if (string.IsNullOrEmpty(root))
-            throw new IOException("Could not determine the volume root for " + directory);
-        return new DriveInfo(root).AvailableFreeSpace;
-    }
+    public long GetFreeBytes(string directory) => DiskSpace.GetFreeBytes(directory);
 }

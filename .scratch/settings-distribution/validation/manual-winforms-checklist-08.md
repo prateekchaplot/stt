@@ -158,7 +158,7 @@ sign-off.
 ## 6. Reset
 
 - [x] Reset prompts for confirmation and resets only General keys (`hotkey`, `autostart`,
-  `silence.timeoutSeconds`); Cancel leaves everything; model/Vocabulary/file-only/unknown keys
+  `silence.timeoutSeconds`); Cancel leaves everything; Transcription Model/Vocabulary/file-only/unknown keys
   untouched; hotkey probe failure keeps old hotkey while other fields reset.
   **AUTO/EVIDENCE:** `SettingsPresenterTests.Reset_requires_confirmation_and_resets_only_general_settings`,
   `SettingsPresenterTests.Reset_hotkey_failure_keeps_previous_hotkey_with_inline_error_and_still_resets_other_general_fields`.
@@ -183,7 +183,7 @@ sign-off.
 
 ## 8. Models & Diagnostics, downloads, and notices
 
-- [x] Hardware/runtime diagnostics show GPU/VRAM/disk/runtime/app version/active model and
+- [x] Hardware/runtime diagnostics show GPU/VRAM/disk/runtime/app version/active Transcription Model and
   guidance; folder/notices actions use shell seam with inline errors.
   **AUTO/EVIDENCE:** `ModelsDiagnosticsPresenterTests.Diagnostics_show_gpu_vram_free_disk_runtime_version_and_active_model`,
   `ModelsDiagnosticsPresenterTests.License_viewer_data_and_log_folder_actions_use_notices_and_shell_seam`,
@@ -198,7 +198,7 @@ sign-off.
   `ModelsDiagnosticsPresenterTests.Catalog_disables_models_when_free_disk_insufficient`,
   `ModelProvisioningTests.Construction_starts_no_download_and_makes_no_network_request`.
   **MANUAL — NOT RUN:** visual catalog cards.
-- [x] Explicit Download only; progress/verifying; model + shared Silero VAD installed; cancel
+- [x] Explicit Download only; progress/verifying; Transcription Model + shared Silero VAD installed; cancel
   cleans `.part`; network/disk/hash failure inline + Retry; close during download confirms/cancels.
   **AUTO/EVIDENCE:** `ModelProvisioningTests.*` (preflight, explicit download+progress+verify,
   hash/size mismatch cleanup+retry, cancellation/pre-cancel/close/dispose, network retry/failure,
@@ -216,8 +216,8 @@ sign-off.
   (`08-final-verification.md`).
   **MANUAL — NOT RUN:** clicking Download/Cancel/Retry buttons, watching progress bar, close-download
   dialog, deliberate corrupt source/disk-full UI.
-- [x] Installed models list/state/sizes; inactive delete confirmation; active delete disabled and
-  protected; switching active model auto-saves `model.file`, restart-required, Restart action
+- [x] Installed Transcription Models list/state/sizes; inactive delete confirmation; active delete disabled and
+  protected; switching active Transcription Model auto-saves `model.file`, restart-required, Restart action
   enabled only idle/no download and coordinator errors inline.
   **AUTO/EVIDENCE:** `InstalledModelStoreTests.*`,
   `ModelsDiagnosticsPresenterTests.Installed_models_list_reports_sizes_states_and_active_protection`,
@@ -228,7 +228,17 @@ sign-off.
   `SettingsServiceTests.Restart_is_requested_only_when_idle`,
   `SettingsServiceTests.Model_file_change_persists_and_exposes_restart_required`.
   **MANUAL — NOT RUN:** Delete confirmation, Use/switch, restart-required banner, clicking
-  `Restart stt` and observing relaunch; real second model install click flow.
+  `Restart stt` and observing relaunch; real second Transcription Model install click flow.
+
+- [x] Model/view vocabulary check: user-facing strings and docs use Transcription Model / Transcription Backend; "GGUF" replaced by GGML `.bin` in notices/spec/checklists.
+  **AUTO/EVIDENCE:** source/docs review on `ticket/code-review-fixes`; see `.scratch/settings-distribution/validation/09-code-review-fixes.md`.
+  **MANUAL — NOT RUN:** visual scan of rendered strings.
+- [ ] Post-review interactive checks (also listed in `09-code-review-fixes.md`): close during download waits for
+  `.part` cleanup including tray Exit; activation/delete write failures show Retry; switching A→B keeps A
+  protected from deletion until restart; switching back clears restart-required; non-fitting installed
+  Transcription Model `Use` disabled/denied; pre-load download with a usable active Transcription Model does
+  not auto-switch; catalog shows SHA-256; packaged notices viewer shows NVIDIA license texts.
+  **MANUAL — NOT RUN.**
 
 ## 9. Remaining human sign-off checklist
 
@@ -240,9 +250,11 @@ Run the app interactively on a Windows 11 x64 NVIDIA machine:
 4. Autostart checkbox rollback on read-only Startup folder; Reset confirmation dialog.
 5. External `config.json` edit conflict dialog (Reload / Overwrite / Cancel, default Cancel).
 6. Vocabulary editor debounce/stats/warning/close-write warnings/Retry.
-7. Models & Diagnostics visuals, guidance/copy for no-GPU/missing runtime, open folders, notices viewer.
-8. Download progress/cancel/close dialog, deliberate hash failure/disk-full/network retry,
-   Delete inactive/active protection, Use/restart banner + `Restart stt` relaunch.
+7. Models & Diagnostics visuals, guidance/copy for no-GPU/missing runtime, open folders, notices viewer
+   (including packaged NVIDIA license texts).
+8. Download progress/cancel/close dialog (including tray Exit wait), deliberate hash failure/disk-full/network
+   retry, Delete inactive/active/loaded protection, Use/restart banner + `Restart stt` relaunch, retry
+   activation/delete write failures, non-fitting activation denial, SHA-256 display.
 9. Visual check that no Save/Cancel buttons exist and all inline errors/labels appear where expected.
 
 Record sign-off notes in this file or alongside `08-final-verification.md`.

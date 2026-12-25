@@ -1,4 +1,5 @@
 using System.Globalization;
+using Stt.Formatting;
 using Stt.Hardware;
 
 namespace Stt.Models;
@@ -42,10 +43,14 @@ public static class ModelCatalogRanker
         "No catalog Transcription Model fits the available VRAM and disk space. " +
         "Free disk space or use a machine with more VRAM.";
 
-    public static ModelRecommendation Rank(ModelCatalog catalog, HardwareReport hardware)
+    public static ModelRecommendation Rank(
+        ModelCatalog catalog,
+        HardwareReport hardware,
+        long sileroVadBytes = SileroVadArtifact.ExactBytes)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(hardware);
+        var accompanyingDiskBytes = Math.Max(0, sileroVadBytes);
 
         if (!hardware.IsSupported)
         {
@@ -71,7 +76,8 @@ public static class ModelCatalogRanker
         foreach (var entry in catalog.Entries)
         {
             var fitsVram = totalVramMb >= entry.PeakVramMb;
-            var fitsDisk = freeDiskBytes >= entry.ExactBytes;
+            var requiredDiskBytes = entry.ExactBytes + accompanyingDiskBytes;
+            var fitsDisk = freeDiskBytes >= requiredDiskBytes;
             var availability = (fitsVram, fitsDisk) switch
             {
                 (true, true) => ModelAvailability.Available,
@@ -86,11 +92,14 @@ public static class ModelCatalogRanker
                     $"Needs {entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM; " +
                     $"{totalVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB detected.",
                 ModelAvailability.InsufficientDisk =>
-                    $"Needs {FormatBytes(entry.ExactBytes)} free disk; {FormatBytes(freeDiskBytes)} available.",
+                    $"Needs {ByteSizeFormatter.FormatBytes(requiredDiskBytes)} free disk " +
+                    $"(Transcription Model + Silero VAD); {ByteSizeFormatter.FormatBytes(freeDiskBytes)} available.",
                 ModelAvailability.InsufficientVramAndDisk =>
                     $"Needs {entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM and " +
-                    $"{FormatBytes(entry.ExactBytes)} free disk; {totalVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM and " +
-                    $"{FormatBytes(freeDiskBytes)} free.",
+                    $"{ByteSizeFormatter.FormatBytes(requiredDiskBytes)} free disk " +
+                    $"(Transcription Model + Silero VAD); " +
+                    $"{totalVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM and " +
+                    $"{ByteSizeFormatter.FormatBytes(freeDiskBytes)} free.",
                 _ => null,
             };
             fits.Add((entry, availability, availability == ModelAvailability.Available, reason));
@@ -140,16 +149,5 @@ public static class ModelCatalogRanker
         var candidateIsDefault = string.Equals(candidate.Id, defaultId, StringComparison.Ordinal);
         var currentIsDefault = string.Equals(current.Id, defaultId, StringComparison.Ordinal);
         return candidateIsDefault && !currentIsDefault;
-    }
-
-    private static string FormatBytes(long bytes)
-    {
-        if (bytes >= 1_000_000_000L)
-            return (bytes / 1_000_000_000.0).ToString("0.##", CultureInfo.InvariantCulture) + " GB";
-        if (bytes >= 1_000_000L)
-            return (bytes / 1_000_000.0).ToString("0.#", CultureInfo.InvariantCulture) + " MB";
-        if (bytes >= 1_000L)
-            return (bytes / 1_000.0).ToString("0.#", CultureInfo.InvariantCulture) + " KB";
-        return bytes.ToString(CultureInfo.InvariantCulture) + " bytes";
     }
 }

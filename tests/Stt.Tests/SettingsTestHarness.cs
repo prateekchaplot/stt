@@ -110,7 +110,16 @@ internal sealed class FakeDownloadGuard : ISettingsDownloadGuard
 {
     public bool IsDownloadActive { get; set; }
     public int CancelCalls { get; private set; }
+    public int WaitCalls { get; private set; }
+
     public void CancelDownload() => CancelCalls++;
+
+    public Task WaitForDownloadToStopAsync()
+    {
+        WaitCalls++;
+        IsDownloadActive = false;
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class SettingsTestHarness : IDisposable

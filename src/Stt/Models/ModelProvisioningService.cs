@@ -133,8 +133,6 @@ public sealed class ModelProvisioningService : IDisposable, IAsyncDisposable
 
     public string ModelsDirectory => _paths.ModelsDirectory;
 
-    public string SileroVadPath => Path.GetFullPath(_vadArtifact.LocalPath(_paths.ModelsDirectory));
-
     public static ModelProvisioningService CreateDefault(
         AppPaths paths,
         IAppLog log,
@@ -155,7 +153,7 @@ public sealed class ModelProvisioningService : IDisposable, IAsyncDisposable
                 return Task.FromResult(Failure(
                     _paths.ModelsDirectory,
                     ModelProvisioningErrorKind.Disposed,
-                    "The model provisioning service is closed."));
+                    "The Transcription Model provisioning service is closed."));
             }
 
             if (_activeTask is { IsCompleted: false })
@@ -163,7 +161,7 @@ public sealed class ModelProvisioningService : IDisposable, IAsyncDisposable
                 return Task.FromResult(Failure(
                     _paths.ModelsDirectory,
                     ModelProvisioningErrorKind.Busy,
-                    "A model download is already in progress."));
+                    "A Transcription Model download is already in progress."));
             }
 
             var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -276,7 +274,7 @@ public sealed class ModelProvisioningService : IDisposable, IAsyncDisposable
                     return Failure(
                         modelsDirectory,
                         ModelProvisioningErrorKind.FileError,
-                        "Could not determine free disk space for the models directory.",
+                        "Could not determine free disk space for the Transcription Models directory.",
                         ex,
                         modelPath,
                         vadPath);
@@ -307,7 +305,7 @@ public sealed class ModelProvisioningService : IDisposable, IAsyncDisposable
                 return Failure(
                     modelsDirectory,
                     ModelProvisioningErrorKind.FileError,
-                    "Could not create the models directory.",
+                    "Could not create the Transcription Models directory.",
                     ex,
                     modelPath,
                     vadPath);
@@ -356,7 +354,7 @@ public sealed class ModelProvisioningService : IDisposable, IAsyncDisposable
             return Failure(
                 modelsDirectory,
                 ModelProvisioningErrorKind.FileError,
-                "Model provisioning failed.",
+                "Transcription Model provisioning failed.",
                 ex,
                 modelPath,
                 vadPath);
@@ -415,6 +413,7 @@ public sealed class ModelProvisioningService : IDisposable, IAsyncDisposable
                     ModelProvisioningStage.Downloading,
                     BytesReceived: 0,
                     TotalBytes: artifact.ExactBytes));
+                var lastReportedPercent = 0;
 
                 Stream input;
                 try
@@ -499,12 +498,17 @@ public sealed class ModelProvisioningService : IDisposable, IAsyncDisposable
                                     buffer.AsMemory(0, read),
                                     ct).ConfigureAwait(false);
                                 hasher.AppendData(buffer, 0, read);
-                                progress?.Report(new ModelDownloadProgress(
-                                    kind,
-                                    artifact.FileName,
-                                    ModelProvisioningStage.Downloading,
-                                    totalBytes,
-                                    artifact.ExactBytes));
+                                var percent = (int)(totalBytes * 100L / artifact.ExactBytes);
+                                if (percent > lastReportedPercent)
+                                {
+                                    lastReportedPercent = percent;
+                                    progress?.Report(new ModelDownloadProgress(
+                                        kind,
+                                        artifact.FileName,
+                                        ModelProvisioningStage.Downloading,
+                                        totalBytes,
+                                        artifact.ExactBytes));
+                                }
                             }
 
                             if (readFailure is null && !tooLarge)

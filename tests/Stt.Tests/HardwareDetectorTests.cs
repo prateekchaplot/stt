@@ -92,7 +92,7 @@ public sealed class HardwareDetectorTests
     public void Windows_probe_checks_required_cuda_runtime_files_in_the_supplied_directory()
     {
         using var temp = new TempDirectory();
-        var probe = new WindowsHardwareProbe(temp.Path);
+        var probe = new WindowsHardwareProbe(temp.Path, _ => string.Empty);
 
         var missing = probe.FindMissingCudaRuntimeFiles();
 
@@ -105,6 +105,28 @@ public sealed class HardwareDetectorTests
         foreach (var file in CudaRuntimeFiles.Required)
             File.WriteAllText(Path.Combine(temp.Path, file), "stub");
 
+        Assert.Empty(probe.FindMissingCudaRuntimeFiles());
+    }
+
+    [Fact]
+    public void Windows_probe_falls_back_to_PATH_when_runtime_dlls_are_not_app_local()
+    {
+        using var appDir = new TempDirectory();
+        using var pathDir = new TempDirectory();
+        var probe = new WindowsHardwareProbe(appDir.Path, name => name == "PATH" ? pathDir.Path : null);
+
+        Assert.Equal(CudaRuntimeFiles.Required, probe.FindMissingCudaRuntimeFiles());
+
+        foreach (var file in CudaRuntimeFiles.Required)
+            File.WriteAllText(Path.Combine(pathDir.Path, file), "stub");
+
+        Assert.Empty(probe.FindMissingCudaRuntimeFiles());
+
+        File.Delete(Path.Combine(pathDir.Path, "cudart64_12.dll"));
+        Assert.Equal(new[] { "cudart64_12.dll" }, probe.FindMissingCudaRuntimeFiles());
+
+        // App-local runtime DLLs win without requiring PATH.
+        File.WriteAllText(Path.Combine(appDir.Path, "cudart64_12.dll"), "stub");
         Assert.Empty(probe.FindMissingCudaRuntimeFiles());
     }
 

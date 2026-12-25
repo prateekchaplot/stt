@@ -74,9 +74,11 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
         VadArtifact = vadArtifact ?? ModelTestData.VadArtifact("vad!");
         Hardware = hardware ?? SupportedHardware();
         BackendLoaded = backendLoaded;
+        _loadedBackendModelPath = initialModelFile ?? Path.GetFullPath(fp16.LocalPath(Paths.ModelsDirectory));
+        _loadedBackendRuntime = AppConfig.DefaultRuntime;
 
         Directory.CreateDirectory(Paths.DataDirectory);
-        var activePath = initialModelFile ?? Path.GetFullPath(fp16.LocalPath(Paths.ModelsDirectory));
+        var activePath = _loadedBackendModelPath;
         var escaped = activePath.Replace("\\", "\\\\");
         File.WriteAllText(
             Paths.ConfigPath,
@@ -107,13 +109,16 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
             @"C:\apps\stt\stt.exe",
             Saver,
             Restart,
-            Log);
+            Log,
+            loadedBackend: () => BackendLoaded
+                ? new LoadedBackendState(_loadedBackendModelPath!, _loadedBackendRuntime)
+                : null);
 
         Source = new FakeDownloadSource();
         Disk = new FakeDiskSpaceProbe();
         Provisioning = new ModelProvisioningService(
             Paths, Source, Disk, Log, options: null, vadArtifact: VadArtifact);
-        Store = new InstalledModelStore(Paths, Catalog, ConfigStore, Log, vadArtifact: VadArtifact);
+        Store = new InstalledModelStore(Paths, Catalog, Settings, Log, vadArtifact: VadArtifact);
         Shell = new FakeModelsDiagnosticsShell();
         Models = new ModelsDiagnosticsPresenter(
             Settings,
@@ -124,8 +129,7 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
             Paths,
             appVersion,
             Shell,
-            Log,
-            () => BackendLoaded);
+            Log);
         Models.SetupStateChanged += state => SetupStates.Add(state);
         Models.Confirm = message =>
         {
@@ -169,6 +173,15 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
     public bool ConfirmResult { get; set; } = true;
     public ConfigConflictDecision ConflictDecision { get; set; } = ConfigConflictDecision.Cancel;
     public bool BackendLoaded { get; set; }
+    private string? _loadedBackendModelPath;
+    private BackendRuntime _loadedBackendRuntime;
+
+    public void LoadBackend(string? modelPath = null)
+    {
+        _loadedBackendModelPath = modelPath ?? Settings.CurrentConfig.ResolveModelPath();
+        _loadedBackendRuntime = Settings.CurrentConfig.Backend.Runtime;
+        BackendLoaded = true;
+    }
 
     public static HardwareReport SupportedHardware(
         string gpuName = "NVIDIA GeForce RTX 4060 Laptop GPU",

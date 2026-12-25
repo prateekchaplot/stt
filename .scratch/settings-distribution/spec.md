@@ -7,8 +7,8 @@ Supersedes specific v1 rules in [`.scratch/local-dictation/spec.md`](../local-di
 ### In scope
 
 - **Settings Window** with General, Vocabulary, and Models & Diagnostics tabs.
-- Auto-saving edits to `config.json` and `vocabulary.txt`, live apply for safe keys, restart-required handling for model/backend changes.
-- Hardware-aware static **Transcription Model** catalog, guided model + Silero VAD setup, installed-model management.
+- Auto-saving edits to `config.json` and `vocabulary.txt`, live apply for safe keys, restart-required handling for Transcription Model/Transcription Backend changes.
+- Hardware-aware static **Transcription Model** catalog, guided Transcription Model + Silero VAD setup, installed Transcription Model management.
 - Private early distribution: unsigned portable zip, bundled version-matched CUDA/cuDNN runtime DLLs, license/third-party notices.
 - Windows-only, English-only, offline dictation; network only for guided provisioning downloads.
 - NVIDIA GPU + CUDA only; user supplies the NVIDIA driver.
@@ -33,7 +33,7 @@ Use canonical terms from `GLOSSARY.md`: **Settings Window**, **Transcription Mod
 
 ## 4. Settings Window behavior
 
-- In-process WinForms, single-instance, modeless, owned by the app; one window with tabs **General** (`hotkey`, `autostart`, `silence.timeoutSeconds`, Reset), **Vocabulary**, **Models & Diagnostics** (hardware/runtime status, catalog, installed models, version, license notices, open data/log folders).
+- In-process WinForms, single-instance, modeless, owned by the app; one window with tabs **General** (`hotkey`, `autostart`, `silence.timeoutSeconds`, Reset), **Vocabulary**, **Models & Diagnostics** (hardware/runtime status, catalog, installed Transcription Models, version, license notices, open data/log folders).
 - Entry points: tray menu `Settings…`; tray icon double-click; second app launch opens/focuses the existing window. Single-instance guard still keeps one process.
 - Opening while a **Dictation Session** is listening/transcribing is refused with a tray notice. While open, the **Toggle** hotkey is suspended; re-armed on close.
 - Setup-needed startup: if the active **Transcription Model** or Silero VAD file is missing, auto-open the Settings Window. No new tray state: closing without setup leaves the app in tray; **Toggle** yields failed tray state + "not set up — open Settings" notice. Same pattern for unsupported hardware (no NVIDIA/CUDA).
@@ -46,9 +46,9 @@ No Save/Cancel buttons. Changes persist automatically:
   - `hotkey`: key-capture control (one or more of Ctrl/Alt/Shift/Win + A–Z or Space). Probe registration before saving; unavailable/invalid combo keeps previous hotkey + inline error. No silent fallback on save.
   - `autostart`: sync Startup shortcut; failure rolls back the value + inline error.
   - `silence.timeoutSeconds`: numeric 0–3600 s, 0.5 s steps; `0` labelled off. Applies live to the next **Silence Rule** evaluation. Config file contract unchanged (any finite ≥ 0).
-  - **Reset** (General only): confirmation, then resets `hotkey`, `autostart`, `silence.timeoutSeconds` to defaults; does not touch **Vocabulary**, models, or file-only keys.
+  - **Reset** (General only): confirmation, then resets `hotkey`, `autostart`, `silence.timeoutSeconds` to defaults; does not touch **Vocabulary**, Transcription Model settings, or file-only keys.
 - **Vocabulary**: multiline editor preserving comments, order, blank lines; shows term count and ~1,500-char warning. Saves after ~500 ms idle and flushes on close. Applies live to the next **Batch Transcription** without restart. Prompt assembly/join constants unchanged.
-- **Models**: selection/activation auto-saves `model.file`; switching or model changes after backend load need restart → `Restart stt` action. First-run download before backend load needs no restart.
+- **Models**: selection/activation auto-saves `model.file`; switching or Transcription Model changes after backend load need restart → `Restart stt` action. First-run download before backend load needs no restart.
 - Failed config/vocabulary write: inline error + Retry; closing with unwritten changes warns.
 - Closing during a download confirms and cancels it; no background downloads.
 
@@ -57,17 +57,17 @@ No Save/Cancel buttons. Changes persist automatically:
 - `config.json` and `vocabulary.txt` remain canonical under `%LOCALAPPDATA%\stt\`; no new config schema keys. Writes are atomic.
 - `config.json` stays hand-editable. While Settings is open, autosave uses per-field read-modify-write: re-read file, change only edited key, preserve unknown keys and external edits to other keys. If the same key changed externally since load: prompt Reload / Overwrite / Cancel; never silently overwrite.
 - `vocabulary.txt` is internal app-owned storage. **Settings Window** is the only supported editing path; seeded header drops restart/hand-edit wording. External edits are unsupported and overwritten on the next app save.
-- Logging records settings/download/model events and errors; never **Vocabulary** term text, transcript text, audio, or clipboard contents.
+- Logging records settings/download/Transcription Model events and errors; never **Vocabulary** term text, transcript text, audio, or clipboard contents.
 
 ## 7. Transcription Models, hardware, and provisioning
 
 - Static catalog pinned in each app release (HTTPS URLs, exact bytes, SHA-256, display name, reference measurements). No remote catalog fetch.
 - First release catalog: large-v3-turbo fp16 (~1.6 GB, default/recommended when it fits) and q8_0 (~874 MB). No other entries without validation evidence.
-- Hardware detection: NVIDIA GPU name, total VRAM, free disk, runtime status. Disable/deny models that cannot fit VRAM + disk. Recommend highest-measured-accuracy fitting model. Unsupported hardware shows explicit guidance.
+- Hardware detection: NVIDIA GPU name, total VRAM, free disk, runtime status. Disable/deny Transcription Models that cannot fit VRAM + disk. Recommend highest-measured-accuracy fitting Transcription Model. Unsupported hardware shows explicit guidance.
 - Metrics: exact bytes/SHA-256; peak VRAM/speed labelled to reference machine (RTX 4060 Laptop) and corpus; accuracy from validation corpus; "not measured" for missing corpus measurements. No fabricated per-GPU speed/accuracy.
 - Download flow: explicit click required; preflight free disk; download to `.part` temp in `models\`; verify SHA-256; mismatch deletes partial + Retry. Cancellable. Silero VAD downloaded/verified automatically with first **Transcription Model** into `models\`.
-- Multiple models may be installed in `%LOCALAPPDATA%\stt\models\`; Silero VAD is a shared sibling. Inactive models can be deleted after confirmation; active model cannot be deleted. Switching active model requires restart.
-- Diagnostics: detected hardware/runtime status, active/installed models, catalog, app version, license/notices, open data/log folders, copyable guidance for unsupported hardware/missing runtime; no automatic driver/CUDA install.
+- Multiple Transcription Models may be installed in `%LOCALAPPDATA%\stt\models\`; Silero VAD is a shared sibling. Inactive Transcription Models can be deleted after confirmation; active Transcription Model cannot be deleted. Switching active Transcription Model requires restart.
+- Diagnostics: detected hardware/runtime status, active/installed Transcription Models, catalog, app version, license/notices, open data/log folders, copyable guidance for unsupported hardware/missing runtime; no automatic driver/CUDA install.
 
 ## 8. Failure handling summary
 
@@ -85,24 +85,24 @@ No Save/Cancel buttons. Changes persist automatically:
 
 ## 9. Privacy
 
-Dictation remains offline and zero-retention per v1 §7. Network calls happen only for user-initiated provisioning downloads (pinned HTTPS URLs, SHA-256 verification). Logs never contain transcripts, audio, clipboard contents, or **Vocabulary** term text. Model deletion removes only the selected GGUF in `models\`; shared Silero VAD remains.
+Dictation remains offline and zero-retention per v1 §7. Network calls happen only for user-initiated provisioning downloads (pinned HTTPS URLs, SHA-256 verification). Logs never contain transcripts, audio, clipboard contents, or **Vocabulary** term text. Transcription Model deletion removes only the selected GGML `.bin` file in `models\`; shared Silero VAD remains.
 
 ## 10. Verification
 
-- Headless xUnit coverage: per-field config read-modify-write/unknown-key preservation/conflict detection; atomic writes; Vocabulary save/header/debounce/live bias update; auto-save validation/rollback; hardware fit/recommendation logic; catalog schema/pinned sizes+SHA; download temp/verify/failure/cleanup; installed-model listing/deletion/active protection; notices presence.
+- Headless xUnit coverage: per-field config read-modify-write/unknown-key preservation/conflict detection; atomic writes; Vocabulary save/header/debounce/live bias update; auto-save validation/rollback; hardware fit/recommendation logic; catalog schema/pinned sizes+SHA; download temp/verify/failure/cleanup; installed Transcription Model listing/deletion/active protection; notices presence.
 - Manual WinForms checklist: opening from tray/double-click/second launch, active-session refusal, hotkey suspension/re-arm, auto-save UX, Reset, conflict prompt, download progress/cancel, restart action, unsupported hardware state.
 - Evidence recorded under `.scratch/settings-distribution/validation/`; existing v1 tests stay green.
-- Current evidence: [08-final-verification.md](validation/08-final-verification.md) and [manual-winforms-checklist-08.md](manual-winforms-checklist-08.md).
+- Current evidence: [08-final-verification.md](validation/08-final-verification.md), [09-code-review-fixes.md](validation/09-code-review-fixes.md), and [manual-winforms-checklist-08.md](manual-winforms-checklist-08.md).
 
 ## 11. Supersessions and traceability
 
 Supersedes v1 spec rules:
 - §1 out-of-scope distribution/installers (private early distribution now in scope; public installer/signing deferred).
-- §3.5 manual-only model provisioning (guided in-app model/VAD download; catalog; bundle for distributed release).
+- §3.5 manual-only Transcription Model provisioning (guided in-app Transcription Model/VAD download; catalog; bundle for distributed release).
 - §4.1 tray-only UI / second launch flash-only (Settings Window entry points).
 - §4.8 hand-maintained Vocabulary, restart-to-apply, no in-app editor (Settings editor, live apply, app-owned file).
 - §4.11 write-once/read-once/restart-to-apply and no hot reload (auto-save editor with live apply for safe keys; config schema unchanged).
 - §4.13 default autostart behavior unchanged, but autostart now live-toggles from Settings.
-- §10 manual model provisioning limitation removed for distributed build; CPU/Vulkan still unsupported for distribution.
+- §10 manual Transcription Model provisioning limitation removed for distributed build; CPU/Vulkan still unsupported for distribution.
 
-ADRs: 0001 distribution/CUDA/provisioning, 0002 Settings Window/auto-save/Vocabulary, 0003 model catalog/metrics.
+ADRs: 0001 distribution/CUDA/provisioning, 0002 Settings Window/auto-save/Vocabulary, 0003 Transcription Model catalog/metrics.

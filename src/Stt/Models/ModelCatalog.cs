@@ -152,7 +152,7 @@ public static class ModelCatalogValidator
     {
         ArgumentNullException.ThrowIfNull(entries);
         if (entries.Count == 0)
-            throw new InvalidDataException("Invalid model catalog: catalog must contain at least one entry.");
+            throw new InvalidDataException("Invalid Transcription Model catalog: catalog must contain at least one entry.");
 
         var errors = new List<string>();
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -223,7 +223,7 @@ public static class ModelCatalogValidator
         }
 
         if (errors.Count > 0)
-            throw new InvalidDataException("Invalid model catalog: " + string.Join(" ", errors));
+            throw new InvalidDataException("Invalid Transcription Model catalog: " + string.Join(" ", errors));
     }
 
     private static void ValidateReference(string label, ReferenceMeasurements? reference, List<string> errors)

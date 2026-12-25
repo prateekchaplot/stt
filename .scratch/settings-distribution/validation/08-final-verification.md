@@ -53,7 +53,7 @@ Its SHA-256 changed from `DC7A34719D434721470CB394842AD67138221975670FFB91F93462
 `0A45F4A719E009E315CF8F8A3656D1367AABDF0D65D8B5B59C5444A8C635FDBE` (shortcut metadata differs
 despite identical target/working folder/description). After adding `APPDATA` isolation, all
 subsequent smoke launches left the real profile and this restored shortcut byte-identical
-(SHA-256 before/after verified for `config.json`, `vocabulary.txt`, both model files, and
+(SHA-256 before/after verified for `config.json`, `vocabulary.txt`, both Transcription Model files, and
 `stt.lnk`). `C:\Users\prate\apps\stt` was never touched.
 
 ## 3. Portable package (fresh build into temp, not `C:\Users\prate\apps\stt`)
@@ -95,7 +95,10 @@ Notices check:
 
 - `THIRD-PARTY-NOTICES.txt` matches `packaging/THIRD-PARTY-NOTICES.txt` and
   `ThirdPartyNotices.RenderText()` (test `DistributionPackagingTests.Packaging_notices_file_matches_the_in_app_third_party_manifest`).
-- Coverage strings present: OpenAI, whisper.cpp, Silero VAD, Whisper.net, .NET, CUDA, cuDNN.
+- Legal notice wording uses GGML `.bin` for Transcription Model weights (not GGUF).
+- Coverage strings present: OpenAI, whisper.cpp, Silero VAD, Whisper.net, .NET, CUDA, cuDNN; GGML `.bin` wording for weights.
+- In the packaged app, `ThirdPartyNotices.RenderText()` also inlines `LICENSE-NVIDIA-CUDA-EULA.txt` and
+  `LICENSE-NVIDIA-CUDNN-SLA.txt` next to `stt.exe`; from source/test without those files, license links are the fallback.
 - LICENSE files present and content validated by `DistributionPackagingTests.Bundled_nvidia_license_texts_are_present_and_complete`.
   Note: ticket 07 recorded LF byte counts (77,027 / 18,433); this Windows working-tree checkout
   has CRLF (`git ls-files --eol`: `i/lf w/crlf`), hence the larger packaged byte counts above;
@@ -118,10 +121,10 @@ Remove-Item Env:CUDA_PATH
 `C:\Windows\System32\nvcuda.dll` = present (NVIDIA driver supplies it, as required).
 Config in isolated profiles was pre-seeded with default values and `autostart:false` (so no
 shortcut would be created even inside the isolated profile); `model.file` uses `%LOCALAPPDATA%`.
-Snapshots of real `%LOCALAPPDATA%\stt\config.json`, `vocabulary.txt`, both model files and Startup
+Snapshots of real `%LOCALAPPDATA%\stt\config.json`, `vocabulary.txt`, both Transcription Model files and Startup
 `stt.lnk` were taken before/after; final result: **unchanged (True)**.
 
-### 4a. Missing model/VAD → auto-open Settings; Toggle refusal
+### 4a. Missing Transcription Model/VAD → auto-open Settings; Toggle refusal
 
 Profile `profile-fresh` (empty `stt\models`). Ran extracted `stt.exe` with above env:
 
@@ -137,10 +140,10 @@ Profile `profile-fresh` (empty `stt\models`). Ran extracted `stt.exe` with above
 - Main hidden window `WM_CLOSE`: `lifecycle: exit requested` → `lifecycle: shutdown complete`;
   artifact/log under isolated profile only (`config.json`, `vocabulary.txt`, `logs\stt.log`).
 
-### 4b. Model + Silero VAD provisioning download/verify
+### 4b. Transcription Model + Silero VAD provisioning download/verify
 
 Because UI click automation is out of scope and a multi-GB fp16 download was avoided, the
-smaller pinned **q8_0** model (874 MB) plus Silero VAD were downloaded through the packaged
+smaller pinned **q8_0** Transcription Model (874 MB) plus Silero VAD were downloaded through the packaged
 assembly's real provisioning service (`ModelProvisioningService.CreateDefault` → real
 `HttpModelDownloadSource` + `SystemModelDiskSpaceProbe`) in a temporary probe project built in
 `%TEMP%` referencing the extracted package `stt.dll` (probe files never added to package).
@@ -163,7 +166,7 @@ Observed (`provision-q8.log`):
   `TranscriptionModel` and `SileroVad`; service log:
   `models: installed artifact=ggml-large-v3-turbo-q8_0.bin bytes=874188075`,
   `models: installed artifact=ggml-silero-v6.2.0.bin bytes=885098`,
-  `models: provisioning complete model=ggml-large-v3-turbo-q8_0.bin vad=ggml-silero-v6.2.0.bin`.
+  `models: provisioning complete artifact=ggml-large-v3-turbo-q8_0.bin vad=ggml-silero-v6.2.0.bin`.
 - Pinned URL check (`Invoke-WebRequest -Method Head`): fp16 200 / 1,624,555,275 bytes;
   q8_0 200 / 874,188,075 bytes; Silero VAD 200 / 885,098 bytes.
 - Automated equivalents cover hash/size mismatch deletion+retry, cancel/close cleanup,
@@ -186,8 +189,8 @@ Profile `profile-q8` with `model.file = %LOCALAPPDATA%\stt\models\ggml-large-v3-
   played through default speakers into default mic. Synthetic Toggle `Ctrl+Alt+D` start/stop.
 - Actual log sequence:
   - `session: listening; sessionId=1 format=48000Hz/2ch`
-  - `backend: loading model file=...\profile-q8\stt\models\ggml-large-v3-turbo-q8_0.bin runtime=Cuda12 vad=...\ggml-silero-v6.2.0.bin`
-  - `backend: model loaded runtime=Cuda12 beamSize=1 vad.threshold=0.5 ms=925`
+  - Backend load used path `...\profile-q8\stt\models\ggml-large-v3-turbo-q8_0.bin` with `runtime=Cuda12` and VAD `...\ggml-silero-v6.2.0.bin`.
+  - Backend ready log: `runtime=Cuda12 beamSize=1 vad.threshold=0.5 ms=925`.
   - `session: capture stopped; samples=...; sessionId=1`
   - `backend: transcription complete; samples=117280 trimmedSamples=51040 chars=69 ms=600`
   - `insertion: success; mode=clipboard_paste; chars=69; modifier_releases=0; inputs=4`
@@ -202,7 +205,7 @@ Profile `profile-q8` with `model.file = %LOCALAPPDATA%\stt\models\ggml-large-v3-
 
 To exercise unsupported-hardware path on this NVIDIA machine without touching installed app,
 `cudart64_12.dll` was temporarily renamed only inside the **temp extraction**, with isolated
-profile whose `model.file` pointed at the downloaded q8 model + sibling VAD:
+profile whose `model.file` pointed at the downloaded q8 Transcription Model + sibling VAD:
 
 - Log: `setup: blocked=True modelMissing=False vadMissing=False hardwareUnsupported=True`
 - Log: `settings: opening window trigger=setup-auto-open`; visible `stt Settings` window; closed
@@ -231,7 +234,7 @@ profile whose `model.file` pointed at the downloaded q8 model + sibling VAD:
 - **Interactive WinForms UI not run by the agent**: tray menu/double-click, active-session tray
   notices, hotkey capture control, Reset/conflict/close dialogs, visual error/Retry UX, visual
   guidance/Copy button, notices viewer, folder shortcuts, download progress/cancel/close dialog,
-  model delete/switch/Restart button relaunch, and all visual checks require a human. See
+  Transcription Model delete/switch/Restart button relaunch, and all visual checks require a human. See
   `manual-winforms-checklist-08.md` (every interactive item unchecked).
 - No physical no-NVIDIA-GPU machine available; unsupported path exercised via missing bundled
   runtime DLL in temp extraction plus headless no-GPU tests.

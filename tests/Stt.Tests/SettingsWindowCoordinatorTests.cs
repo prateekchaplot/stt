@@ -14,6 +14,14 @@ internal sealed class FakeSettingsWindow : ISettingsWindow
 
     public void ActivateExisting() => ActivateCalls++;
 
+    public void CloseWithoutGuard()
+    {
+        CloseCalls++;
+        WindowClosed?.Invoke();
+    }
+
+    public int CloseCalls { get; private set; }
+
     public void SimulateUserClose() => WindowClosed?.Invoke();
 }
 
@@ -155,6 +163,30 @@ public sealed class SettingsWindowCoordinatorTests
         Assert.Single(h.Notices);
         Assert.Contains("hotkey", h.Notices[0], StringComparison.OrdinalIgnoreCase);
         Assert.False(h.Settings.Service.IsSettingsOpen);
+    }
+
+    [Fact]
+    public async Task Tray_or_owner_close_guard_confirms_cancels_waits_and_closes_settings_window()
+    {
+        using var h = new CoordinatorHarness();
+        Assert.True(h.Coordinator.RequestOpenFromTray().Opened);
+        h.Settings.DownloadGuard.IsDownloadActive = true;
+
+        h.Settings.ConfirmResult = false;
+        Assert.False(await h.Coordinator.TryCloseWindowAsync());
+        Assert.True(h.Coordinator.IsWindowOpen);
+        Assert.Equal(0, h.Settings.DownloadGuard.CancelCalls);
+        Assert.Equal(0, h.Windows[0].CloseCalls);
+
+        h.Settings.ConfirmResult = true;
+        Assert.True(await h.Coordinator.TryCloseWindowAsync());
+
+        Assert.False(h.Coordinator.IsWindowOpen);
+        Assert.Equal(1, h.Settings.DownloadGuard.CancelCalls);
+        Assert.Equal(1, h.Settings.DownloadGuard.WaitCalls);
+        Assert.Equal(1, h.Windows[0].CloseCalls);
+        Assert.False(h.Settings.Service.IsSettingsOpen);
+        Assert.Equal("Ctrl+Alt+D", h.Settings.Registrar.Registered);
     }
 
     [Fact]

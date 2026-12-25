@@ -62,6 +62,9 @@ public static class VocabularyFile
         return string.Join(TermSeparator, terms) + PromptTerminator;
     }
 
+    public const string TruncationWarning =
+        "rough token-size proxy; Transcription Backend may truncate prompt";
+
     public static VocabularyPrompt LoadOrSeed(string path, IAppLog log)
     {
         EnsureSeeded(path, log);
@@ -70,38 +73,29 @@ public static class VocabularyFile
 
     public static VocabularyPrompt Load(string path, IAppLog log)
     {
-        string content;
-        try
-        {
-            content = File.ReadAllText(path, Encoding.UTF8);
-        }
-        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
-        {
+        if (!TryReadContent(path, log, out var content, out _))
             return new VocabularyPrompt(null, 0, 0);
-        }
-        catch (Exception ex)
-        {
-            log.Error("vocabulary: failed to read vocabulary file", ex);
-            return new VocabularyPrompt(null, 0, 0);
-        }
 
-        var terms = ParseTerms(content);
-        var prompt = JoinPrompt(terms);
-        log.Info($"vocabulary: terms={terms.Count} chars={content.Length} prompt={(prompt is null ? "off" : "on")}");
-        if (content.Length > SizeWarningThreshold)
-        {
-            log.Info(
-                $"vocabulary: warning: file exceeds {SizeWarningThreshold} chars " +
-                $"(rough token-size proxy; engine may truncate prompt); terms={terms.Count} chars={content.Length}");
-        }
-
-        return new VocabularyPrompt(prompt, terms.Count, content.Length);
+        var analyzed = Analyze(content);
+        LogContent("loaded", analyzed, log);
+        return new VocabularyPrompt(analyzed.Prompt, analyzed.TermCount, analyzed.CharacterCount);
     }
 
-    public static bool EnsureSeeded(string path, IAppLog log)
+    public static bool EnsureSeeded(string path, IAppLog log) =>
+        SeedIfMissing(path, log, out _) != VocabularySeedOutcome.AlreadyExists;
+
+    internal enum VocabularySeedOutcome
     {
+        AlreadyExists,
+        Seeded,
+        Failed,
+    }
+
+    internal static VocabularySeedOutcome SeedIfMissing(string path, IAppLog log, out Exception? error)
+    {
+        error = null;
         if (File.Exists(path))
-            return false;
+            return VocabularySeedOutcome.AlreadyExists;
 
         try
         {
@@ -110,12 +104,47 @@ public static class VocabularyFile
                 Directory.CreateDirectory(directory);
             AtomicFile.WriteAllText(path, Header);
             log.Info("vocabulary: wrote header template");
+            return VocabularySeedOutcome.Seeded;
         }
         catch (Exception ex)
         {
             log.Error("vocabulary: failed to seed vocabulary file", ex);
+            error = ex;
+            return VocabularySeedOutcome.Failed;
         }
+    }
 
-        return true;
+    internal static bool TryReadContent(string path, IAppLog log, out string content, out Exception? error)
+    {
+        content = string.Empty;
+        error = null;
+        try
+        {
+            content = File.ReadAllText(path, Encoding.UTF8);
+            return true;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            log.Error("vocabulary: failed to read vocabulary file", ex);
+            error = ex;
+            return false;
+        }
+    }
+
+    internal static void LogContent(string action, VocabularyContent content, IAppLog log)
+    {
+        log.Info(
+            $"vocabulary: {action} terms={content.TermCount} chars={content.CharacterCount} " +
+            $"prompt={(content.Prompt is null ? "off" : "on")}");
+        if (content.ExceedsSizeWarning)
+        {
+            log.Info(
+                $"vocabulary: warning: file exceeds {SizeWarningThreshold} chars " +
+                $"({TruncationWarning}); terms={content.TermCount} chars={content.CharacterCount}");
+        }
     }
 }

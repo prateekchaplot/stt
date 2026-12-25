@@ -221,7 +221,7 @@ public static class ConfigParser
             }
 
             var candidate = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString() : null;
-            if (IsValidModelFile(candidate))
+            if (ConfigFields.IsValidModelFile(candidate))
                 state.ModelFile = candidate!;
             else
                 MarkInvalid(state, log, "config: invalid value for 'model.file'; using default");
@@ -309,18 +309,6 @@ public static class ConfigParser
         return element.ValueKind == JsonValueKind.Number &&
                element.TryGetDouble(out value) &&
                double.IsFinite(value);
-    }
-
-    private static bool IsValidModelFile(string? candidate)
-    {
-        if (string.IsNullOrWhiteSpace(candidate))
-            return false;
-
-        var expanded = PathExpansion.Expand(candidate);
-        if (expanded.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
-            return false;
-
-        return Path.IsPathFullyQualified(expanded);
     }
 
     private static bool TryParseRuntime(string? text, out BackendRuntime runtime)

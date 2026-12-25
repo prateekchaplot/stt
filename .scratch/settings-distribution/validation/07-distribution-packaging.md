@@ -16,9 +16,9 @@
 
 ## Bundled CUDA runtime without system CUDA on PATH
 
-- Built a temporary console probe against the app seam (`LocalWhisperBackend.PreloadAsync` with the pinned fp16 model + Silero VAD), copied the probe assemblies into the staged package folder, and ran it from a different working directory with `PATH=C:\Windows\System32;C:\Windows` (no `C:\Users\prate\cuda12-runtime\bin`). Output: `backend: loading model file=... runtime=Cuda12 ...` -> `backend: model loaded runtime=Cuda12 beamSize=1 vad.threshold=0.5 ms=16396` -> `PRELOAD OK`, exit 0. Probe files were removed after the run and are not in the package.
+- Built a temporary console probe against the app seam (`LocalWhisperBackend.PreloadAsync` with the pinned fp16 Transcription Model + Silero VAD), copied the probe assemblies into the staged package folder, and ran it from a different working directory with `PATH=C:\Windows\System32;C:\Windows` (no `C:\Users\prate\cuda12-runtime\bin`). Output confirmed the pinned Transcription Model loaded with `runtime=Cuda12`, `beamSize=1`, `vad.threshold=0.5`, `ms=16396` -> `PRELOAD OK`, exit 0. Probe files were removed after the run and are not in the package.
 - `WhisperRuntimePin` is unchanged: requested runtime is the only runtime in order and readback must match (no silent fallback).
-- `WindowsHardwareProbe` checks the app base directory where the package script places the runtime DLLs.
+- `WindowsHardwareProbe` checks the app base directory first (where the package script places the runtime DLLs), then falls back to `PATH` for source/publish runs.
 
 ## Notices and licenses
 

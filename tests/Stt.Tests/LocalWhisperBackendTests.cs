@@ -118,6 +118,35 @@ public sealed class LocalWhisperBackendTests
     }
 
     [Fact]
+    public async Task Options_provider_is_re_evaluated_before_each_load_attempt()
+    {
+        using var temp = new TempDirectory();
+        var firstModel = Path.Combine(temp.Path, "first-missing.bin");
+        var secondModel = Path.Combine(temp.Path, "second-missing.bin");
+        var vadPath = Path.Combine(temp.Path, "missing-vad.bin");
+        var useSecond = false;
+        var log = new RecordingLog();
+        using var backend = new LocalWhisperBackend(
+            () => new LocalWhisperBackendOptions(
+                useSecond ? secondModel : firstModel,
+                BackendRuntime.Cuda,
+                1,
+                0.5,
+                vadPath),
+            log);
+
+        var first = await Assert.ThrowsAsync<TranscriptionModelLoadException>(
+            () => backend.PreloadAsync(CancellationToken.None));
+        Assert.Contains("first-missing.bin", first.Message, StringComparison.OrdinalIgnoreCase);
+
+        useSecond = true;
+        var second = await Assert.ThrowsAsync<TranscriptionModelLoadException>(
+            () => backend.PreloadAsync(CancellationToken.None));
+        Assert.Contains("second-missing.bin", second.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(log.Contains("second-missing.bin"));
+    }
+
+    [Fact]
     public async Task Missing_model_is_a_typed_model_load_failure_and_logs_no_transcript()
     {
         using var temp = new TempDirectory();

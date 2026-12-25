@@ -89,6 +89,9 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.Equal("large-v3-turbo fp16", fp16.DisplayName);
         Assert.Contains("1,624,555,275", fp16.ExactBytesText);
         Assert.Equal(1_624_555_275L, fp16.ExactBytes);
+        Assert.StartsWith("SHA-256: ", fp16.Sha256Text);
+        Assert.Contains(fp16.Model.Sha256, fp16.Sha256Text);
+        Assert.Equal("Recommended", fp16.RecommendedLabel);
         Assert.Contains("RTX 4060 Laptop", fp16.ReferenceText);
         Assert.Contains("corpus", fp16.ReferenceText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("RTF", fp16.ReferenceText);
@@ -195,14 +198,12 @@ public sealed class ModelsDiagnosticsPresenterTests
         using var h = new ModelsDiagnosticsTestHarness();
         Assert.Empty(h.Source.RequestedUrls);
         Assert.False(h.Models.IsDownloadActive);
-        Assert.False(h.Models.IsDownloading);
         h.Source.ServeText(h.Fp16.DownloadUrl, h.ContentFor(h.Fp16));
         h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
 
         var result = await h.Models.DownloadAsync(h.Fp16.Id);
 
         Assert.Equal(ModelProvisioningStatus.Installed, result.Status);
-        Assert.False(h.Models.IsDownloading);
         Assert.False(h.Models.IsDownloadActive);
         Assert.Null(h.Models.DownloadError);
         Assert.Contains("installed", h.Models.StatusMessage, StringComparison.OrdinalIgnoreCase);
@@ -222,6 +223,255 @@ public sealed class ModelsDiagnosticsPresenterTests
     }
 
     [Fact]
+    public void Switching_back_to_loaded_model_clears_restart_required()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(backendLoaded: true);
+        h.InstallModel(h.Fp16);
+        h.InstallModel(h.Q8);
+        h.InstallVad();
+        h.Models.Refresh();
+
+        var away = h.Models.ActivateModel(h.Q8.Id);
+        Assert.True(away.RestartRequired);
+        Assert.True(h.Models.RestartRequired);
+
+        var back = h.Models.ActivateModel(h.Fp16.Id);
+
+        Assert.Equal(ModelActivationStatus.Activated, back.Status);
+        Assert.False(back.RestartRequired);
+        Assert.False(h.Models.RestartRequired);
+        Assert.Null(h.Models.RestartRequiredMessage);
+    }
+
+    [Fact]
+    public async Task Pre_load_download_does_not_auto_activate_when_usable_active_model_exists()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(backendLoaded: false);
+        h.InstallModel(h.Fp16);
+        h.InstallVad();
+        h.Models.Refresh();
+        h.Source.ServeText(h.Q8.DownloadUrl, h.ContentFor(h.Q8));
+
+        var result = await h.Models.DownloadAsync(h.Q8.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Installed, result.Status);
+        Assert.Contains(h.Fp16.DisplayName, h.Models.ActiveModelText);
+        Assert.Equal(Path.GetFullPath(h.Fp16.LocalPath(h.Paths.ModelsDirectory)), h.ReadConfigFile().Model.File);
+        Assert.False(h.Models.InstalledModels.Single(i => i.Id == h.Q8.Id).IsActive);
+        Assert.True(h.Models.InstalledModels.Single(i => i.Id == h.Q8.Id).CanActivate);
+        Assert.False(h.Models.RestartRequired);
+    }
+
+    [Fact]
+    public async Task Activation_is_denied_for_non_fitting_model_and_vad_repair_is_guarded()
+    {
+        var hardware = ModelsDiagnosticsTestHarness.SupportedHardware(vramMb: 2500);
+        using (var h = new ModelsDiagnosticsTestHarness(hardware: hardware))
+        {
+            h.InstallModel(h.Fp16);
+            h.InstallModel(h.Q8);
+            h.InstallVad();
+            h.Models.Refresh();
+            var before = h.ReadConfigFile().Model.File;
+
+            var denied = h.Models.ActivateModel(h.Fp16.Id);
+
+            Assert.Equal(ModelActivationStatus.Disabled, denied.Status);
+            Assert.Contains("VRAM", h.Models.ActivationError);
+            Assert.Equal(before, h.ReadConfigFile().Model.File);
+            var fp16Item = h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id);
+            Assert.False(fp16Item.CanActivate);
+            Assert.Contains("VRAM", fp16Item.DisabledReason);
+        }
+
+        using (var unsupported = new ModelsDiagnosticsTestHarness(
+                   hardware: ModelsDiagnosticsTestHarness.UnsupportedNoGpuHardware()))
+        {
+            unsupported.InstallModel(unsupported.Fp16);
+            unsupported.Models.Refresh();
+
+            Assert.False(unsupported.Models.CanRepairVad);
+            var repair = await unsupported.Models.RepairVadAsync();
+
+            Assert.Equal(ModelProvisioningStatus.Failed, repair.Status);
+            Assert.Equal(ModelProvisioningErrorKind.Rejected, repair.Error!.Kind);
+            Assert.Empty(unsupported.Source.RequestedUrls);
+        }
+    }
+
+    [Fact]
+    public async Task Download_completion_and_auto_activation_are_dispatched_to_ui_thread()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(backendLoaded: false);
+        var dispatched = 0;
+        h.Models.UiThreadInvoke = action =>
+        {
+            dispatched++;
+            return action();
+        };
+        h.Source.ServeText(h.Q8.DownloadUrl, h.ContentFor(h.Q8));
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var result = await h.Models.DownloadAsync(h.Q8.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Installed, result.Status);
+        Assert.True(dispatched >= 1);
+        Assert.Contains(h.Q8.DisplayName, h.Models.ActiveModelText);
+        Assert.Equal(Path.GetFullPath(h.Q8.LocalPath(h.Paths.ModelsDirectory)), h.ReadConfigFile().Model.File);
+    }
+
+    [Fact]
+    public async Task Busy_download_rejection_does_not_mutate_active_download_state()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Source.Serve(
+            h.Fp16.DownloadUrl,
+            _ => Task.FromResult<Stream>(new BlockingDownloadStream(h.ContentFor(h.Fp16)[..1])));
+        var download = h.Models.DownloadAsync(h.Fp16.Id);
+        await WaitUntilAsync(() => h.Models.IsDownloadActive && h.Models.DownloadProgress > 0);
+
+        var busy = await h.Models.DownloadAsync(h.Q8.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Failed, busy.Status);
+        Assert.Equal(ModelProvisioningErrorKind.Busy, busy.Error!.Kind);
+        Assert.True(h.Models.IsDownloadActive);
+        Assert.Equal(h.Fp16.Id, h.Models.ActiveDownloadModelId);
+        Assert.Null(h.Models.DownloadError);
+        Assert.False(h.Models.CanRetryDownload);
+
+        h.Models.CancelDownload();
+        var result = await download;
+        Assert.Equal(ModelProvisioningStatus.Cancelled, result.Status);
+    }
+
+    [Fact]
+    public async Task Download_progress_raises_progress_event_without_full_state_events()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Source.Serve(
+            h.Fp16.DownloadUrl,
+            _ => Task.FromResult<Stream>(new BlockingDownloadStream(h.ContentFor(h.Fp16)[..1])));
+        var stateEvents = 0;
+        var progressEvents = 0;
+        h.Models.StateChanged += () => Interlocked.Increment(ref stateEvents);
+        h.Models.DownloadProgressChanged += () => Interlocked.Increment(ref progressEvents);
+
+        var download = h.Models.DownloadAsync(h.Fp16.Id);
+        await WaitUntilAsync(() => h.Models.IsDownloadActive && h.Models.DownloadProgress > 0);
+        await WaitUntilAsync(() => Volatile.Read(ref progressEvents) > 0);
+
+        Assert.Equal(1, Volatile.Read(ref stateEvents));
+        Assert.True(Volatile.Read(ref progressEvents) >= 1);
+
+        h.Models.CancelDownload();
+        await download;
+    }
+
+    [Fact]
+    public async Task Closing_during_download_confirms_cancels_waits_and_cleans_up_partial()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Source.Serve(
+            h.Fp16.DownloadUrl,
+            _ => Task.FromResult<Stream>(new BlockingDownloadStream(h.ContentFor(h.Fp16)[..1])));
+        var download = h.Models.DownloadAsync(h.Fp16.Id);
+        await WaitUntilAsync(() => h.Models.IsDownloadActive && h.Models.DownloadProgress > 0);
+        using var presenter = new SettingsPresenter(h.Settings, SetupState.Ready, h.Log, h.Models);
+        presenter.Confirm = _ => true;
+
+        var closed = await presenter.TryCloseAsync();
+
+        Assert.True(closed);
+        Assert.False(h.Models.IsDownloadActive);
+        var result = await download;
+        Assert.Equal(ModelProvisioningStatus.Cancelled, result.Status);
+        Assert.NotNull(h.Models.DownloadError);
+        Assert.Contains("cancel", h.Models.DownloadError, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(Directory.Exists(h.Paths.ModelsDirectory)
+            ? Directory.GetFiles(h.Paths.ModelsDirectory, "*.part")
+            : Array.Empty<string>());
+    }
+
+    [Fact]
+    public void Failed_activation_write_offers_retry_and_retry_applies()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(backendLoaded: true);
+        h.InstallModel(h.Fp16);
+        h.InstallModel(h.Q8);
+        h.InstallVad();
+        h.Models.Refresh();
+        ModelActivationResult failed;
+        using (var lockStream = new FileStream(h.Paths.ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            failed = h.Models.ActivateModel(h.Q8.Id);
+        }
+
+        Assert.Equal(ModelActivationStatus.ConfigWriteFailed, failed.Status);
+        Assert.True(h.Models.CanRetryActivation);
+        Assert.NotNull(h.Models.ActivationError);
+
+        var retried = h.Models.RetryActivation();
+
+        Assert.NotNull(retried);
+        Assert.Equal(ModelActivationStatus.Activated, retried!.Status);
+        Assert.False(h.Models.CanRetryActivation);
+        Assert.Null(h.Models.ActivationError);
+        Assert.Equal(Path.GetFullPath(h.Q8.LocalPath(h.Paths.ModelsDirectory)), h.ReadConfigFile().Model.File);
+        Assert.True(h.Models.RestartRequired);
+    }
+
+    [Fact]
+    public void Failed_delete_offers_retry_and_retry_deletes()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.InstallModel(h.Fp16);
+        h.InstallModel(h.Q8);
+        h.InstallVad();
+        h.Models.Refresh();
+        ModelDeleteResult failed;
+        var q8Path = h.Q8.LocalPath(h.Paths.ModelsDirectory);
+        using (var lockStream = new FileStream(q8Path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            failed = h.Models.DeleteModel(h.Q8.Id);
+        }
+
+        Assert.Equal(ModelDeleteStatus.FileError, failed.Status);
+        Assert.True(h.Models.CanRetryDelete);
+        Assert.NotNull(h.Models.DeleteError);
+
+        var retried = h.Models.RetryDelete();
+
+        Assert.NotNull(retried);
+        Assert.True(retried!.IsDeleted);
+        Assert.False(h.Models.CanRetryDelete);
+        Assert.Null(h.Models.DeleteError);
+        Assert.False(File.Exists(q8Path));
+    }
+
+    [Fact]
+    public void Loaded_model_stays_protected_from_deletion_after_switch_until_restart()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(backendLoaded: true);
+        h.InstallModel(h.Fp16);
+        h.InstallModel(h.Q8);
+        h.InstallVad();
+        h.Models.Refresh();
+        h.ConfirmResult = true;
+        var switched = h.Models.ActivateModel(h.Q8.Id);
+        Assert.True(switched.RestartRequired);
+
+        var items = h.Models.InstalledModels;
+        Assert.False(items.Single(i => i.Id == h.Fp16.Id).CanDelete);
+        Assert.False(items.Single(i => i.Id == h.Q8.Id).CanDelete);
+        var confirmCount = h.ConfirmMessages.Count;
+        var deleteLoaded = h.Models.DeleteModel(h.Fp16.Id);
+
+        Assert.Equal(ModelDeleteStatus.ActiveModelProtected, deleteLoaded.Status);
+        Assert.Equal(confirmCount, h.ConfirmMessages.Count);
+        Assert.True(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
+    }
+
+    [Fact]
     public async Task Download_shows_progress_and_cancel_stops_and_cleans_partial()
     {
         using var h = new ModelsDiagnosticsTestHarness();
@@ -233,7 +483,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         var download = h.Models.DownloadAsync(h.Fp16.Id);
         await WaitUntilAsync(() => h.Models.IsDownloadActive && h.Models.DownloadProgress > 0);
 
-        Assert.True(h.Models.IsDownloading);
+        Assert.True(h.Models.IsDownloadActive);
         Assert.Contains(h.Fp16.Id, h.Models.ActiveDownloadModelId);
         Assert.InRange(h.Models.DownloadProgress, 0.01, 0.99);
         Assert.Contains("ggml-test-fp16.bin", h.Models.DownloadProgressText);
@@ -245,7 +495,6 @@ public sealed class ModelsDiagnosticsPresenterTests
         var result = await download;
 
         Assert.Equal(ModelProvisioningStatus.Cancelled, result.Status);
-        Assert.False(h.Models.IsDownloading);
         Assert.False(h.Models.IsDownloadActive);
         Assert.NotNull(h.Models.DownloadError);
         Assert.Contains("cancel", h.Models.DownloadError, StringComparison.OrdinalIgnoreCase);
@@ -484,7 +733,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.Equal(Path.GetFullPath(h.Q8.LocalPath(h.Paths.ModelsDirectory)), h.ReadConfigFile().Model.File);
         Assert.True(h.SetupStates[^1].IsReady);
 
-        h.BackendLoaded = true;
+        h.LoadBackend();
         h.Source.ServeText(h.Fp16.DownloadUrl, h.ContentFor(h.Fp16));
         var postLoadDownload = await h.Models.DownloadAsync(h.Fp16.Id);
 

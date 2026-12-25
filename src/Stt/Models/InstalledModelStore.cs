@@ -1,5 +1,6 @@
 using Stt.Config;
 using Stt.Logging;
+using Stt.Settings;
 
 namespace Stt.Models;
 
@@ -66,6 +67,7 @@ public enum ModelActivationStatus
     Activated,
     AlreadyActive,
     NotInstalled,
+    Disabled,
     ConfigConflict,
     ConfigCancelled,
     ConfigReloaded,
@@ -93,36 +95,34 @@ public sealed class InstalledModelStore
 {
     private readonly AppPaths _paths;
     private readonly ModelCatalog _catalog;
-    private readonly SettingsConfigStore _configStore;
+    private readonly SettingsService _settings;
     private readonly IAppLog _log;
     private readonly ModelArtifact _vadArtifact;
 
     public InstalledModelStore(
         AppPaths paths,
         ModelCatalog catalog,
-        SettingsConfigStore configStore,
+        SettingsService settings,
         IAppLog log)
-        : this(paths, catalog, configStore, log, SileroVadArtifact.Artifact)
+        : this(paths, catalog, settings, log, SileroVadArtifact.Artifact)
     {
     }
 
     internal InstalledModelStore(
         AppPaths paths,
         ModelCatalog catalog,
-        SettingsConfigStore configStore,
+        SettingsService settings,
         IAppLog log,
         ModelArtifact vadArtifact)
     {
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
-        _configStore = configStore ?? throw new ArgumentNullException(nameof(configStore));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _vadArtifact = vadArtifact ?? throw new ArgumentNullException(nameof(vadArtifact));
     }
 
     public string ModelsDirectory => _paths.ModelsDirectory;
-
-    public string SileroVadPath => Path.GetFullPath(_vadArtifact.LocalPath(ModelsDirectory));
 
     public InstalledModelsSnapshot Scan()
     {
@@ -157,11 +157,13 @@ public sealed class InstalledModelStore
         var finalPath = NormalizePath(entry.LocalPath(ModelsDirectory));
         var partPath = finalPath + ".part";
         var activePath = ReadActiveModelPath();
-        if (activePath is not null &&
-            string.Equals(activePath, finalPath, StringComparison.OrdinalIgnoreCase))
+        var loadedPath = ReadLoadedModelPath();
+        if (MatchesPath(activePath, finalPath) || MatchesPath(loadedPath, finalPath))
         {
-            const string message = "The active Transcription Model cannot be deleted. Switch to another model first.";
-            _log.Error("models: refused to delete active model=" + entry.FileName);
+            const string message =
+                "The active or loaded Transcription Model cannot be deleted. " +
+                "Switch to another Transcription Model first.";
+            _log.Error("models: refused to delete active or loaded model=" + entry.FileName);
             return new ModelDeleteResult(
                 ModelDeleteStatus.ActiveModelProtected,
                 entry,
@@ -223,7 +225,6 @@ public sealed class InstalledModelStore
 
     public ModelActivationResult ActivateModel(
         TranscriptionModelEntry entry,
-        bool backendLoaded,
         Func<ConfigConflict, ConfigConflictDecision>? resolveConflict = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -244,8 +245,7 @@ public sealed class InstalledModelStore
         }
 
         var activePath = ReadActiveModelPath();
-        if (activePath is not null &&
-            string.Equals(activePath, targetPath, StringComparison.OrdinalIgnoreCase))
+        if (MatchesPath(activePath, targetPath))
         {
             return new ModelActivationResult(
                 ModelActivationStatus.AlreadyActive,
@@ -254,12 +254,12 @@ public sealed class InstalledModelStore
                 RestartRequired: false);
         }
 
-        var write = _configStore.SetModelFile(targetPath, resolveConflict);
+        var write = _settings.SetModelFile(targetPath, resolveConflict);
         switch (write.Status)
         {
-            case ConfigWriteStatus.Saved:
+            case SettingsApplyStatus.Applied:
             {
-                var restartRequired = backendLoaded;
+                var restartRequired = write.RestartRequired;
                 _log.Info(
                     $"models: activated model={entry.FileName} restartRequired={restartRequired}");
                 return new ModelActivationResult(
@@ -267,60 +267,58 @@ public sealed class InstalledModelStore
                     entry,
                     targetPath,
                     restartRequired,
-                    write,
+                    write.ConfigResult,
                     restartRequired ? "Restart stt to use the new Transcription Model." : null);
             }
-            case ConfigWriteStatus.Conflict:
+            case SettingsApplyStatus.ConfigConflict:
                 return new ModelActivationResult(
                     ModelActivationStatus.ConfigConflict,
                     entry,
                     targetPath,
                     RestartRequired: false,
-                    write,
+                    write.ConfigResult,
                     write.Message ?? "model.file changed externally; choose Reload, Overwrite, or Cancel.");
-            case ConfigWriteStatus.Cancelled:
+            case SettingsApplyStatus.ConfigCancelled:
                 return new ModelActivationResult(
                     ModelActivationStatus.ConfigCancelled,
                     entry,
                     targetPath,
                     RestartRequired: false,
-                    write,
-                    write.Message ?? "Model switch cancelled.");
-            case ConfigWriteStatus.Reloaded:
+                    write.ConfigResult,
+                    write.Message ?? "Transcription Model switch cancelled.");
+            case SettingsApplyStatus.ConfigReloaded:
                 return new ModelActivationResult(
                     ModelActivationStatus.ConfigReloaded,
                     entry,
                     targetPath,
                     RestartRequired: false,
-                    write,
-                    "Config was reloaded after an external change; select the model again.");
+                    write.ConfigResult,
+                    "Config was reloaded after an external change; select the Transcription Model again.");
             default:
                 return new ModelActivationResult(
                     ModelActivationStatus.ConfigWriteFailed,
                     entry,
                     targetPath,
                     RestartRequired: false,
-                    write,
+                    write.ConfigResult,
                     write.Message ?? $"Could not save model.file ({write.Status}).");
         }
     }
 
     private string? ReadActiveModelPath()
     {
-        try
-        {
-            var result = ConfigLoader.LoadOrCreate(_paths.ConfigPath, NullLog.Instance);
-            if (result.ConfigInvalid)
-                _log.Error("models: config is invalid while reading active model.file");
-            var configured = result.Config.ResolveModelPath();
-            return string.IsNullOrWhiteSpace(configured) ? null : NormalizePath(configured);
-        }
-        catch (Exception ex)
-        {
-            _log.Error("models: failed to read active model.file from config", ex);
-            return null;
-        }
+        var configured = _settings.CurrentConfig.ResolveModelPath();
+        return string.IsNullOrWhiteSpace(configured) ? null : NormalizePath(configured);
     }
+
+    private string? ReadLoadedModelPath()
+    {
+        var loaded = _settings.LoadedModelPath;
+        return string.IsNullOrWhiteSpace(loaded) ? null : NormalizePath(loaded);
+    }
+
+    private static bool MatchesPath(string? left, string right) =>
+        left is not null && string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
     private static InstalledModelState ReadState(string finalPath, long exactBytes, out long sizeBytes)
     {

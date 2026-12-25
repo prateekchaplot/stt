@@ -458,6 +458,8 @@ public sealed class SettingsPresenterTests
         h.ConfirmResult = true;
         Assert.True(h.Presenter.TryClose());
         Assert.Equal(1, h.DownloadGuard.CancelCalls);
+        Assert.Equal(1, h.DownloadGuard.WaitCalls);
+        Assert.False(h.Presenter.IsDownloadInProgress);
         Assert.Contains(h.ConfirmMessages, message => message.Contains("Cancel the download"));
     }
 

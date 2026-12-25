@@ -90,6 +90,39 @@ public sealed class ThirdPartyNoticesTests
         });
     }
 
+    [Fact]
+    public void Manifest_describes_GGML_bin_weights_not_GGUF()
+    {
+        var weights = ThirdPartyNotices.All.Single(n => n.Id == "openai-whisper-weights");
+
+        Assert.Contains("GGML", weights.Notes, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(".bin", weights.Notes, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("GGUF", weights.Notes, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Render_text_inlines_packaged_nvidia_license_texts_when_present_and_falls_back_to_links()
+    {
+        using var withLicenses = new TempDirectory();
+        using var withoutLicenses = new TempDirectory();
+        File.WriteAllText(
+            Path.Combine(withLicenses.Path, "LICENSE-NVIDIA-CUDA-EULA.txt"),
+            "CUDA TEXT SENTINEL");
+        File.WriteAllText(
+            Path.Combine(withLicenses.Path, "LICENSE-NVIDIA-CUDNN-SLA.txt"),
+            "CUDNN TEXT SENTINEL");
+
+        var inline = ThirdPartyNotices.RenderText(withLicenses.Path);
+        var fallback = ThirdPartyNotices.RenderText(withoutLicenses.Path);
+
+        Assert.Contains("CUDA TEXT SENTINEL", inline);
+        Assert.Contains("CUDNN TEXT SENTINEL", inline);
+        Assert.Contains("LICENSE-NVIDIA-CUDA-EULA.txt", inline);
+        Assert.DoesNotContain("CUDA TEXT SENTINEL", fallback);
+        Assert.Contains("https://docs.nvidia.com/cuda/eula/index.html", fallback);
+        Assert.Contains("https://docs.nvidia.com/deeplearning/cudnn/latest/reference/eula.html", fallback);
+    }
+
     private static void AssertHttpsUrl(string value)
     {
         Assert.True(Uri.TryCreate(value, UriKind.Absolute, out var uri), $"'{value}' must be an absolute URL.");

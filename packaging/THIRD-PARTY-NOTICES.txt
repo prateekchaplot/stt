@@ -1,14 +1,14 @@
 stt - THIRD-PARTY NOTICES
 
-OpenAI Whisper / whisper.cpp model weights
+OpenAI Whisper / whisper.cpp Transcription Model weights
 License: MIT (OpenAI Whisper and whisper.cpp)
-large-v3-turbo GGUF transcription model weights (fp16 and q8_0) are downloaded from ggerganov/whisper.cpp on Hugging Face and converted from OpenAI Whisper weights.
+large-v3-turbo GGML Transcription Model weights (.bin, fp16 and q8_0) are downloaded from ggerganov/whisper.cpp on Hugging Face and converted from OpenAI Whisper weights.
 Source: https://huggingface.co/ggerganov/whisper.cpp
 License text: https://github.com/openai/whisper/blob/main/LICENSE
 
 Silero VAD
 License: MIT
-Silero VAD model ggml-silero-v6.2.0.bin is downloaded from https://huggingface.co/ggml-org/whisper-vad.
+Silero VAD weights ggml-silero-v6.2.0.bin are downloaded from https://huggingface.co/ggml-org/whisper-vad.
 Source: https://github.com/snakers4/silero-vad
 License text: https://github.com/snakers4/silero-vad/blob/master/LICENSE
 

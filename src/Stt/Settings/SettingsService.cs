@@ -7,6 +7,9 @@ using Stt.Vocabulary;
 
 namespace Stt.Settings;
 
+/// <summary>Identifies the Transcription Model and runtime the Transcription Backend actually loaded.</summary>
+public sealed record LoadedBackendState(string ModelPath, BackendRuntime Runtime);
+
 /// <summary>
 /// Connects settings persistence to the running app: hotkey probe/swap/rollback, autostart sync
 /// with rollback, live silence/Vocabulary updates, restart-required tracking, and Settings open
@@ -22,6 +25,7 @@ public sealed class SettingsService : IDisposable
     private readonly VocabularyAutoSaver _vocabulary;
     private readonly IAppRestartCoordinator _restart;
     private readonly IAppLog _log;
+    private readonly Func<LoadedBackendState?>? _loadedBackend;
     private readonly string _baselineModelPath;
     private readonly BackendRuntime _baselineRuntime;
     private readonly object _gate = new();
@@ -39,7 +43,8 @@ public sealed class SettingsService : IDisposable
         string exePath,
         VocabularyAutoSaver vocabulary,
         IAppRestartCoordinator restart,
-        IAppLog log)
+        IAppLog log,
+        Func<LoadedBackendState?>? loadedBackend = null)
     {
         _configStore = configStore ?? throw new ArgumentNullException(nameof(configStore));
         _config = initialConfig ?? throw new ArgumentNullException(nameof(initialConfig));
@@ -50,6 +55,7 @@ public sealed class SettingsService : IDisposable
         _vocabulary = vocabulary ?? throw new ArgumentNullException(nameof(vocabulary));
         _restart = restart ?? throw new ArgumentNullException(nameof(restart));
         _log = log ?? throw new ArgumentNullException(nameof(log));
+        _loadedBackend = loadedBackend;
 
         _baselineModelPath = initialConfig.ResolveModelPath();
         _baselineRuntime = initialConfig.Backend.Runtime;
@@ -77,6 +83,10 @@ public sealed class SettingsService : IDisposable
                 return _restartRequired;
         }
     }
+
+    public bool IsBackendLoaded => _loadedBackend?.Invoke() is not null;
+
+    public string? LoadedModelPath => _loadedBackend?.Invoke()?.ModelPath;
 
     public bool IsSettingsOpen
     {
@@ -170,9 +180,29 @@ public sealed class SettingsService : IDisposable
             var write = _configStore.SetHotkey(gesture.ToString(), resolveConflict);
             if (!write.Saved)
             {
-                _hotkeys.Restore(previousActive);
                 if (write.Status == ConfigWriteStatus.Reloaded && write.Config is not null)
+                {
                     ApplyConfigLocked(write.Config);
+                    var external = write.Config.Hotkey;
+                    var restored = _hotkeys.Restore(external);
+                    var activeAfterReload = _hotkeys.ActiveGesture ?? external;
+                    if (!restored.Succeeded)
+                    {
+                        _log.Error(
+                            $"settings: failed to apply reloaded hotkey {external}; win32Error={restored.ErrorCode}");
+                    }
+
+                    if (!SameGesture(previousActive, activeAfterReload))
+                        ActiveHotkeyChanged?.Invoke(activeAfterReload);
+                    return new HotkeyChangeResult(
+                        MapStatus(write.Status),
+                        activeAfterReload,
+                        gesture,
+                        ConfigResult: write,
+                        Message: write.Message ?? SettingsMessages.SaveFailedMessage);
+                }
+
+                _hotkeys.Restore(previousActive);
                 return new HotkeyChangeResult(
                     MapStatus(write.Status),
                     _hotkeys.ActiveGesture ?? previousActive,
@@ -210,11 +240,29 @@ public sealed class SettingsService : IDisposable
             var write = _configStore.SetAutostart(enabled, resolveConflict);
             if (!write.Saved)
             {
+                if (write.Status == ConfigWriteStatus.Reloaded && write.Config is not null)
+                {
+                    ApplyConfigLocked(write.Config);
+                    var external = write.Config.Autostart;
+                    var effectiveSync = sync;
+                    if (external != enabled)
+                    {
+                        effectiveSync = _autostart.Sync(external, _exePath);
+                        if (effectiveSync.Action == AutostartAction.Failed)
+                            _log.Error("settings: autostart shortcut sync to reloaded config failed", effectiveSync.Error);
+                    }
+
+                    return new AutostartChangeResult(
+                        MapStatus(write.Status),
+                        external,
+                        effectiveSync,
+                        write,
+                        write.Message ?? SettingsMessages.SaveFailedMessage);
+                }
+
                 var rollback = _autostart.Sync(previous, _exePath);
                 if (rollback.Action == AutostartAction.Failed)
                     _log.Error("settings: autostart shortcut rollback failed", rollback.Error);
-                if (write.Status == ConfigWriteStatus.Reloaded && write.Config is not null)
-                    ApplyConfigLocked(write.Config);
                 return new AutostartChangeResult(
                     MapStatus(write.Status),
                     _config.Autostart,
@@ -339,12 +387,28 @@ public sealed class SettingsService : IDisposable
         RestartRequiredChanged?.Invoke(restartRequired);
     }
 
-    private bool ComputeRestartRequired(AppConfig config) =>
-        !string.Equals(
-            config.ResolveModelPath(),
-            _baselineModelPath,
-            StringComparison.OrdinalIgnoreCase) ||
-        config.Backend.Runtime != _baselineRuntime;
+    private bool ComputeRestartRequired(AppConfig config)
+    {
+        if (_loadedBackend is not null)
+        {
+            var loaded = _loadedBackend();
+            if (loaded is null)
+                return false;
+
+            return !PathsEqual(config.ResolveModelPath(), loaded.ModelPath) ||
+                   config.Backend.Runtime != loaded.Runtime;
+        }
+
+        return !PathsEqual(config.ResolveModelPath(), _baselineModelPath) ||
+               config.Backend.Runtime != _baselineRuntime;
+    }
+
+    private static bool PathsEqual(string? left, string? right) =>
+        string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameGesture(HotkeyGesture? left, HotkeyGesture? right) =>
+        left is not null && right is not null &&
+        string.Equals(left.ToString(), right.ToString(), StringComparison.OrdinalIgnoreCase);
 
     private static SettingsApplyStatus MapStatus(ConfigWriteStatus status) => status switch
     {
