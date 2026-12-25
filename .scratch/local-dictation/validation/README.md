@@ -9,7 +9,7 @@ Two-tier, repeatable accuracy validation for the shipped configuration:
 - **inference VAD on** (`vad.threshold` 0.5), using Whisper.net 1.9.1's separate silero VAD processor
 - starts from the ticket-13 `research/whispernet-harness` (WAV loader, GPU poller, result schema) and reuses its content-WER normalization unchanged (`research/whispernet-harness/wer.py`, asserted equivalent by tests)
 
-See [report.md](report.md) for the ticket-09 validation report: both tiers run against the shipped configuration, real-mic acceptance gates, prompt/carry A/B on real `ac06_long`, recorded strict/Vocabulary failures, VAD-on/off delta, and the PENDING ear-review checklist. Ticket 09 is not complete until the user ear-review sign-off (and failing acceptance gates are dispositioned).
+See [report.md](report.md) for the ticket-09 validation report: both tiers run against the shipped configuration, real-mic acceptance gates, prompt/carry A/B on real `ac06_long`, recorded strict/Vocabulary failures, VAD-on/off delta, and the ear-review disposition. Ticket 09 is closed by explicit user waiver (`accepted_with_known_failures`); failing gates remain recorded as known limitations, not a numeric PASS.
 
 ## Layout
 
