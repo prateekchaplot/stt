@@ -1,0 +1,620 @@
+using Stt.Config;
+using Stt.Hardware;
+using Stt.Models;
+using Stt.Notices;
+using Stt.Sessions;
+using Stt.Settings;
+
+namespace Stt.Tests;
+
+public sealed class ModelsDiagnosticsPresenterTests
+{
+    [Fact]
+    public void Diagnostics_show_gpu_vram_free_disk_runtime_version_and_active_model()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+
+        var m = h.Models;
+
+        Assert.True(m.IsHardwareSupported);
+        Assert.Equal("NVIDIA GeForce RTX 4060 Laptop GPU", m.GpuNameText);
+        Assert.Contains("8,188", m.VramText);
+        Assert.Contains("MB", m.VramText);
+        Assert.Contains("200", m.FreeDiskText);
+        Assert.Contains("GB", m.FreeDiskText);
+        Assert.Contains("CUDA", m.RuntimeStatusText);
+        Assert.Contains("available", m.RuntimeStatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("1.0.0-test", m.AppVersionText);
+        Assert.Contains("test-fp16", m.ActiveModelText);
+        Assert.Null(m.GuidanceText);
+        Assert.False(m.HasGuidance);
+    }
+
+    [Fact]
+    public void Unsupported_hardware_shows_copyable_guidance_without_auto_install()
+    {
+        var hardware = ModelsDiagnosticsTestHarness.UnsupportedNoGpuHardware();
+        using var h = new ModelsDiagnosticsTestHarness(hardware: hardware);
+        h.InstallVad();
+
+        var m = h.Models;
+
+        Assert.False(m.IsHardwareSupported);
+        Assert.Equal("No NVIDIA GPU detected", m.GpuNameText);
+        Assert.Contains("No NVIDIA GPU", m.GuidanceText);
+        Assert.Contains("driver", m.GuidanceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("does not install", m.GuidanceText, StringComparison.OrdinalIgnoreCase);
+        Assert.True(m.HasGuidance);
+        Assert.True(m.CopyGuidance());
+        Assert.Equal(hardware.Guidance, Assert.Single(h.Shell.ClipboardTexts));
+        Assert.All(m.CatalogItems, item =>
+        {
+            Assert.False(item.IsEnabled);
+            Assert.False(item.CanDownload);
+            Assert.Contains("Unsupported hardware", item.DisabledReason);
+        });
+        Assert.Empty(h.Source.RequestedUrls);
+    }
+
+    [Fact]
+    public void Missing_runtime_guidance_is_shown_for_bundled_runtime_problem()
+    {
+        var hardware = ModelsDiagnosticsTestHarness.UnsupportedRuntimeHardware();
+        using var h = new ModelsDiagnosticsTestHarness(hardware: hardware);
+
+        var m = h.Models;
+
+        Assert.False(m.IsHardwareSupported);
+        Assert.Equal("NVIDIA GeForce RTX 4060 Laptop GPU", m.GpuNameText);
+        Assert.Contains("cudart64_12.dll", m.RuntimeStatusText);
+        Assert.Contains("cudart64_12.dll", m.GuidanceText);
+        Assert.Contains("do not install a system-wide CUDA runtime", m.GuidanceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("incomplete", m.GuidanceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("missing", m.RuntimeStatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.True(m.CopyGuidance());
+        Assert.Equal(hardware.Guidance, Assert.Single(h.Shell.ClipboardTexts));
+    }
+
+    [Fact]
+    public void Catalog_shows_exact_sizes_reference_measurements_accuracy_and_recommendation()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default);
+
+        var items = h.Models.CatalogItems;
+
+        Assert.Equal(2, items.Count);
+        var fp16 = items.Single(i => i.Model.Id == ModelCatalog.Fp16Entry.Id);
+        var q8 = items.Single(i => i.Model.Id == ModelCatalog.Q8Entry.Id);
+
+        Assert.Equal("large-v3-turbo fp16", fp16.DisplayName);
+        Assert.Contains("1,624,555,275", fp16.ExactBytesText);
+        Assert.Equal(1_624_555_275L, fp16.ExactBytes);
+        Assert.Contains("RTX 4060 Laptop", fp16.ReferenceText);
+        Assert.Contains("corpus", fp16.ReferenceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("RTF", fp16.ReferenceText);
+        Assert.Contains("0.032", fp16.ReferenceText);
+        Assert.Contains("0.034", fp16.ReferenceText);
+        Assert.Contains("2,994", fp16.VramText);
+        Assert.Contains("RTX 4060 Laptop", fp16.VramText);
+        Assert.Contains("0.0412", fp16.AccuracyText);
+        Assert.Contains("validation", fp16.AccuracyText, StringComparison.OrdinalIgnoreCase);
+        Assert.True(fp16.IsEnabled);
+        Assert.True(fp16.CanDownload);
+        Assert.True(fp16.IsRecommended);
+        Assert.False(q8.IsRecommended);
+
+        Assert.Equal("large-v3-turbo q8_0", q8.DisplayName);
+        Assert.Contains("874,188,075", q8.ExactBytesText);
+        Assert.Contains("RTX 4060 Laptop", q8.ReferenceText);
+        Assert.Contains("2,312", q8.VramText);
+        Assert.Contains("RTX 4060 Laptop", q8.VramText);
+        Assert.Equal("not measured", q8.AccuracyText);
+        Assert.True(q8.IsEnabled);
+        Assert.True(q8.CanDownload);
+    }
+
+    [Fact]
+    public void Catalog_disables_non_fitting_models_with_reason_and_keeps_highest_measured_fitting_recommended()
+    {
+        // 2,500 MB fits q8_0 (2,312 MB) but not fp16 (2,994 MB).
+        var hardware = ModelsDiagnosticsTestHarness.SupportedHardware(vramMb: 2500);
+        using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default, hardware: hardware);
+
+        var items = h.Models.CatalogItems;
+        var fp16 = items.Single(i => i.Model.Id == ModelCatalog.Fp16Entry.Id);
+        var q8 = items.Single(i => i.Model.Id == ModelCatalog.Q8Entry.Id);
+
+        Assert.False(fp16.IsEnabled);
+        Assert.False(fp16.CanDownload);
+        Assert.False(fp16.IsRecommended);
+        Assert.NotNull(fp16.DisabledReason);
+        Assert.Contains("VRAM", fp16.DisabledReason);
+        Assert.True(q8.IsEnabled);
+        Assert.True(q8.IsRecommended);
+        Assert.True(q8.CanDownload);
+        Assert.Null(q8.DisabledReason);
+    }
+
+    [Fact]
+    public void Catalog_disables_models_when_free_disk_insufficient()
+    {
+        var hardware = ModelsDiagnosticsTestHarness.SupportedHardware(freeDiskBytes: 100_000_000L);
+        using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default, hardware: hardware);
+
+        var items = h.Models.CatalogItems;
+
+        Assert.All(items, item =>
+        {
+            Assert.False(item.IsEnabled);
+            Assert.False(item.CanDownload);
+            Assert.False(item.IsRecommended);
+            Assert.Contains("disk", item.DisabledReason, StringComparison.OrdinalIgnoreCase);
+        });
+        Assert.Contains("No catalog Transcription Model fits", h.Models.GuidanceText);
+    }
+
+    [Fact]
+    public void License_viewer_data_and_log_folder_actions_use_notices_and_shell_seam()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+
+        var m = h.Models;
+
+        Assert.Equal(ThirdPartyNotices.RenderText(), m.NoticesText);
+        Assert.Contains("Silero VAD", m.NoticesText);
+        Assert.Contains("NVIDIA CUDA", m.NoticesText);
+        Assert.Contains("Whisper.net", m.NoticesText);
+
+        m.OpenDataFolder();
+        m.OpenLogsFolder();
+
+        Assert.Equal(new[] { h.Paths.DataDirectory, h.Paths.LogsDirectory }, h.Shell.OpenedFolders);
+        Assert.Null(m.ShellError);
+    }
+
+    [Fact]
+    public void Folder_or_clipboard_failure_is_reported_inline_without_throwing()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(hardware: ModelsDiagnosticsTestHarness.UnsupportedNoGpuHardware());
+        h.Shell.OnOpenFolder = _ => throw new IOException("explorer unavailable");
+        h.Shell.OnSetClipboardText = _ => throw new InvalidOperationException("clipboard busy");
+
+        h.Models.OpenDataFolder();
+        Assert.Contains("explorer unavailable", h.Models.ShellError, StringComparison.OrdinalIgnoreCase);
+
+        h.Models.OpenLogsFolder();
+        Assert.NotNull(h.Models.ShellError);
+
+        Assert.False(h.Models.CopyGuidance());
+        Assert.Contains("clipboard busy", h.Models.ShellError, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Download_starts_only_on_explicit_request_installs_model_and_vad_and_refreshes_setup()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        Assert.Empty(h.Source.RequestedUrls);
+        Assert.False(h.Models.IsDownloadActive);
+        Assert.False(h.Models.IsDownloading);
+        h.Source.ServeText(h.Fp16.DownloadUrl, h.ContentFor(h.Fp16));
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var result = await h.Models.DownloadAsync(h.Fp16.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Installed, result.Status);
+        Assert.False(h.Models.IsDownloading);
+        Assert.False(h.Models.IsDownloadActive);
+        Assert.Null(h.Models.DownloadError);
+        Assert.Contains("installed", h.Models.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(new[] { h.Fp16.DownloadUrl, h.VadArtifact.DownloadUrl }, h.Source.RequestedUrls);
+        Assert.True(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.True(File.Exists(h.VadArtifact.LocalPath(h.Paths.ModelsDirectory)));
+        var catalog = h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id);
+        Assert.True(catalog.IsInstalled);
+        Assert.True(catalog.IsActive);
+        Assert.False(catalog.CanDownload);
+        Assert.Equal("Active", catalog.StatusText);
+        Assert.True(h.Models.IsSileroVadInstalled);
+        Assert.Contains("installed", h.Models.SileroVadStatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(h.SetupStates.LastOrDefault());
+        Assert.True(h.SetupStates[^1].IsReady);
+        Assert.False(h.Models.RestartRequired);
+    }
+
+    [Fact]
+    public async Task Download_shows_progress_and_cancel_stops_and_cleans_partial()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Source.Serve(
+            h.Fp16.DownloadUrl,
+            _ => Task.FromResult<Stream>(new BlockingDownloadStream(h.ContentFor(h.Fp16)[..1])));
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var download = h.Models.DownloadAsync(h.Fp16.Id);
+        await WaitUntilAsync(() => h.Models.IsDownloadActive && h.Models.DownloadProgress > 0);
+
+        Assert.True(h.Models.IsDownloading);
+        Assert.Contains(h.Fp16.Id, h.Models.ActiveDownloadModelId);
+        Assert.InRange(h.Models.DownloadProgress, 0.01, 0.99);
+        Assert.Contains("ggml-test-fp16.bin", h.Models.DownloadProgressText);
+        Assert.False(h.Models.CanRestart);
+        Assert.False(h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id).CanActivate);
+        Assert.False(h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id).CanDownload);
+
+        h.Models.CancelDownload();
+        var result = await download;
+
+        Assert.Equal(ModelProvisioningStatus.Cancelled, result.Status);
+        Assert.False(h.Models.IsDownloading);
+        Assert.False(h.Models.IsDownloadActive);
+        Assert.NotNull(h.Models.DownloadError);
+        Assert.Contains("cancel", h.Models.DownloadError, StringComparison.OrdinalIgnoreCase);
+        Assert.True(h.Models.CanRetryDownload);
+        Assert.False(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.Empty(Directory.Exists(h.Paths.ModelsDirectory)
+            ? Directory.GetFiles(h.Paths.ModelsDirectory, "*.part")
+            : Array.Empty<string>());
+        Assert.True(h.Models.CanRestart);
+    }
+
+    [Fact]
+    public async Task Hash_mismatch_is_shown_inline_and_retry_installs()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Source.ServeText(h.Fp16.DownloadUrl, "abd");
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var failed = await h.Models.DownloadAsync(h.Fp16.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Failed, failed.Status);
+        Assert.Equal(ModelProvisioningErrorKind.HashMismatch, failed.Error!.Kind);
+        Assert.NotNull(h.Models.DownloadError);
+        Assert.Contains("hash mismatch", h.Models.DownloadError, StringComparison.OrdinalIgnoreCase);
+        Assert.True(h.Models.CanRetryDownload);
+        Assert.False(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.False(h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id).IsInstalled);
+        Assert.Equal(new[] { h.Fp16.DownloadUrl }, h.Source.RequestedUrls);
+
+        h.Source.ServeText(h.Fp16.DownloadUrl, h.ContentFor(h.Fp16));
+        var retried = await h.Models.RetryDownloadAsync();
+
+        Assert.NotNull(retried);
+        Assert.Equal(ModelProvisioningStatus.Installed, retried!.Status);
+        Assert.Null(h.Models.DownloadError);
+        Assert.False(h.Models.CanRetryDownload);
+        Assert.True(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.True(File.Exists(h.VadArtifact.LocalPath(h.Paths.ModelsDirectory)));
+    }
+
+    [Fact]
+    public async Task Network_error_is_shown_inline_and_retry_installs()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Source.Serve(h.Fp16.DownloadUrl, _ => throw new HttpRequestException("offline"));
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var failed = await h.Models.DownloadAsync(h.Fp16.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Failed, failed.Status);
+        Assert.Equal(ModelProvisioningErrorKind.NetworkError, failed.Error!.Kind);
+        Assert.NotNull(h.Models.DownloadError);
+        Assert.Contains("offline", h.Models.DownloadError);
+        Assert.True(h.Models.CanRetryDownload);
+
+        h.Source.ServeText(h.Fp16.DownloadUrl, h.ContentFor(h.Fp16));
+        var retried = await h.Models.RetryDownloadAsync();
+
+        Assert.NotNull(retried);
+        Assert.Equal(ModelProvisioningStatus.Installed, retried!.Status);
+        Assert.Null(h.Models.DownloadError);
+        Assert.True(h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id).IsInstalled);
+    }
+
+    [Fact]
+    public async Task Preflight_insufficient_disk_is_shown_inline_without_network_request()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Disk.FreeBytes = 1;
+
+        var result = await h.Models.DownloadAsync(h.Fp16.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Failed, result.Status);
+        Assert.Equal(ModelProvisioningErrorKind.InsufficientDisk, result.Error!.Kind);
+        Assert.NotNull(h.Models.DownloadError);
+        Assert.Contains("Insufficient disk", h.Models.DownloadError, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(h.Source.RequestedUrls);
+        Assert.True(h.Models.CanRetryDownload);
+    }
+
+    [Fact]
+    public async Task Download_is_rejected_for_non_fitting_or_unknown_model_with_inline_error_and_no_network()
+    {
+        var hardware = ModelsDiagnosticsTestHarness.SupportedHardware(vramMb: 100);
+        using var h = new ModelsDiagnosticsTestHarness(hardware: hardware);
+
+        var disabled = await h.Models.DownloadAsync(h.Fp16.Id);
+        var unknown = await h.Models.DownloadAsync("does-not-exist");
+
+        Assert.Equal(ModelProvisioningStatus.Failed, disabled.Status);
+        Assert.NotNull(h.Models.DownloadError);
+        Assert.Empty(h.Source.RequestedUrls);
+        Assert.Equal(ModelProvisioningStatus.Failed, unknown.Status);
+        Assert.NotNull(h.Models.DownloadError);
+        Assert.Empty(h.Source.RequestedUrls);
+    }
+
+    [Fact]
+    public async Task Model_installed_but_vad_missing_surfaces_repair_path_that_downloads_only_vad()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.InstallModel(h.Fp16);
+        h.Models.Refresh();
+
+        Assert.False(h.Models.IsSileroVadInstalled);
+        Assert.True(h.Models.CanRepairVad);
+        Assert.NotNull(h.Models.VadRepairMessage);
+        Assert.Contains("Silero VAD", h.Models.VadRepairMessage);
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var result = await h.Models.RepairVadAsync();
+
+        Assert.Equal(ModelProvisioningStatus.Installed, result.Status);
+        Assert.Equal(new[] { h.VadArtifact.DownloadUrl }, h.Source.RequestedUrls);
+        Assert.True(h.Models.IsSileroVadInstalled);
+        Assert.False(h.Models.CanRepairVad);
+        Assert.Null(h.Models.VadRepairMessage);
+        Assert.Contains("installed", h.Models.SileroVadStatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.True(File.Exists(h.VadArtifact.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.True(h.SetupStates[^1].IsReady);
+    }
+
+    [Fact]
+    public void Installed_models_list_reports_sizes_states_and_active_protection()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.InstallModel(h.Fp16);
+        Directory.CreateDirectory(h.Paths.ModelsDirectory);
+        File.WriteAllText(h.Q8.LocalPath(h.Paths.ModelsDirectory), "q");
+        h.InstallVad();
+        h.Models.Refresh();
+
+        var items = h.Models.InstalledModels;
+        var fp16 = items.Single(i => i.Id == h.Fp16.Id);
+        var q8 = items.Single(i => i.Id == h.Q8.Id);
+
+        Assert.True(fp16.IsActive);
+        Assert.True(fp16.IsInstalled);
+        Assert.Equal("Active", fp16.StateText);
+        Assert.Equal(3, fp16.SizeBytes);
+        Assert.Contains("3 bytes", fp16.SizeText);
+        Assert.False(fp16.CanDelete);
+        Assert.False(fp16.CanActivate);
+
+        Assert.False(q8.IsActive);
+        Assert.True(q8.IsPartial);
+        Assert.Equal("Partial", q8.StateText);
+        Assert.Equal(1, q8.SizeBytes);
+        Assert.Contains("1 bytes", q8.SizeText);
+        Assert.True(q8.CanDelete);
+        Assert.False(q8.CanActivate);
+
+        Assert.True(h.Models.IsSileroVadInstalled);
+        Assert.Contains("4 bytes", h.Models.SileroVadStatusText);
+    }
+
+    [Fact]
+    public void Inactive_delete_requires_confirmation_and_active_delete_is_disabled_and_protected()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.InstallModel(h.Fp16);
+        h.InstallModel(h.Q8);
+        h.InstallVad();
+        h.Models.Refresh();
+
+        h.ConfirmResult = false;
+        var cancelled = h.Models.DeleteModel(h.Q8.Id);
+
+        Assert.Equal(ModelDeleteStatus.ConfirmationRequired, cancelled.Status);
+        Assert.NotEmpty(h.ConfirmMessages);
+        Assert.Contains("test-q8", h.ConfirmMessages[^1]);
+        Assert.True(File.Exists(h.Q8.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.Null(h.Models.DeleteError);
+
+        h.ConfirmResult = true;
+        var deleted = h.Models.DeleteModel(h.Q8.Id);
+
+        Assert.Equal(ModelDeleteStatus.Deleted, deleted.Status);
+        Assert.False(File.Exists(h.Q8.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.True(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.True(File.Exists(h.VadArtifact.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.Null(h.Models.DeleteError);
+        Assert.Contains("deleted", h.Models.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(InstalledModelState.Missing, h.Models.InstalledModels.Single(i => i.Id == h.Q8.Id).State);
+
+        var confirmCount = h.ConfirmMessages.Count;
+        var active = h.Models.DeleteModel(h.Fp16.Id);
+
+        Assert.Equal(ModelDeleteStatus.ActiveModelProtected, active.Status);
+        Assert.Equal(confirmCount, h.ConfirmMessages.Count);
+        Assert.NotNull(h.Models.DeleteError);
+        Assert.True(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
+        Assert.True(File.Exists(h.VadArtifact.LocalPath(h.Paths.ModelsDirectory)));
+    }
+
+    [Fact]
+    public void Switching_active_model_auto_saves_model_file_and_requires_restart_after_backend_load()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(backendLoaded: true);
+        h.InstallModel(h.Fp16);
+        h.InstallModel(h.Q8);
+        h.InstallVad();
+        h.Models.Refresh();
+        var expectedPath = Path.GetFullPath(h.Q8.LocalPath(h.Paths.ModelsDirectory));
+
+        var result = h.Models.ActivateModel(h.Q8.Id);
+
+        Assert.Equal(ModelActivationStatus.Activated, result.Status);
+        Assert.True(result.RestartRequired);
+        Assert.True(h.Models.RestartRequired);
+        Assert.NotNull(h.Models.RestartRequiredMessage);
+        Assert.Contains("Restart", h.Models.RestartRequiredMessage);
+        Assert.True(h.Models.CanRestart);
+        Assert.Null(h.Models.ActivationError);
+        Assert.Contains("test-q8", h.Models.ActiveModelText);
+        Assert.Equal(expectedPath, h.ReadConfigFile().Model.File);
+        Assert.True(h.Models.CatalogItems.Single(i => i.Id == h.Q8.Id).IsActive);
+        Assert.False(h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id).IsActive);
+        Assert.Contains("restart", h.Models.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.True(h.Log.Contains("activated"));
+    }
+
+    [Fact]
+    public async Task First_run_download_before_backend_load_activates_without_restart_then_post_load_switch_requires_restart()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(backendLoaded: false);
+        h.Source.ServeText(h.Q8.DownloadUrl, h.ContentFor(h.Q8));
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var first = await h.Models.DownloadAsync(h.Q8.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Installed, first.Status);
+        Assert.False(h.Models.RestartRequired);
+        Assert.Null(h.Models.RestartRequiredMessage);
+        Assert.Contains("test-q8", h.Models.ActiveModelText);
+        Assert.Equal(Path.GetFullPath(h.Q8.LocalPath(h.Paths.ModelsDirectory)), h.ReadConfigFile().Model.File);
+        Assert.True(h.SetupStates[^1].IsReady);
+
+        h.BackendLoaded = true;
+        h.Source.ServeText(h.Fp16.DownloadUrl, h.ContentFor(h.Fp16));
+        var postLoadDownload = await h.Models.DownloadAsync(h.Fp16.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Installed, postLoadDownload.Status);
+        Assert.False(h.Models.RestartRequired);
+        Assert.Contains("test-q8", h.Models.ActiveModelText);
+        Assert.Equal(
+            InstalledModelState.Installed,
+            h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id).State);
+        Assert.False(h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id).IsActive);
+        Assert.True(h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id).CanActivate);
+
+        var switched = h.Models.ActivateModel(h.Fp16.Id);
+
+        Assert.Equal(ModelActivationStatus.Activated, switched.Status);
+        Assert.True(switched.RestartRequired);
+        Assert.True(h.Models.RestartRequired);
+        Assert.Contains("test-fp16", h.Models.ActiveModelText);
+        Assert.Equal(Path.GetFullPath(h.Fp16.LocalPath(h.Paths.ModelsDirectory)), h.ReadConfigFile().Model.File);
+    }
+
+    [Fact]
+    public void Activating_with_same_key_config_conflict_prompts_and_cancel_leaves_external_value()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(backendLoaded: true);
+        h.InstallModel(h.Fp16);
+        h.InstallModel(h.Q8);
+        h.InstallVad();
+        h.Models.Refresh();
+        var externalPath = Path.Combine(h.Paths.ModelsDirectory, "external-same-key.bin");
+        File.WriteAllText(
+            h.Paths.ConfigPath,
+            File.ReadAllText(h.Paths.ConfigPath).Replace(
+                Path.GetFullPath(h.Fp16.LocalPath(h.Paths.ModelsDirectory)).Replace("\\", "\\\\"),
+                externalPath.Replace("\\", "\\\\")));
+        h.ConflictDecision = ConfigConflictDecision.Cancel;
+
+        var result = h.Models.ActivateModel(h.Q8.Id);
+
+        Assert.Equal(ModelActivationStatus.ConfigCancelled, result.Status);
+        var conflict = Assert.Single(h.Conflicts);
+        Assert.Equal(ConfigField.ModelFile, conflict.Field);
+        Assert.NotNull(h.Models.ActivationError);
+        Assert.Equal(externalPath, h.ReadConfigFile().Model.File);
+        Assert.False(h.Models.RestartRequired);
+    }
+
+    [Fact]
+    public async Task Restart_action_is_enabled_only_when_idle_and_no_download_and_invokes_coordinator()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        Assert.True(h.Models.CanRestart);
+
+        var requested = h.Models.RestartApp();
+
+        Assert.Equal(RestartStatus.Requested, requested.Status);
+        Assert.Equal(1, h.Restart.Calls);
+        Assert.Null(h.Models.RestartError);
+
+        h.Session.State = DictationSessionState.Listening;
+        Assert.False(h.Models.CanRestart);
+        var refused = h.Models.RestartApp();
+        Assert.Equal(RestartStatus.RefusedActiveSession, refused.Status);
+        Assert.Equal(1, h.Restart.Calls);
+        Assert.NotNull(h.Models.RestartError);
+        h.Session.State = DictationSessionState.Idle;
+
+        h.Source.Serve(
+            h.Fp16.DownloadUrl,
+            _ => Task.FromResult<Stream>(new BlockingDownloadStream(h.ContentFor(h.Fp16)[..1])));
+        var download = h.Models.DownloadAsync(h.Fp16.Id);
+        await WaitUntilAsync(() => h.Models.IsDownloadActive && h.Models.DownloadProgress > 0);
+        Assert.False(h.Models.CanRestart);
+        var duringDownload = h.Models.RestartApp();
+        Assert.NotEqual(RestartStatus.Requested, duringDownload.Status);
+        Assert.Equal(1, h.Restart.Calls);
+        Assert.NotNull(h.Models.RestartError);
+        h.Models.CancelDownload();
+        await download;
+
+        h.Restart.ThrowOnRequest = new InvalidOperationException("restart coordinator unavailable");
+        Assert.True(h.Models.CanRestart);
+        var failed = h.Models.RestartApp();
+        Assert.Equal(RestartStatus.Failed, failed.Status);
+        Assert.Equal(2, h.Restart.Calls);
+        Assert.NotNull(h.Models.RestartError);
+        Assert.Contains("unavailable", h.Models.RestartError, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Settings_presenter_close_guard_confirms_and_cancels_real_model_download()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Source.Serve(
+            h.Fp16.DownloadUrl,
+            _ => Task.FromResult<Stream>(new BlockingDownloadStream(h.ContentFor(h.Fp16)[..1])));
+        var download = h.Models.DownloadAsync(h.Fp16.Id);
+        await WaitUntilAsync(() => h.Models.IsDownloadActive && h.Models.DownloadProgress > 0);
+        using var settingsPresenter = new SettingsPresenter(h.Settings, SetupState.Ready, h.Log, h.Models);
+        var responses = new Queue<bool>(new[] { false, true });
+        var prompts = new List<string>();
+        settingsPresenter.Confirm = message =>
+        {
+            prompts.Add(message);
+            return responses.Dequeue();
+        };
+
+        Assert.False(settingsPresenter.TryClose());
+        Assert.True(h.Models.IsDownloadActive);
+        Assert.Contains(prompts, message => message.Contains("download", StringComparison.OrdinalIgnoreCase));
+
+        Assert.True(settingsPresenter.TryClose());
+        var result = await download;
+
+        Assert.Equal(ModelProvisioningStatus.Cancelled, result.Status);
+        Assert.False(h.Models.IsDownloadActive);
+        Assert.NotNull(h.Models.DownloadError);
+        Assert.Contains("cancel", h.Models.DownloadError, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, int timeoutMs = 5000)
+    {
+        var deadline = Environment.TickCount64 + timeoutMs;
+        while (Environment.TickCount64 < deadline)
+        {
+            if (condition())
+                return;
+            await Task.Delay(10);
+        }
+
+        throw new TimeoutException("Timed out waiting for condition.");
+    }
+}

@@ -21,6 +21,7 @@ public enum ModelProvisioningErrorKind
     FileError,
     Disposed,
     Busy,
+    Rejected,
 }
 
 public enum ModelProvisioningArtifact
