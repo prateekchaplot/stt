@@ -84,7 +84,7 @@ internal static class Program
             $"setup: blocked={setupState.IsBlocked} modelMissing={setupState.ModelMissing} " +
             $"vadMissing={setupState.VadMissing} hardwareUnsupported={setupState.HardwareUnsupported}");
 
-        var startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+        var startupFolder = AppPaths.ResolveStartupDirectory(Environment.GetEnvironmentVariable);
         var autostart = new AutostartManager(new WshShortcutStore(), startupFolder, log);
         autostart.Sync(config.Autostart, exePath);
         ConfigureExceptionHandlers(log);
