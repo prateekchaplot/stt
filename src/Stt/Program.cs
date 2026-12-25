@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Stt.Audio;
 using Stt.Autostart;
 using Stt.Backend;
@@ -7,6 +8,7 @@ using Stt.Hotkeys;
 using Stt.Insertion;
 using Stt.Logging;
 using Stt.Sessions;
+using Stt.Settings;
 using Stt.SingleInstance;
 using Stt.Tray;
 using Stt.Vocabulary;
@@ -15,27 +17,37 @@ namespace Stt;
 
 internal static class Program
 {
+    private sealed record RunResult(int ExitCode, bool RestartRequested);
+
     [STAThread]
     private static int Main()
     {
         ApplicationConfiguration.Initialize();
 
-        using var guard = SingleInstanceGuard.Acquire();
-        if (!guard.IsPrimary)
-        {
-            // Acknowledgement, not an error: ask the running instance to flash its tray icon.
-            SingleInstanceGuard.SignalPrimary();
-            return 0;
-        }
-
         var paths = AppPaths.ForCurrentUser();
         IAppLog log = NullLog.Instance;
         RotatingFileLogger? fileLogger = null;
+        SingleInstanceGuard? guard = null;
         try
         {
+            guard = SingleInstanceGuard.Acquire();
+            if (!guard.IsPrimary)
+            {
+                // Acknowledgement, not an error: ask the running instance to flash its tray icon.
+                SingleInstanceGuard.SignalPrimary();
+                return 0;
+            }
+
             fileLogger = new RotatingFileLogger(paths.LogsDirectory);
             log = fileLogger;
-            return RunPrimary(paths, log, guard);
+            var result = RunPrimary(paths, log, guard);
+
+            // Release single-instance ownership before relaunching so the new process becomes primary.
+            guard.Dispose();
+            guard = null;
+            if (result.RestartRequested)
+                Relaunch(log, Environment.ProcessPath ?? Application.ExecutablePath);
+            return result.ExitCode;
         }
         catch (Exception ex)
         {
@@ -44,11 +56,12 @@ internal static class Program
         }
         finally
         {
+            guard?.Dispose();
             fileLogger?.Dispose();
         }
     }
 
-    private static int RunPrimary(AppPaths paths, IAppLog log, SingleInstanceGuard guard)
+    private static RunResult RunPrimary(AppPaths paths, IAppLog log, SingleInstanceGuard guard)
     {
         var version = typeof(Program).Assembly.GetName().Version?.ToString() ?? "unknown";
         var exePath = Environment.ProcessPath ?? Application.ExecutablePath;
@@ -56,12 +69,16 @@ internal static class Program
         log.Info($"lifecycle: dataDir={paths.DataDirectory}; logsDir={paths.LogsDirectory}");
         EnsureDataDirectory(paths, log);
 
-        var configResult = ConfigLoader.LoadOrCreate(paths.ConfigPath, log);
+        var configStore = new SettingsConfigStore(paths.ConfigPath, log);
+        var configResult = configStore.Load();
         var config = configResult.Config;
         LogConfig(config, log);
-        var vocabulary = VocabularyFile.LoadOrSeed(paths.VocabularyPath, log);
+        var vocabularyStore = new VocabularyStore(paths.VocabularyPath, log);
+        var vocabulary = vocabularyStore.Load().Content;
 
-        SyncAutostart(exePath, config.Autostart, log);
+        var startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+        var autostart = new AutostartManager(new WshShortcutStore(), startupFolder, log);
+        autostart.Sync(config.Autostart, exePath);
         ConfigureExceptionHandlers(log);
 
         using var tray = new TrayIconController();
@@ -75,15 +92,53 @@ internal static class Program
         // Register the Toggle hotkey on the UI-thread message pump: configured primary, then
         // Ctrl+Alt+Space fallback. Neither binding wins -> tray error + exit.
         using var hotkeyRegistrar = new Win32HotkeyRegistrar(form.Handle);
-        var hotkeyBinding = HotkeyBinder.Bind(hotkeyRegistrar, config.Hotkey.ToString(), log);
+        var hotkeys = new ToggleHotkeyManager(hotkeyRegistrar, log);
+        var hotkeyBinding = hotkeys.BindInitial(config.Hotkey.ToString());
         if (hotkeyBinding is null)
-            return RunHotkeyRegistrationFailure(tray, form, log);
+            return new RunResult(RunHotkeyRegistrationFailure(tray, form, log), RestartRequested: false);
 
         tray.SetHotkey(hotkeyBinding.ActiveLabel);
         log.Info($"tray: active hotkey={hotkeyBinding.ActiveLabel}");
 
         using var backend = new LocalWhisperBackend(LocalWhisperBackendOptions.FromConfig(config), log);
-        using var controller = CreateController(config, backend, tray, form, log, vocabulary.Text);
+        using var controller = CreateController(config, backend, tray, form, log, vocabulary.Prompt);
+        using var vocabularySaver = new VocabularyAutoSaver(vocabularyStore, vocabulary, log);
+        var restartRequested = 0;
+        var restartCoordinator = new CallbackRestartCoordinator(() =>
+        {
+            Interlocked.Exchange(ref restartRequested, 1);
+            if (form.IsDisposed)
+                return;
+            if (form.InvokeRequired)
+            {
+                try
+                {
+                    form.BeginInvoke(() =>
+                    {
+                        if (!form.IsDisposed)
+                            form.Close();
+                    });
+                }
+                catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+                {
+                }
+            }
+            else
+            {
+                form.Close();
+            }
+        });
+        using var settings = new SettingsService(
+            configStore,
+            config,
+            controller,
+            hotkeys,
+            autostart,
+            exePath,
+            vocabularySaver,
+            restartCoordinator,
+            log);
+        settings.ActiveHotkeyChanged += gesture => tray.SetHotkey(gesture.ToString());
 
         var onHotkeyPressed = CreateToggleHandler(controller, log);
         hotkeyRegistrar.HotkeyPressed += onHotkeyPressed;
@@ -108,7 +163,7 @@ internal static class Program
         }
 
         log.Info("lifecycle: shutdown complete");
-        return 0;
+        return new RunResult(0, Volatile.Read(ref restartRequested) != 0);
     }
 
     private static void EnsureDataDirectory(AppPaths paths, IAppLog log)
@@ -132,11 +187,23 @@ internal static class Program
             $"autostart={config.Autostart} model.file={config.ResolveModelPath()}");
     }
 
-    private static void SyncAutostart(string exePath, bool enabled, IAppLog log)
+    private static void Relaunch(IAppLog log, string exePath)
     {
-        var startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
-        var autostart = new AutostartManager(new WshShortcutStore(), startupFolder, log);
-        autostart.Sync(enabled, exePath);
+        try
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = exePath,
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(exePath) ?? string.Empty,
+            };
+            Process.Start(startInfo);
+            log.Info("lifecycle: relaunched app after restart request");
+        }
+        catch (Exception ex)
+        {
+            log.Error("lifecycle: failed to relaunch app after restart request", ex);
+        }
     }
 
     private static void ConfigureExceptionHandlers(IAppLog log)

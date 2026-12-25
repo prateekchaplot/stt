@@ -123,6 +123,70 @@ public sealed class DictationControllerTests
     }
 
     [Fact]
+    public async Task Live_silence_timeout_update_applies_to_next_rule_evaluation_without_restart()
+    {
+        using var h = new Harness();
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+        capture.EmitMono16kConstant(8000, 0.5f); // speech
+
+        h.Controller.UpdateSilenceTimeoutSeconds(0.5);
+        Assert.Equal(DictationSessionState.Listening, h.Controller.State);
+        capture.EmitMono16kConstant(8000, 0f); // 0.5 s silence hits the live timeout
+
+        await h.Feedback.WaitForStateAsync(DictationSessionState.Idle);
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(1, h.Backend.TranscribeCalls);
+        Assert.Equal(new[] { "hello world" }, h.Delivery.Delivered);
+        Assert.Empty(h.Feedback.Notifications);
+    }
+
+    [Fact]
+    public async Task Live_zero_silence_timeout_disables_auto_stop_without_restart()
+    {
+        using var h = new Harness();
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+        capture.EmitMono16kConstant(8000, 0.5f);
+
+        h.Controller.UpdateSilenceTimeoutSeconds(0);
+        capture.EmitMono16kConstant(16000 * 5, 0f);
+
+        Assert.Equal(DictationSessionState.Listening, h.Controller.State);
+        Assert.Equal(0, h.Cues.StopCount);
+        Assert.Equal(0, capture.StopCount);
+
+        await h.Controller.ToggleAsync();
+
+        Assert.Equal(DictationSessionState.Idle, h.Controller.State);
+        Assert.Equal(1, h.Backend.TranscribeCalls);
+        Assert.Equal(new[] { "hello world" }, h.Delivery.Delivered);
+    }
+
+    [Fact]
+    public async Task Live_vocabulary_bias_update_is_used_by_next_batch_transcription_without_restart()
+    {
+        using var h = new Harness(vocabularyBias: "Kubernetes.");
+        await h.Controller.ToggleAsync();
+        var capture = h.CaptureFactory.Captures[0];
+        capture.EmitMono16k(0.2f);
+
+        h.Controller.UpdateVocabularyBias("Kubernetes, gRPC.");
+        await h.Controller.ToggleAsync();
+
+        Assert.Equal("Kubernetes, gRPC.", h.Backend.LastVocabularyBias);
+
+        h.Controller.UpdateVocabularyBias(null);
+        await h.Controller.ToggleAsync();
+        h.CaptureFactory.Captures[1].EmitMono16k(0.2f);
+        await h.Controller.ToggleAsync();
+
+        Assert.Null(h.Backend.LastVocabularyBias);
+        Assert.Equal(2, h.Backend.TranscribeCalls);
+    }
+
+    [Fact]
     public async Task Toggle_during_transcribing_is_ignored_and_rearms_after_completion()
     {
         using var h = new Harness();

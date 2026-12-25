@@ -7,6 +7,16 @@ public interface IHotkeyRegistrar : IDisposable
     event Action? HotkeyPressed;
 
     bool TryRegister(HotkeyGesture gesture, out int errorCode);
+
+    /// <summary>
+    /// Checks whether a combo can be registered without disturbing the active binding.
+    /// </summary>
+    bool TryProbe(HotkeyGesture gesture, out int errorCode) => TryRegister(gesture, out errorCode);
+
+    /// <summary>Releases the active binding, if any.</summary>
+    void Unregister()
+    {
+    }
 }
 
 public sealed record HotkeyBindingResult(HotkeyGesture ActiveGesture, bool UsedFallback)

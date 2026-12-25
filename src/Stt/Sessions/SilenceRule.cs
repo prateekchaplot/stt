@@ -16,6 +16,7 @@ public sealed class SilenceRule
     private readonly PcmFormat _format;
     private readonly double _threshold;
     private readonly double _silencePeriodSeconds;
+    private readonly Func<double>? _timeoutSecondsProvider;
     private readonly int _windowSamples;
     private readonly PcmFrameSplitter _frameSplitter;
     private double _windowSumSquares;
@@ -23,13 +24,14 @@ public sealed class SilenceRule
     private long _silenceSamples;
     private bool _autoStopped;
 
-    public SilenceRule(SilenceConfig config, PcmFormat format)
+    public SilenceRule(SilenceConfig config, PcmFormat format, Func<double>? timeoutSecondsProvider = null)
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(format);
         _format = format;
         _threshold = config.RmsThreshold;
         _silencePeriodSeconds = config.TimeoutSeconds;
+        _timeoutSecondsProvider = timeoutSecondsProvider;
         _windowSamples = Math.Max(1, format.SampleRate / AnalysisWindowsPerSecond);
         _frameSplitter = new PcmFrameSplitter(format);
     }
@@ -91,11 +93,12 @@ public sealed class SilenceRule
             return false;
         }
 
-        if (_silencePeriodSeconds <= 0 || _autoStopped)
+        var silencePeriodSeconds = _timeoutSecondsProvider?.Invoke() ?? _silencePeriodSeconds;
+        if (silencePeriodSeconds <= 0 || _autoStopped)
             return false;
 
         _silenceSamples += count;
-        if ((double)_silenceSamples / _format.SampleRate < _silencePeriodSeconds)
+        if ((double)_silenceSamples / _format.SampleRate < silencePeriodSeconds)
             return false;
 
         _autoStopped = true;

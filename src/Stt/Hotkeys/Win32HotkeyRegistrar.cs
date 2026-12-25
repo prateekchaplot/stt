@@ -48,6 +48,7 @@ public static class HotkeyWin32
 public sealed class Win32HotkeyRegistrar : IHotkeyRegistrar, IMessageFilter
 {
     public const int HotkeyId = 0x5354; // 'ST'
+    private const int ProbeHotkeyId = 0x5355; // 'SU'
     private const int WM_HOTKEY = 0x0312;
 
     private readonly IntPtr _windowHandle;
@@ -84,6 +85,33 @@ public sealed class Win32HotkeyRegistrar : IHotkeyRegistrar, IMessageFilter
 
         errorCode = Marshal.GetLastWin32Error();
         return false;
+    }
+
+    public bool TryProbe(HotkeyGesture gesture, out int errorCode)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var modifiers = HotkeyWin32.ToModifiers(gesture);
+        var virtualKey = HotkeyWin32.ToVirtualKey(gesture);
+        if (!RegisterHotKey(_windowHandle, ProbeHotkeyId, modifiers, virtualKey))
+        {
+            errorCode = Marshal.GetLastWin32Error();
+            return false;
+        }
+
+        UnregisterHotKey(_windowHandle, ProbeHotkeyId);
+        errorCode = 0;
+        return true;
+    }
+
+    public void Unregister()
+    {
+        if (_disposed)
+            return;
+        if (_registered)
+        {
+            UnregisterHotKey(_windowHandle, HotkeyId);
+            _registered = false;
+        }
     }
 
     public bool PreFilterMessage(ref Message m)

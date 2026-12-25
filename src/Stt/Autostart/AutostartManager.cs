@@ -27,7 +27,12 @@ public enum AutostartAction
 
 public sealed record AutostartSyncResult(AutostartAction Action, string ShortcutPath, Exception? Error = null);
 
-public sealed class AutostartManager
+public interface IAutostartSync
+{
+    AutostartSyncResult Sync(bool enabled, string exePath);
+}
+
+public sealed class AutostartManager : IAutostartSync
 {
     public const string ShortcutFileName = "stt.lnk";
 
