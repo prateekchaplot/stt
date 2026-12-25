@@ -10,17 +10,17 @@ namespace Stt.Sessions;
 /// Dictation Session lifecycle: idle / listening / transcribing / failed. Audio capture is
 /// independent of the backend; model preload starts on the first Toggle while capture continues.
 /// </summary>
-public sealed class DictationController : IDisposable, IAsyncDisposable
+public sealed class DictationController : ISessionRuntime, IDisposable, IAsyncDisposable
 {
     private readonly AppConfig _config;
-    private readonly SilenceConfig _silence;
+    private SilenceConfig _silence;
     private readonly ITranscriptionBackend _backend;
     private readonly IAudioCaptureFactory _captureFactory;
     private readonly ITranscriptDelivery _delivery;
     private readonly ISessionFeedback _feedback;
     private readonly ISoundCues _cues;
     private readonly IAppLog _log;
-    private readonly string? _vocabularyBias;
+    private string? _vocabularyBias;
     private readonly object _gate = new();
     private readonly CancellationTokenSource _shutdownCts = new();
 
@@ -61,6 +61,34 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
             lock (_gate)
                 return _state;
         }
+    }
+
+    public void UpdateSilenceTimeoutSeconds(double timeoutSeconds)
+    {
+        if (!double.IsFinite(timeoutSeconds) || timeoutSeconds < 0)
+            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds), "silence.timeoutSeconds must be finite and >= 0.");
+
+        if (timeoutSeconds == 0)
+            timeoutSeconds = 0;
+
+        lock (_gate)
+            _silence = _silence with { TimeoutSeconds = timeoutSeconds };
+
+        _log.Info($"session: silence.timeoutSeconds updated; timeoutSeconds={timeoutSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+    }
+
+    public void UpdateVocabularyBias(string? vocabularyBias)
+    {
+        lock (_gate)
+            _vocabularyBias = vocabularyBias;
+
+        _log.Info($"session: vocabulary bias updated; prompt={(string.IsNullOrEmpty(vocabularyBias) ? "off" : "on")}");
+    }
+
+    private double CurrentSilenceTimeoutSeconds()
+    {
+        lock (_gate)
+            return _silence.TimeoutSeconds;
     }
 
     public Task ToggleAsync()
@@ -110,7 +138,10 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
         {
             capture = _captureFactory.CreateDefault();
             buffer = new AudioCaptureBuffer(capture.Format);
-            silenceRule = new SilenceRule(_silence, capture.Format);
+            SilenceConfig silence;
+            lock (_gate)
+                silence = _silence;
+            silenceRule = new SilenceRule(silence, capture.Format, CurrentSilenceTimeoutSeconds);
         }
         catch (Exception ex)
         {
@@ -492,9 +523,12 @@ public sealed class DictationController : IDisposable, IAsyncDisposable
         {
             var stopwatch = Stopwatch.StartNew();
             string transcript;
+            string? vocabularyBias;
+            lock (_gate)
+                vocabularyBias = _vocabularyBias;
             try
             {
-                transcript = await _backend.TranscribeAsync(audio.AsMemory(), _vocabularyBias, shutdownToken).ConfigureAwait(false);
+                transcript = await _backend.TranscribeAsync(audio.AsMemory(), vocabularyBias, shutdownToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (shutdownToken.IsCancellationRequested)
             {
