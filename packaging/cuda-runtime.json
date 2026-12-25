@@ -1,0 +1,99 @@
+{
+  "runtime": "CUDA 12.9 (cudart 12.9.79, cuBLAS 12.9.2) / cuDNN 9.28.1",
+  "forbidden": [
+    "nvcuda.dll"
+  ],
+  "files": [
+    {
+      "name": "cudart64_12.dll",
+      "component": "cuda",
+      "version": "12.9.79",
+      "bytes": 583680,
+      "sha256": "760c38928bbe5759f7b31ed6692599eb7ec83cedd5702e84c2b72028a89837e1"
+    },
+    {
+      "name": "cublas64_12.dll",
+      "component": "cuda",
+      "version": "12.9.2",
+      "bytes": 102518272,
+      "sha256": "52ce5ba0ec5327d39be6021f0f9362d2ed4d64d7206f9b5afc06398d827b8e82"
+    },
+    {
+      "name": "cublasLt64_12.dll",
+      "component": "cuda",
+      "version": "12.9.2",
+      "bytes": 668673536,
+      "sha256": "71705a7cf0923f4ab034d0d2620bbfc989ff669ac3d79f868b7a7c597ca559c5"
+    },
+    {
+      "name": "cudnn64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 272496,
+      "sha256": "24b25ac28759abdc02cf08df0c4bb24930de6c91c12210e6792c0b092d48d242"
+    },
+    {
+      "name": "cudnn_adv64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 229649008,
+      "sha256": "05b470689984bc7e0f9814e04c0e757fd48d55439d44ed28dffff5c45a4f37f7"
+    },
+    {
+      "name": "cudnn_cnn64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 2872944,
+      "sha256": "556639d57c09ec3e988281a9804e8339052c82868b37d290add25994d2ade66f"
+    },
+    {
+      "name": "cudnn_engines_precompiled64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 522326640,
+      "sha256": "8e1e612a25a62dae60145c01d0261c73ffd43b0ac646b2338c559445cef88cfe"
+    },
+    {
+      "name": "cudnn_engines_runtime_compiled64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 43971184,
+      "sha256": "fc3e56c7f7f7269c510684cd86821c386bfc39a04954aa32264b802687d80ff4"
+    },
+    {
+      "name": "cudnn_engines_tensor_ir64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 156784,
+      "sha256": "1abaec2e51f33b61d7149247da364d7844b2f18469ed7f07a3720860c668bff2"
+    },
+    {
+      "name": "cudnn_ext64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 130160,
+      "sha256": "0c8c2e8f6238a5e2b0386862f18fc32ca8cd04caec1acc327715e35935fd4a44"
+    },
+    {
+      "name": "cudnn_graph64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 99939952,
+      "sha256": "3d0338c111bffce696c0c83c664d5f94ec02d08116cc7e2f8735ac4a1c06c509"
+    },
+    {
+      "name": "cudnn_heuristic64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 94795376,
+      "sha256": "3ae1d0255b86911739e7f4843e2c122abfac5cf452ac65730acdd3f563c2177d"
+    },
+    {
+      "name": "cudnn_ops64_9.dll",
+      "component": "cudnn",
+      "version": "9.28.1",
+      "bytes": 90087024,
+      "sha256": "489e72dfa697c425c947768585e15bfb78700dd09cf4db1714be0ea2146f08d1"
+    }
+  ]
+}
