@@ -19,6 +19,31 @@ public sealed class AppPathsTests
     }
 
     [Fact]
+    public void Local_app_data_environment_override_isolates_current_user_profile()
+    {
+        var tempLocalAppData = Path.Combine(Path.GetTempPath(), "stt-isolated-profile");
+
+        var paths = AppPaths.ForCurrentUser(name =>
+            name == "LOCALAPPDATA" ? tempLocalAppData : null);
+
+        Assert.Equal(Path.Combine(tempLocalAppData, "stt"), paths.DataDirectory);
+        Assert.Equal(Path.Combine(tempLocalAppData, "stt", "models"), paths.ModelsDirectory);
+    }
+
+    [Fact]
+    public void Startup_directory_honors_app_data_override_for_isolated_profile()
+    {
+        var tempAppData = Path.Combine(Path.GetTempPath(), "stt-isolated-appdata");
+
+        var startup = AppPaths.ResolveStartupDirectory(name =>
+            name == "APPDATA" ? tempAppData : null);
+
+        Assert.Equal(
+            Path.Combine(tempAppData, "Microsoft", "Windows", "Start Menu", "Programs", "Startup"),
+            startup);
+    }
+
+    [Fact]
     public void Tray_icon_set_provides_distinct_icons_for_all_four_states_and_flash()
     {
         using var icons = TrayIcons.Create();

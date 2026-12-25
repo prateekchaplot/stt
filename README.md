@@ -55,10 +55,13 @@ The app runs hidden with a tray icon: `Ctrl+Alt+D` toggles dictation; tray `Exit
 
 Lives in `%LOCALAPPDATA%\stt\` and survives replacing the app folder or re-publishing:
 
-- `config.json` — read once at startup; first run writes defaults; restart to apply (v1 spec §4.11).
-- `vocabulary.txt` — seeded once; restart to apply in v1 (v1 spec §4.8); settings auto-save per distribution spec.
-- `logs\stt.log` (+ `stt.1.log`, `stt.2.log`) — rotating Info log, ~1 MB × 3 (v1 spec §4.12).
+- `config.json` — canonical config; the Settings Window auto-saves general edits and applies safe keys live, while model/backend changes need a restart. Hand edits remain supported (restart to apply). Defaults are written on first run.
+- `vocabulary.txt` — app-owned; seeded on first run and edited through the Settings Window's Vocabulary tab (auto-saves and applies live). External edits are unsupported and overwritten on the next app save.
+- `logs\stt.log` (+ `stt.1.log`, `stt.2.log`) — rotating Info log, ~1 MB × 3 (v1 spec §4.12). Logs never include transcripts, audio, clipboard contents, or Vocabulary term text.
 - `models\` — Transcription Model weights and Silero VAD (v1 spec §3.5; guided provisioning per `.scratch/settings-distribution/spec.md`).
+- For isolated-profile smoke tests, launch `stt.exe` with `LOCALAPPDATA` and `APPDATA` set to temporary directories; runtime data then stays under `<temp>\stt\` and autostart shortcuts under the isolated `APPDATA`.
+
+Validation evidence for the Settings Window and private early-release packaging lives in `.scratch/settings-distribution/validation/` (final verification and manual checklist: `08-final-verification.md`, `manual-winforms-checklist-08.md`).
 
 ## Layout
 

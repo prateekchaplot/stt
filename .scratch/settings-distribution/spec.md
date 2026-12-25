@@ -92,6 +92,7 @@ Dictation remains offline and zero-retention per v1 §7. Network calls happen on
 - Headless xUnit coverage: per-field config read-modify-write/unknown-key preservation/conflict detection; atomic writes; Vocabulary save/header/debounce/live bias update; auto-save validation/rollback; hardware fit/recommendation logic; catalog schema/pinned sizes+SHA; download temp/verify/failure/cleanup; installed-model listing/deletion/active protection; notices presence.
 - Manual WinForms checklist: opening from tray/double-click/second launch, active-session refusal, hotkey suspension/re-arm, auto-save UX, Reset, conflict prompt, download progress/cancel, restart action, unsupported hardware state.
 - Evidence recorded under `.scratch/settings-distribution/validation/`; existing v1 tests stay green.
+- Current evidence: [08-final-verification.md](validation/08-final-verification.md) and [manual-winforms-checklist-08.md](manual-winforms-checklist-08.md).
 
 ## 11. Supersessions and traceability
 
