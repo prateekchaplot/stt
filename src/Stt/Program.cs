@@ -8,6 +8,7 @@ using Stt.Hardware;
 using Stt.Hotkeys;
 using Stt.Insertion;
 using Stt.Logging;
+using Stt.Models;
 using Stt.Sessions;
 using Stt.Settings;
 using Stt.SingleInstance;
@@ -148,11 +149,31 @@ internal static class Program
             log);
         settings.ActiveHotkeyChanged += gesture => tray.SetHotkey(gesture.ToString());
 
-        using var presenter = new SettingsPresenter(settings, setupState, log);
+        var catalog = ModelCatalog.Default;
+        using var provisioning = ModelProvisioningService.CreateDefault(paths, log);
+        var installedModelStore = new InstalledModelStore(paths, catalog, configStore, log);
+        using var modelsDiagnostics = new ModelsDiagnosticsPresenter(
+            settings,
+            catalog,
+            hardwareReport,
+            provisioning,
+            installedModelStore,
+            paths,
+            version,
+            new SystemModelsDiagnosticsShell(),
+            log,
+            () => backend.IsLoaded);
+
+        using var presenter = new SettingsPresenter(settings, setupState, log, modelsDiagnostics);
+        modelsDiagnostics.SetupStateChanged += state =>
+        {
+            setupGate.Update(state);
+            presenter.UpdateSetupState(state);
+        };
         using var settingsCoordinator = new SettingsWindowCoordinator(
             settings,
             presenter,
-            p => new SettingsForm(p, form),
+            p => new SettingsForm(p, form, modelsDiagnostics),
             message => tray.ShowNotification("stt", message, ToolTipIcon.Warning),
             log);
         tray.SettingsRequested += (_, _) =>

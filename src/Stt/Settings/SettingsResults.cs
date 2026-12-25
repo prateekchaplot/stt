@@ -80,6 +80,7 @@ public enum RestartStatus
 {
     Requested,
     RefusedActiveSession,
+    Failed,
 }
 
 public sealed record RestartResult(RestartStatus Status, string? Message = null)

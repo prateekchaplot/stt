@@ -31,6 +31,15 @@ public sealed class LocalWhisperBackend : ITranscriptionBackend, IPreloadingTran
             throw new ArgumentOutOfRangeException(nameof(options), "VadThreshold must be in [0, 1].");
     }
 
+    public bool IsLoaded
+    {
+        get
+        {
+            lock (_gate)
+                return _loaded is not null;
+        }
+    }
+
     public Task PreloadAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
