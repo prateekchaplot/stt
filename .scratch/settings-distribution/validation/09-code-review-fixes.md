@@ -33,7 +33,14 @@
 
 ## Remaining manual sign-off (not executed by agent)
 
-The interactive WinForms checklist remains **NOT RUN** for a human; this is unchanged and not claimed as done here:
+**Update 2026-12-26:** interactive WinForms manual sign-off was executed with human guidance and
+passed; see `10-manual-winforms-signoff.md`. A tray-Exit close-guard bug found during sign-off was
+fixed with `MainFormCloseCoordinator` + 8 tests (391 total passed). The historical list below is
+retained for traceability; limitations (no physical no-GPU machine, deliberate hash/disk/network
+UI fault injection, non-fitting model Use denial covered headlessly) are recorded in
+`10-manual-winforms-signoff.md`.
+
+The historical interactive WinForms checklist was **NOT RUN** before 2026-12-26:
 
 - Close-during-download confirmation/cancel/wait including tray Exit.
 - Retry buttons for failed activation/delete writes.

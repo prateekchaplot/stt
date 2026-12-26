@@ -61,7 +61,7 @@ Lives in `%LOCALAPPDATA%\stt\` and survives replacing the app folder or re-publi
 - `models\` — Transcription Model weights and Silero VAD (v1 spec §3.5; guided provisioning per `.scratch/settings-distribution/spec.md`).
 - For isolated-profile smoke tests, launch `stt.exe` with `LOCALAPPDATA` and `APPDATA` set to temporary directories; runtime data then stays under `<temp>\stt\` and autostart shortcuts under the isolated `APPDATA`.
 
-Validation evidence for the Settings Window and private early-release packaging lives in `.scratch/settings-distribution/validation/` (final verification and manual checklist: `08-final-verification.md`, `manual-winforms-checklist-08.md`).
+Validation evidence for the Settings Window and private early-release packaging lives in `.scratch/settings-distribution/validation/` (final verification: `08-final-verification.md`, `09-code-review-fixes.md`; manual checklist/sign-off: `manual-winforms-checklist-08.md`, `10-manual-winforms-signoff.md`).
 
 ## Layout
 

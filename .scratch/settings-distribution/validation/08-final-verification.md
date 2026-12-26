@@ -7,6 +7,8 @@ interactive WinForms UI sign-off remains **open for a human** (see `manual-winfo
 
 **Post-review fixes:** code-review findings and fixes recorded in `09-code-review-fixes.md` (fix commit `863f665`, merged `c2d39f7`); full suite re-verified at `feat/settings-distribution` tip `c2d39f7` — **383 passed, 0 failed, 0 skipped**.
 
+**Manual sign-off update (2026-12-26):** interactive WinForms sign-off completed on rebuilt package SHA-256 `c38130c092ecc15974990f691913a0bea97e37b0ef957fc18d2caacc385d09ac` in isolated profiles; all checklist items passed (limitations noted). Found and fixed a tray-Exit close-guard bug (`MainFormCloseCoordinator` + 8 tests); full suite now **391 passed, 0 failed, 0 skipped**. Details: `10-manual-winforms-signoff.md`; checklist updated in `manual-winforms-checklist-08.md`.
+
 ## 1. Full test suite
 
 Command:
