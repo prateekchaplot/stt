@@ -187,41 +187,12 @@ internal static class Program
             p => new SettingsForm(p, form, modelsDiagnostics),
             message => tray.ShowNotification("stt", message, ToolTipIcon.Warning),
             log);
-        var allowMainClose = false;
-        var mainCloseChecking = false;
+        var mainClose = new MainFormCloseCoordinator(
+            settingsCoordinator,
+            () => form.IsDisposed,
+            () => form.Close());
         form.FormClosing += async (_, e) =>
-        {
-            if (allowMainClose ||
-                e.CloseReason is CloseReason.WindowsShutDown
-                    or CloseReason.ApplicationExitCall
-                    or CloseReason.TaskManagerClosing)
-            {
-                return;
-            }
-
-            if (!settingsCoordinator.IsWindowOpen)
-                return;
-
-            e.Cancel = true;
-            if (mainCloseChecking)
-                return;
-
-            mainCloseChecking = true;
-            try
-            {
-                if (await settingsCoordinator.TryCloseWindowAsync())
-                {
-                    if (form.IsDisposed)
-                        return;
-                    allowMainClose = true;
-                    form.Close();
-                }
-            }
-            finally
-            {
-                mainCloseChecking = false;
-            }
-        };
+            await mainClose.HandleClosingAsync(e.CloseReason, () => e.Cancel = true);
         tray.SettingsRequested += (_, _) =>
         {
             try

@@ -111,6 +111,7 @@ internal sealed class FakeDownloadGuard : ISettingsDownloadGuard
     public bool IsDownloadActive { get; set; }
     public int CancelCalls { get; private set; }
     public int WaitCalls { get; private set; }
+    public Func<Task>? WaitOverride { get; set; }
 
     public void CancelDownload() => CancelCalls++;
 
@@ -118,7 +119,7 @@ internal sealed class FakeDownloadGuard : ISettingsDownloadGuard
     {
         WaitCalls++;
         IsDownloadActive = false;
-        return Task.CompletedTask;
+        return WaitOverride?.Invoke() ?? Task.CompletedTask;
     }
 }
 

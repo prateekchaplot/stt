@@ -550,9 +550,13 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
 
     private async void OnFormClosing(object? sender, FormClosingEventArgs e)
     {
+        // Owner close is orchestrated by MainFormCloseCoordinator: it runs the guard once and
+        // re-closes the owner only after approval. Cancelling here would leave the owner's
+        // FormClosing cancelled after the Settings Window has already closed itself.
         if (_closingApproved ||
             e.CloseReason is CloseReason.WindowsShutDown
                 or CloseReason.ApplicationExitCall
+                or CloseReason.FormOwnerClosing
                 or CloseReason.TaskManagerClosing)
         {
             return;
