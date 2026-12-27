@@ -3,41 +3,41 @@ using Stt.Config;
 namespace Stt.Settings;
 
 /// <summary>
-/// Models &amp; Diagnostics tab view binding for <see cref="SettingsForm"/>.
+/// Models and Diagnostics tab view binding for <see cref="SettingsForm"/>.
 /// </summary>
 public sealed partial class SettingsForm
 {
-    private TabPage BuildModelsDiagnosticsTab()
+    private TabPage BuildModelsTab()
     {
-        var page = new TabPage("Models & Diagnostics") { Padding = new Padding(12) };
-        ModelsDiagnosticsHost = new Panel { Name = "ModelsDiagnosticsHost", Dock = DockStyle.Fill };
+        var page = new TabPage("Models") { Padding = new Padding(12) };
+        var host = new Panel { Name = "ModelsHost", Dock = DockStyle.Fill };
+        ModelsHost = host;
 
         if (_models is null)
         {
-            ModelsDiagnosticsHost.Controls.Add(new Label
+            host.Controls.Add(new Label
             {
-                Name = "ModelsDiagnosticsPlaceholder",
+                Name = "ModelsPlaceholder",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter,
                 ForeColor = SystemColors.GrayText,
                 Text =
-                    "Models & Diagnostics\n\n" +
-                    "Hardware/runtime status, Transcription Model downloads, installed Transcription Models, " +
-                    "app version, license notices, and data/log folders.",
+                    "Models\n\n" +
+                    "Hardware/runtime status, Transcription Model downloads, and installed Transcription Models.",
             });
-            page.Controls.Add(ModelsDiagnosticsHost);
+            page.Controls.Add(host);
             return page;
         }
 
         var scroll = new Panel
         {
-            Name = "ModelsDiagnosticsScroll",
+            Name = "ModelsScroll",
             Dock = DockStyle.Fill,
             AutoScroll = true,
         };
         var content = new TableLayoutPanel
         {
-            Name = "ModelsDiagnosticsLayout",
+            Name = "ModelsLayout",
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
@@ -50,7 +50,6 @@ public sealed partial class SettingsForm
         _modelsVramLabel = CreateValueLabel("ModelsVramLabel");
         _modelsFreeDiskLabel = CreateValueLabel("ModelsFreeDiskLabel");
         _modelsRuntimeLabel = CreateValueLabel("ModelsRuntimeLabel");
-        _modelsVersionLabel = CreateValueLabel("ModelsVersionLabel");
         _modelsActiveModelLabel = CreateValueLabel("ModelsActiveModelLabel");
         _modelsGuidanceBox = new TextBox
         {
@@ -86,24 +85,6 @@ public sealed partial class SettingsForm
         _modelsGuidancePanel.Controls.Add(_modelsCopyGuidanceButton);
         _modelsGuidanceBox.Width = 720;
 
-        _modelsRestartRequiredLabel = new Label
-        {
-            Name = "ModelsRestartRequiredLabel",
-            AutoSize = true,
-            ForeColor = Color.DarkOrange,
-            Font = new Font(Font, FontStyle.Bold),
-            Visible = false,
-            Margin = new Padding(0, 4, 0, 4),
-        };
-        _modelsRestartButton = new Button
-        {
-            Name = "ModelsRestartButton",
-            Text = "Restart stt",
-            AutoSize = true,
-        };
-        _modelsRestartButton.Click += OnModelsRestartClicked;
-        _modelsRestartErrorLabel = CreateErrorLabel("ModelsRestartErrorLabel");
-
         _modelsDownloadProgressBar = new ProgressBar
         {
             Name = "ModelsDownloadProgressBar",
@@ -135,16 +116,6 @@ public sealed partial class SettingsForm
         };
         _modelsRetryDownloadButton.Click += OnModelsRetryDownloadClicked;
         _modelsDownloadErrorLabel = CreateErrorLabel("ModelsDownloadErrorLabel");
-        _modelsActivationErrorPanel = CreateErrorRow(
-            out _modelsActivationErrorLabel,
-            out _modelsActivationRetryButton,
-            OnModelsRetryActivationClicked);
-        _modelsActivationErrorPanel.Name = "ModelsActivationErrorPanel";
-        _modelsDeleteErrorPanel = CreateErrorRow(
-            out _modelsDeleteErrorLabel,
-            out _modelsDeleteRetryButton,
-            OnModelsRetryDeleteClicked);
-        _modelsDeleteErrorPanel.Name = "ModelsDeleteErrorPanel";
         _modelsStatusLabel = new Label
         {
             Name = "ModelsStatusLabel",
@@ -162,19 +133,41 @@ public sealed partial class SettingsForm
             Visible = false,
         };
         _modelsRepairVadButton.Click += OnModelsRepairVadClicked;
+        _modelsRestartRequiredLabel = new Label
+        {
+            Name = "ModelsRestartRequiredLabel",
+            AutoSize = true,
+            ForeColor = Color.DarkOrange,
+            Font = new Font(Font, FontStyle.Bold),
+            Visible = false,
+            Margin = new Padding(0, 8, 0, 4),
+        };
+        _modelsRestartButton = new Button
+        {
+            Name = "ModelsRestartButton",
+            Text = "Restart stt",
+            AutoSize = true,
+        };
+        _modelsRestartButton.Click += OnModelsRestartClicked;
+        _modelsRestartErrorLabel = CreateErrorLabel("ModelsRestartErrorLabel");
+        _modelsActivationErrorPanel = CreateErrorRow(
+            out _modelsActivationErrorLabel,
+            out _modelsActivationRetryButton,
+            OnModelsRetryActivationClicked);
+        _modelsActivationErrorPanel.Name = "ModelsActivationErrorPanel";
+        _modelsDeleteErrorPanel = CreateErrorRow(
+            out _modelsDeleteErrorLabel,
+            out _modelsDeleteRetryButton,
+            OnModelsRetryDeleteClicked);
+        _modelsDeleteErrorPanel.Name = "ModelsDeleteErrorPanel";
 
-        // Hardware / diagnostics section.
         AddSectionHeader(content, "Hardware and runtime");
         content.Controls.Add(_modelsGpuLabel);
         content.Controls.Add(_modelsVramLabel);
         content.Controls.Add(_modelsFreeDiskLabel);
         content.Controls.Add(_modelsRuntimeLabel);
-        content.Controls.Add(_modelsVersionLabel);
         content.Controls.Add(_modelsActiveModelLabel);
         content.Controls.Add(_modelsGuidancePanel);
-        content.Controls.Add(_modelsRestartRequiredLabel);
-        content.Controls.Add(_modelsRestartButton);
-        content.Controls.Add(_modelsRestartErrorLabel);
 
         AddSectionHeader(content, "Transcription Model catalog");
         _modelsCatalogFlow = new FlowLayoutPanel
@@ -218,26 +211,68 @@ public sealed partial class SettingsForm
         content.Controls.Add(_modelsVadLabel);
         content.Controls.Add(_modelsVadRepairMessageLabel);
         content.Controls.Add(_modelsRepairVadButton);
+
+        content.Controls.Add(_modelsRestartRequiredLabel);
+        content.Controls.Add(_modelsRestartButton);
+        content.Controls.Add(_modelsRestartErrorLabel);
         content.Controls.Add(_modelsActivationErrorPanel);
         content.Controls.Add(_modelsDeleteErrorPanel);
-        var restartRow = new FlowLayoutPanel
+        var statusRow = new FlowLayoutPanel
         {
             AutoSize = true,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             Margin = new Padding(0),
         };
-        restartRow.Controls.Add(_modelsStatusLabel);
-        content.Controls.Add(restartRow);
+        statusRow.Controls.Add(_modelsStatusLabel);
+        content.Controls.Add(statusRow);
 
-        AddSectionHeader(content, "Diagnostics and notices");
-        var folderRow = new FlowLayoutPanel
+        scroll.Controls.Add(content);
+        host.Controls.Add(scroll);
+        page.Controls.Add(host);
+        return page;
+    }
+
+    private TabPage BuildDiagnosticsTab()
+    {
+        var page = new TabPage("Diagnostics") { Padding = new Padding(12) };
+        var host = new Panel { Name = "DiagnosticsHost", Dock = DockStyle.Fill };
+        DiagnosticsHost = host;
+
+        if (_models is null)
         {
-            AutoSize = true,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = true,
-            Margin = new Padding(0, 2, 0, 4),
+            host.Controls.Add(new Label
+            {
+                Name = "DiagnosticsPlaceholder",
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleCenter,
+                ForeColor = SystemColors.GrayText,
+                Text =
+                    "Diagnostics\n\n" +
+                    "App version, license notices, and data/log folders.",
+            });
+            page.Controls.Add(host);
+            return page;
+        }
+
+        var scroll = new Panel
+        {
+            Name = "DiagnosticsScroll",
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
         };
+        var content = new TableLayoutPanel
+        {
+            Name = "DiagnosticsLayout",
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            Padding = new Padding(4),
+        };
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        _modelsVersionLabel = CreateValueLabel("ModelsVersionLabel");
         _modelsOpenDataButton = new Button
         {
             Name = "ModelsOpenDataFolderButton",
@@ -260,19 +295,24 @@ public sealed partial class SettingsForm
             _models.OpenLogsFolder();
             SyncFromModels();
         };
+        var folderRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = true,
+            Margin = new Padding(0, 2, 0, 8),
+        };
         folderRow.Controls.Add(_modelsOpenDataButton);
         folderRow.Controls.Add(_modelsOpenLogsButton);
-        content.Controls.Add(folderRow);
         _modelsShellErrorLabel = CreateErrorLabel("ModelsShellErrorLabel");
-        content.Controls.Add(_modelsShellErrorLabel);
-        content.Controls.Add(new Label
+        var noticesHeader = new Label
         {
             Name = "ModelsNoticesHeaderLabel",
             AutoSize = true,
             Text = "THIRD-PARTY-NOTICES",
             Font = new Font(Font, FontStyle.Bold),
             Margin = new Padding(0, 8, 0, 2),
-        });
+        };
         _modelsNoticesBox = new TextBox
         {
             Name = "ModelsNoticesTextBox",
@@ -285,11 +325,16 @@ public sealed partial class SettingsForm
             Font = new Font("Consolas", 9f),
             BackColor = SystemColors.ControlLightLight,
         };
+
+        content.Controls.Add(_modelsVersionLabel);
+        content.Controls.Add(folderRow);
+        content.Controls.Add(_modelsShellErrorLabel);
+        content.Controls.Add(noticesHeader);
         content.Controls.Add(_modelsNoticesBox);
 
         scroll.Controls.Add(content);
-        ModelsDiagnosticsHost.Controls.Add(scroll);
-        page.Controls.Add(ModelsDiagnosticsHost);
+        host.Controls.Add(scroll);
+        page.Controls.Add(host);
         return page;
     }
 
