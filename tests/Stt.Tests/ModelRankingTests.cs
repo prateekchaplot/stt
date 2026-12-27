@@ -1,3 +1,4 @@
+using Stt.Formatting;
 using Stt.Hardware;
 using Stt.Models;
 
@@ -83,6 +84,87 @@ public sealed class ModelRankingTests
         Assert.Contains("disk", fp16.DisabledReason, StringComparison.OrdinalIgnoreCase);
         Assert.True(q8.IsEnabled);
         Assert.True(q8.IsRecommended);
+    }
+
+    [Fact]
+    public void Insufficient_vram_reason_states_requirement_without_detected_vram()
+    {
+        const int detectedVramMb = 2777;
+        var ranking = ModelCatalogRanker.Rank(
+            ModelCatalog.Default,
+            SupportedHardware(detectedVramMb, 987_654_321_000L));
+
+        var fp16 = ranking.Models.Single(m => m.Model.Id == "large-v3-turbo-fp16");
+
+        Assert.Equal(ModelAvailability.InsufficientVram, fp16.Availability);
+        Assert.Contains("Needs 2,994 MB VRAM", fp16.DisabledReason);
+        Assert.DoesNotContain("2,777", fp16.DisabledReason);
+        Assert.DoesNotContain("detected", fp16.DisabledReason, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("987.65 GB", fp16.DisabledReason);
+        Assert.All(ranking.Models, fit =>
+        {
+            if (fit.DisabledReason is not null)
+            {
+                Assert.DoesNotContain("2,777", fit.DisabledReason);
+                Assert.DoesNotContain("987.65 GB", fit.DisabledReason);
+            }
+        });
+    }
+
+    [Fact]
+    public void Insufficient_disk_reason_states_requirement_including_vad_without_detected_disk()
+    {
+        const long detectedFreeDiskBytes = 1_234_567_890L;
+        var fp16Entry = ModelCatalog.Fp16Entry;
+        var requiredDiskBytes = fp16Entry.ExactBytes + SileroVadArtifact.ExactBytes;
+        var ranking = ModelCatalogRanker.Rank(
+            ModelCatalog.Default,
+            SupportedHardware(4444, detectedFreeDiskBytes));
+
+        var fp16 = ranking.Models.Single(m => m.Model.Id == fp16Entry.Id);
+
+        Assert.Equal(ModelAvailability.InsufficientDisk, fp16.Availability);
+        Assert.Contains($"Needs {ByteSizeFormatter.FormatBytes(requiredDiskBytes)} free disk", fp16.DisabledReason);
+        Assert.Contains("Silero VAD", fp16.DisabledReason);
+        Assert.DoesNotContain(ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes), fp16.DisabledReason);
+        Assert.DoesNotContain("available", fp16.DisabledReason, StringComparison.OrdinalIgnoreCase);
+        Assert.All(ranking.Models, fit =>
+        {
+            if (fit.DisabledReason is not null)
+            {
+                Assert.DoesNotContain(ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes), fit.DisabledReason);
+                Assert.DoesNotContain("4,444", fit.DisabledReason);
+            }
+        });
+    }
+
+    [Fact]
+    public void Combined_vram_and_disk_reason_states_both_requirements_without_detected_values()
+    {
+        const int detectedVramMb = 2777;
+        const long detectedFreeDiskBytes = 1_234_567_890L;
+        var fp16Entry = ModelCatalog.Fp16Entry;
+        var requiredDiskBytes = fp16Entry.ExactBytes + SileroVadArtifact.ExactBytes;
+        var ranking = ModelCatalogRanker.Rank(
+            ModelCatalog.Default,
+            SupportedHardware(detectedVramMb, detectedFreeDiskBytes));
+
+        var fp16 = ranking.Models.Single(m => m.Model.Id == fp16Entry.Id);
+
+        Assert.Equal(ModelAvailability.InsufficientVramAndDisk, fp16.Availability);
+        Assert.Contains("Needs 2,994 MB VRAM", fp16.DisabledReason);
+        Assert.Contains($"Needs 2,994 MB VRAM and {ByteSizeFormatter.FormatBytes(requiredDiskBytes)} free disk", fp16.DisabledReason);
+        Assert.Contains("Silero VAD", fp16.DisabledReason);
+        Assert.DoesNotContain("2,777", fp16.DisabledReason);
+        Assert.DoesNotContain(ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes), fp16.DisabledReason);
+        Assert.All(ranking.Models, fit =>
+        {
+            if (fit.DisabledReason is not null)
+            {
+                Assert.DoesNotContain("2,777", fit.DisabledReason);
+                Assert.DoesNotContain(ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes), fit.DisabledReason);
+            }
+        });
     }
 
     [Fact]
