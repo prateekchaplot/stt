@@ -11,8 +11,8 @@ public sealed record ThirdPartyNotice(
     string Notes);
 
 /// <summary>
-/// Third-party notices manifest for the distributed package and the Models &amp; Diagnostics
-/// license viewer. Source links point at upstream projects and NVIDIA license texts.
+/// Third-party notices manifest for the distributed package and the Diagnostics tab license
+/// viewer. Source links point at upstream projects and NVIDIA license texts.
 /// </summary>
 public static class ThirdPartyNotices
 {

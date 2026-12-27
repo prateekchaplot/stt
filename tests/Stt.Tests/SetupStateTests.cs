@@ -71,6 +71,8 @@ public sealed class SetupStateTests
         Assert.True(state.IsSetupRequired);
         Assert.True(state.IsBlocked);
         Assert.Contains("Transcription Model", state.Message);
+        Assert.Contains("Open Models to download one.", state.Message);
+        Assert.DoesNotContain("Models & Diagnostics", state.Message);
     }
 
     [Fact]
@@ -89,6 +91,8 @@ public sealed class SetupStateTests
         Assert.True(state.VadMissing);
         Assert.True(state.IsSetupRequired);
         Assert.Contains("Silero VAD", state.Message);
+        Assert.Contains("Open Models to download a Transcription Model.", state.Message);
+        Assert.DoesNotContain("Models & Diagnostics", state.Message);
     }
 
     [Fact]
@@ -102,6 +106,8 @@ public sealed class SetupStateTests
         Assert.True(state.VadMissing);
         Assert.Contains("Transcription Model", state.Message);
         Assert.Contains("Silero VAD", state.Message);
+        Assert.Contains("Open Models to download them.", state.Message);
+        Assert.DoesNotContain("Models & Diagnostics", state.Message);
     }
 
     [Fact]

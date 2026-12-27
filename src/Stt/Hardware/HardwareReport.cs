@@ -25,7 +25,7 @@ public interface IHardwareProbe
     long GetFreeDiskBytes(string directory);
 }
 
-/// <summary>Detected hardware/runtime state used by Models &amp; Diagnostics.</summary>
+/// <summary>Detected machine facts (the Hardware Report) used to rank Transcription Models.</summary>
 public sealed record HardwareReport(
     string? NvidiaGpuName,
     int? TotalVramMb,

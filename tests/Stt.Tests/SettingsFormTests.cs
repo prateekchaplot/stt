@@ -6,18 +6,6 @@ namespace Stt.Tests;
 
 public sealed class SettingsFormTests
 {
-    private static string RepoRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "stt.slnx")))
-            directory = directory.Parent;
-        Assert.NotNull(directory);
-        return directory!.FullName;
-    }
-
-    private static string RepoFile(params string[] parts) =>
-        Path.Combine(new[] { RepoRoot() }.Concat(parts).ToArray());
-
     [Fact]
     public void Settings_window_has_exactly_four_tabs_in_order()
     {
@@ -36,7 +24,7 @@ public sealed class SettingsFormTests
     }
 
     [Fact]
-    public void Models_tab_holds_model_management_sections_in_order_and_not_diagnostics()
+    public void Models_tab_holds_transcription_model_management_sections_in_order_and_not_diagnostics()
     {
         using var settings = new SettingsTestHarness();
         using var models = new ModelsDiagnosticsTestHarness();
@@ -50,7 +38,7 @@ public sealed class SettingsFormTests
                 .Concat(SettingsFormTestSupport.Descendants(modelsTab))
                 .ToArray();
 
-            Assert.Contains("Hardware and runtime", modelsTexts);
+            Assert.Contains("Hardware Report", modelsTexts);
             Assert.Contains("NVIDIA GPU: NVIDIA GeForce RTX 4060 Laptop GPU", modelsTexts);
             Assert.Contains("Total VRAM: 8,188 MB total VRAM", modelsTexts);
             Assert.Contains("Disk: 200 GB free disk", modelsTexts);
@@ -60,7 +48,8 @@ public sealed class SettingsFormTests
             Assert.Contains("Transcription Model catalog", modelsTexts);
             Assert.Contains(modelsTexts, text => text.StartsWith("test-fp16", StringComparison.Ordinal));
             Assert.Contains(modelsTexts, text => text.StartsWith("test-q8", StringComparison.Ordinal));
-            Assert.Contains(allModelsControls.OfType<ProgressBar>(), _ => true);
+            var progressBar = Assert.Single(allModelsControls.OfType<ProgressBar>());
+            Assert.False(progressBar.Visible);
             Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Cancel download");
             Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Retry");
 
@@ -70,7 +59,7 @@ public sealed class SettingsFormTests
             Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Restart stt");
 
             Assert.True(
-                Array.IndexOf(modelsTexts, "Hardware and runtime") <
+                Array.IndexOf(modelsTexts, "Hardware Report") <
                 Array.IndexOf(modelsTexts, "Transcription Model catalog"));
             Assert.True(
                 Array.IndexOf(modelsTexts, "Transcription Model catalog") <
@@ -84,14 +73,12 @@ public sealed class SettingsFormTests
             Assert.DoesNotContain("Open logs folder", modelsTexts);
             Assert.DoesNotContain("THIRD-PARTY-NOTICES", modelsTexts);
 
-            Assert.DoesNotContain("Hardware and runtime", diagnosticsTexts);
+            Assert.DoesNotContain("Hardware Report", diagnosticsTexts);
             Assert.DoesNotContain("Transcription Model catalog", diagnosticsTexts);
             Assert.DoesNotContain("Installed Transcription Models", diagnosticsTexts);
             Assert.DoesNotContain("Silero VAD: missing", diagnosticsTexts);
             Assert.DoesNotContain("Restart stt", diagnosticsTexts);
-            Assert.DoesNotContain(
-                SettingsFormTestSupport.Descendants(diagnosticsTab).OfType<ProgressBar>(),
-                _ => true);
+            Assert.Empty(SettingsFormTestSupport.Descendants(diagnosticsTab).OfType<ProgressBar>());
         });
     }
 
@@ -143,7 +130,7 @@ public sealed class SettingsFormTests
     }
 
     [Fact]
-    public void Models_tab_shows_restart_banner_and_model_errors_after_installed_models()
+    public void Models_tab_shows_restart_banner_and_transcription_model_errors_after_installed_transcription_models()
     {
         using var settings = new SettingsTestHarness();
         using var models = new ModelsDiagnosticsTestHarness();
@@ -167,6 +154,7 @@ public sealed class SettingsFormTests
             var diagnosticsTexts = SettingsFormTestSupport.TextsIn(SettingsFormTestSupport.Tab(form, "Diagnostics"));
 
             Assert.Contains("Restart stt to use the new Transcription Model.", modelsTexts);
+            Assert.Contains("test-q8 is now the active Transcription Model. Restart stt to use it.", modelsTexts);
             Assert.Contains("Unknown Transcription Model.", modelsTexts);
             Assert.Contains(
                 modelsTexts,
@@ -177,6 +165,9 @@ public sealed class SettingsFormTests
                 button => button.Text == "Restart stt");
 
             var restartIndex = Array.IndexOf(modelsTexts, "Restart stt");
+            var statusIndex = Array.IndexOf(modelsTexts, "test-q8 is now the active Transcription Model. Restart stt to use it.");
+            Assert.True(statusIndex > Array.IndexOf(modelsTexts, "Silero VAD: missing"));
+            Assert.True(statusIndex < restartIndex);
             Assert.True(restartIndex > Array.IndexOf(modelsTexts, "Installed Transcription Models"));
             Assert.True(Array.IndexOf(modelsTexts, "Unknown Transcription Model.") > restartIndex);
             Assert.True(Array.IndexOf(
@@ -189,14 +180,15 @@ public sealed class SettingsFormTests
     }
 
     [Fact]
-    public void Hardware_report_values_render_exactly_once_across_settings_window()
+    public void Hardware_report_values_render_exactly_once_across_settings_window_and_not_in_disabled_reasons()
     {
         using var settings = new SettingsTestHarness();
         using var models = new ModelsDiagnosticsTestHarness(
+            catalog: ModelCatalog.Default,
             hardware: ModelsDiagnosticsTestHarness.SupportedHardware(
                 gpuName: "NVIDIA GeForce RTX 4070 Laptop GPU",
-                vramMb: 12288,
-                freeDiskBytes: 150_000_000_000L));
+                vramMb: 2777,
+                freeDiskBytes: 123_000_000L));
         SettingsFormTestSupport.WithForm(settings, models, form =>
         {
             var formTexts = SettingsFormTestSupport.TextsIn(form);
@@ -205,8 +197,10 @@ public sealed class SettingsFormTests
             var hardwareValues = new[]
             {
                 "NVIDIA GeForce RTX 4070 Laptop GPU",
-                "12,288 MB total VRAM",
-                "150 GB free disk",
+                "2,777 MB total VRAM",
+                "2,777",
+                "123 MB free disk",
+                "123 MB",
                 "CUDA 12 runtime available",
             };
 
@@ -216,6 +210,15 @@ public sealed class SettingsFormTests
                 Assert.Equal(1, modelsTexts.Count(text => text.Contains(value, StringComparison.Ordinal)));
                 Assert.DoesNotContain(diagnosticsTexts, text => text.Contains(value, StringComparison.Ordinal));
             }
+
+            Assert.Contains(modelsTexts, text =>
+                text.StartsWith("Status: ", StringComparison.Ordinal) &&
+                text.Contains("Needs 2,994 MB VRAM and", StringComparison.Ordinal) &&
+                text.Contains("free disk", StringComparison.OrdinalIgnoreCase) &&
+                text.Contains("Silero VAD", StringComparison.Ordinal));
+            Assert.DoesNotContain(modelsTexts, text =>
+                text.StartsWith("Status: ", StringComparison.Ordinal) &&
+                (text.Contains("2,777", StringComparison.Ordinal) || text.Contains("123 MB", StringComparison.Ordinal)));
         });
     }
 
@@ -235,6 +238,7 @@ public sealed class SettingsFormTests
 
             Assert.True(banner.Visible);
             Assert.Equal(setupState.Message, banner.Text);
+            Assert.Contains("Open Models", banner.Text);
             Assert.Equal(new Padding(8), banner.Padding);
             Assert.True(banner.AutoSize);
             Assert.Same(banner.Parent, tabs.Parent);
@@ -267,25 +271,83 @@ public sealed class SettingsFormTests
             Assert.NotNull(form.Icon);
 
             using var actualBitmap = form.Icon!.ToBitmap();
-            using var expectedIcon = new Icon(
-                RepoFile("src", "Stt", "app.ico"),
-                new Size(form.Icon.Width, form.Icon.Height));
-            using var expectedBitmap = expectedIcon.ToBitmap();
-            Assert.Equal(PixelBytes(expectedBitmap), PixelBytes(actualBitmap));
-            var pixels = PixelBytes(actualBitmap);
-            Assert.Contains(Color.FromArgb(0x1A, 0x73, 0xE8).ToArgb(), pixels);
-            Assert.Contains(Color.White.ToArgb(), pixels);
+            var actualPixels = ArgbPixels(actualBitmap);
+            Assert.Equal(ExpectedAppIconPixels(form.Icon.Width, form.Icon.Height), actualPixels);
+            Assert.Contains(Color.FromArgb(0x1A, 0x73, 0xE8).ToArgb(), actualPixels);
+            Assert.Contains(Color.White.ToArgb(), actualPixels);
 
             using var defaultForm = new Form();
             if (defaultForm.Icon is { } defaultIcon)
             {
                 using var defaultBitmap = defaultIcon.ToBitmap();
-                Assert.NotEqual(PixelBytes(defaultBitmap), PixelBytes(actualBitmap));
+                Assert.NotEqual(ArgbPixels(defaultBitmap), actualPixels);
             }
         });
     }
 
-    private static int[] PixelBytes(Bitmap bitmap)
+    [Fact]
+    public void Config_conflict_dialog_shows_the_app_icon()
+    {
+        using var settings = new SettingsTestHarness();
+        using var models = new ModelsDiagnosticsTestHarness();
+        SettingsFormTestSupport.WithForm(settings, models, form =>
+        {
+            form.Show();
+            File.WriteAllText(
+                settings.ConfigPath,
+                settings.ReadConfigText().Replace("\"Ctrl+Alt+D\"", "\"Ctrl+Alt+E\"", StringComparison.Ordinal));
+
+            string? dialogTitle = null;
+            var dialogShowsIcon = false;
+            int[]? dialogPixels = null;
+            Size? dialogIconSize = null;
+            using var timer = new System.Windows.Forms.Timer { Interval = 25 };
+            timer.Tick += (_, _) =>
+            {
+                var dialog = Application.OpenForms
+                    .Cast<Form>()
+                    .FirstOrDefault(open => open.Text == "config.json changed");
+                if (dialog is null)
+                    return;
+
+                timer.Stop();
+                dialogTitle = dialog.Text;
+                dialogShowsIcon = dialog.ShowIcon;
+                if (dialog.Icon is { } icon)
+                {
+                    dialogIconSize = icon.Size;
+                    using var bitmap = icon.ToBitmap();
+                    dialogPixels = ArgbPixels(bitmap);
+                }
+
+                dialog.DialogResult = DialogResult.Cancel;
+            };
+
+            timer.Start();
+            var result = settings.Presenter.SetHotkey("Ctrl+Shift+K");
+            timer.Stop();
+
+            Assert.Equal(SettingsApplyStatus.ConfigCancelled, result.Status);
+            Assert.Equal("config.json changed", dialogTitle);
+            Assert.True(dialogShowsIcon);
+            Assert.NotNull(dialogIconSize);
+            Assert.NotNull(dialogPixels);
+            Assert.Equal(
+                ExpectedAppIconPixels(dialogIconSize!.Value.Width, dialogIconSize.Value.Height),
+                dialogPixels);
+        });
+    }
+
+    private static int[] ExpectedAppIconPixels(int width, int height)
+    {
+        using var expectedIcon = new Icon(
+            RepoPaths.FilePath("src", "Stt", "app.ico"),
+            new Size(width, height));
+        using var expectedBitmap = expectedIcon.ToBitmap();
+        return ArgbPixels(expectedBitmap);
+    }
+
+    private static int[] ArgbPixels(Bitmap bitmap)
     {
         var pixels = new int[bitmap.Width * bitmap.Height];
         var index = 0;

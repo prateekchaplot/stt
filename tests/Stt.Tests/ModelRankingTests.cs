@@ -101,14 +101,7 @@ public sealed class ModelRankingTests
         Assert.DoesNotContain("2,777", fp16.DisabledReason);
         Assert.DoesNotContain("detected", fp16.DisabledReason, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("987.65 GB", fp16.DisabledReason);
-        Assert.All(ranking.Models, fit =>
-        {
-            if (fit.DisabledReason is not null)
-            {
-                Assert.DoesNotContain("2,777", fit.DisabledReason);
-                Assert.DoesNotContain("987.65 GB", fit.DisabledReason);
-            }
-        });
+        AssertNoDisabledReasonContains(ranking, "2,777", "987.65 GB");
     }
 
     [Fact]
@@ -128,14 +121,10 @@ public sealed class ModelRankingTests
         Assert.Contains("Silero VAD", fp16.DisabledReason);
         Assert.DoesNotContain(ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes), fp16.DisabledReason);
         Assert.DoesNotContain("available", fp16.DisabledReason, StringComparison.OrdinalIgnoreCase);
-        Assert.All(ranking.Models, fit =>
-        {
-            if (fit.DisabledReason is not null)
-            {
-                Assert.DoesNotContain(ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes), fit.DisabledReason);
-                Assert.DoesNotContain("4,444", fit.DisabledReason);
-            }
-        });
+        AssertNoDisabledReasonContains(
+            ranking,
+            ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes),
+            "4,444");
     }
 
     [Fact]
@@ -157,14 +146,10 @@ public sealed class ModelRankingTests
         Assert.Contains("Silero VAD", fp16.DisabledReason);
         Assert.DoesNotContain("2,777", fp16.DisabledReason);
         Assert.DoesNotContain(ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes), fp16.DisabledReason);
-        Assert.All(ranking.Models, fit =>
-        {
-            if (fit.DisabledReason is not null)
-            {
-                Assert.DoesNotContain("2,777", fit.DisabledReason);
-                Assert.DoesNotContain(ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes), fit.DisabledReason);
-            }
-        });
+        AssertNoDisabledReasonContains(
+            ranking,
+            "2,777",
+            ByteSizeFormatter.FormatBytes(detectedFreeDiskBytes));
     }
 
     [Fact]
@@ -281,6 +266,19 @@ public sealed class ModelRankingTests
         var ranking = ModelCatalogRanker.Rank(reordered, SupportedHardware(Rtx4060VramMb, PlentyOfDisk));
 
         Assert.Equal("large-v3-turbo-fp16", ranking.Recommended!.Id);
+    }
+
+    private static void AssertNoDisabledReasonContains(
+        ModelRecommendation ranking,
+        params string[] forbiddenFragments)
+    {
+        Assert.All(ranking.Models, fit =>
+        {
+            if (fit.DisabledReason is null)
+                return;
+            foreach (var fragment in forbiddenFragments)
+                Assert.DoesNotContain(fragment, fit.DisabledReason);
+        });
     }
 
     private static HardwareReport SupportedHardware(int totalVramMb, long freeDiskBytes) => new(

@@ -3,48 +3,22 @@ using Stt.Config;
 namespace Stt.Settings;
 
 /// <summary>
-/// Models and Diagnostics tab view binding for <see cref="SettingsForm"/>.
+/// Models tab view binding for <see cref="SettingsForm"/>.
 /// </summary>
 public sealed partial class SettingsForm
 {
     private TabPage BuildModelsTab()
     {
-        var page = new TabPage("Models") { Padding = new Padding(12) };
-        var host = new Panel { Name = "ModelsHost", Dock = DockStyle.Fill };
+        var page = BuildScrollableTab(
+            "Models",
+            "ModelsHost",
+            "ModelsPlaceholder",
+            "Models\n\nHardware Report, Transcription Model downloads, and installed Transcription Models.",
+            out var host,
+            out var content);
         ModelsHost = host;
-
-        if (_models is null)
-        {
-            host.Controls.Add(new Label
-            {
-                Name = "ModelsPlaceholder",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleCenter,
-                ForeColor = SystemColors.GrayText,
-                Text =
-                    "Models\n\n" +
-                    "Hardware/runtime status, Transcription Model downloads, and installed Transcription Models.",
-            });
-            page.Controls.Add(host);
+        if (content is null)
             return page;
-        }
-
-        var scroll = new Panel
-        {
-            Name = "ModelsScroll",
-            Dock = DockStyle.Fill,
-            AutoScroll = true,
-        };
-        var content = new TableLayoutPanel
-        {
-            Name = "ModelsLayout",
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            Padding = new Padding(4),
-        };
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         _modelsGpuLabel = CreateValueLabel("ModelsGpuLabel");
         _modelsVramLabel = CreateValueLabel("ModelsVramLabel");
@@ -140,7 +114,7 @@ public sealed partial class SettingsForm
             ForeColor = Color.DarkOrange,
             Font = new Font(Font, FontStyle.Bold),
             Visible = false,
-            Margin = new Padding(0, 8, 0, 4),
+            Margin = new Padding(0, 4, 0, 4),
         };
         _modelsRestartButton = new Button
         {
@@ -161,7 +135,7 @@ public sealed partial class SettingsForm
             OnModelsRetryDeleteClicked);
         _modelsDeleteErrorPanel.Name = "ModelsDeleteErrorPanel";
 
-        AddSectionHeader(content, "Hardware and runtime");
+        AddSectionHeader(content, "Hardware Report");
         content.Controls.Add(_modelsGpuLabel);
         content.Controls.Add(_modelsVramLabel);
         content.Controls.Add(_modelsFreeDiskLabel);
@@ -211,12 +185,6 @@ public sealed partial class SettingsForm
         content.Controls.Add(_modelsVadLabel);
         content.Controls.Add(_modelsVadRepairMessageLabel);
         content.Controls.Add(_modelsRepairVadButton);
-
-        content.Controls.Add(_modelsRestartRequiredLabel);
-        content.Controls.Add(_modelsRestartButton);
-        content.Controls.Add(_modelsRestartErrorLabel);
-        content.Controls.Add(_modelsActivationErrorPanel);
-        content.Controls.Add(_modelsDeleteErrorPanel);
         var statusRow = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -227,114 +195,12 @@ public sealed partial class SettingsForm
         statusRow.Controls.Add(_modelsStatusLabel);
         content.Controls.Add(statusRow);
 
-        scroll.Controls.Add(content);
-        host.Controls.Add(scroll);
-        page.Controls.Add(host);
-        return page;
-    }
+        content.Controls.Add(_modelsRestartRequiredLabel);
+        content.Controls.Add(_modelsRestartButton);
+        content.Controls.Add(_modelsRestartErrorLabel);
+        content.Controls.Add(_modelsActivationErrorPanel);
+        content.Controls.Add(_modelsDeleteErrorPanel);
 
-    private TabPage BuildDiagnosticsTab()
-    {
-        var page = new TabPage("Diagnostics") { Padding = new Padding(12) };
-        var host = new Panel { Name = "DiagnosticsHost", Dock = DockStyle.Fill };
-        DiagnosticsHost = host;
-
-        if (_models is null)
-        {
-            host.Controls.Add(new Label
-            {
-                Name = "DiagnosticsPlaceholder",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleCenter,
-                ForeColor = SystemColors.GrayText,
-                Text =
-                    "Diagnostics\n\n" +
-                    "App version, license notices, and data/log folders.",
-            });
-            page.Controls.Add(host);
-            return page;
-        }
-
-        var scroll = new Panel
-        {
-            Name = "DiagnosticsScroll",
-            Dock = DockStyle.Fill,
-            AutoScroll = true,
-        };
-        var content = new TableLayoutPanel
-        {
-            Name = "DiagnosticsLayout",
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            Padding = new Padding(4),
-        };
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
-        _modelsVersionLabel = CreateValueLabel("ModelsVersionLabel");
-        _modelsOpenDataButton = new Button
-        {
-            Name = "ModelsOpenDataFolderButton",
-            Text = "Open data folder",
-            AutoSize = true,
-        };
-        _modelsOpenDataButton.Click += (_, _) =>
-        {
-            _models.OpenDataFolder();
-            SyncFromModels();
-        };
-        _modelsOpenLogsButton = new Button
-        {
-            Name = "ModelsOpenLogsFolderButton",
-            Text = "Open logs folder",
-            AutoSize = true,
-        };
-        _modelsOpenLogsButton.Click += (_, _) =>
-        {
-            _models.OpenLogsFolder();
-            SyncFromModels();
-        };
-        var folderRow = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = true,
-            Margin = new Padding(0, 2, 0, 8),
-        };
-        folderRow.Controls.Add(_modelsOpenDataButton);
-        folderRow.Controls.Add(_modelsOpenLogsButton);
-        _modelsShellErrorLabel = CreateErrorLabel("ModelsShellErrorLabel");
-        var noticesHeader = new Label
-        {
-            Name = "ModelsNoticesHeaderLabel",
-            AutoSize = true,
-            Text = "THIRD-PARTY-NOTICES",
-            Font = new Font(Font, FontStyle.Bold),
-            Margin = new Padding(0, 8, 0, 2),
-        };
-        _modelsNoticesBox = new TextBox
-        {
-            Name = "ModelsNoticesTextBox",
-            Multiline = true,
-            ReadOnly = true,
-            ScrollBars = ScrollBars.Vertical,
-            WordWrap = true,
-            Dock = DockStyle.Fill,
-            Height = 230,
-            Font = new Font("Consolas", 9f),
-            BackColor = SystemColors.ControlLightLight,
-        };
-
-        content.Controls.Add(_modelsVersionLabel);
-        content.Controls.Add(folderRow);
-        content.Controls.Add(_modelsShellErrorLabel);
-        content.Controls.Add(noticesHeader);
-        content.Controls.Add(_modelsNoticesBox);
-
-        scroll.Controls.Add(content);
-        host.Controls.Add(scroll);
-        page.Controls.Add(host);
         return page;
     }
 
@@ -365,40 +231,35 @@ public sealed partial class SettingsForm
             return;
 
         var m = _models;
-            _modelsGpuLabel.Text = "NVIDIA GPU: " + m.GpuNameText;
-            _modelsVramLabel.Text = "Total VRAM: " + m.VramText;
-            _modelsFreeDiskLabel.Text = "Disk: " + m.FreeDiskText;
-            _modelsRuntimeLabel.Text = "Runtime: " + m.RuntimeStatusText;
-            _modelsVersionLabel.Text = "stt version: " + m.AppVersionText;
-            _modelsActiveModelLabel.Text = "Active Transcription Model: " + m.ActiveModelText;
+        _modelsGpuLabel.Text = "NVIDIA GPU: " + m.GpuNameText;
+        _modelsVramLabel.Text = "Total VRAM: " + m.VramText;
+        _modelsFreeDiskLabel.Text = "Disk: " + m.FreeDiskText;
+        _modelsRuntimeLabel.Text = "Runtime: " + m.RuntimeStatusText;
+        _modelsActiveModelLabel.Text = "Active Transcription Model: " + m.ActiveModelText;
 
-            _modelsGuidancePanel.Visible = m.HasGuidance;
-            if (!string.Equals(_modelsGuidanceBox.Text, m.GuidanceText ?? string.Empty, StringComparison.Ordinal))
-                _modelsGuidanceBox.Text = m.GuidanceText ?? string.Empty;
+        _modelsGuidancePanel.Visible = m.HasGuidance;
+        if (!string.Equals(_modelsGuidanceBox.Text, m.GuidanceText ?? string.Empty, StringComparison.Ordinal))
+            _modelsGuidanceBox.Text = m.GuidanceText ?? string.Empty;
 
-            _modelsRestartRequiredLabel.Visible = m.RestartRequired;
-            _modelsRestartRequiredLabel.Text = m.RestartRequiredMessage ?? string.Empty;
-            _modelsRestartButton.Enabled = m.CanRestart;
-            UpdateLabel(_modelsRestartErrorLabel, m.RestartError);
+        _modelsRestartRequiredLabel.Visible = m.RestartRequired;
+        _modelsRestartRequiredLabel.Text = m.RestartRequiredMessage ?? string.Empty;
+        _modelsRestartButton.Enabled = m.CanRestart;
+        UpdateLabel(_modelsRestartErrorLabel, m.RestartError);
 
-            SyncDownloadProgressFrom(m);
-            RebuildCatalogCards(m);
-            RebuildInstalledRows(m);
+        SyncDownloadProgressFrom(m);
+        RebuildCatalogCards(m);
+        RebuildInstalledRows(m);
 
-            _modelsVadLabel.Text = m.SileroVadStatusText;
-            _modelsVadRepairMessageLabel.Visible = !string.IsNullOrEmpty(m.VadRepairMessage);
-            _modelsVadRepairMessageLabel.Text = m.VadRepairMessage ?? string.Empty;
-            _modelsRepairVadButton.Visible = m.CanRepairVad;
-            _modelsRepairVadButton.Enabled = m.CanRepairVad;
-            UpdateErrorRow(_modelsActivationErrorPanel, _modelsActivationErrorLabel, _modelsActivationRetryButton, m.ActivationError, m.CanRetryActivation);
-            UpdateErrorRow(_modelsDeleteErrorPanel, _modelsDeleteErrorLabel, _modelsDeleteRetryButton, m.DeleteError, m.CanRetryDelete);
-            UpdateLabel(_modelsStatusLabel, m.StatusMessage);
-            _modelsStatusLabel.ForeColor = Color.ForestGreen;
-            UpdateLabel(_modelsShellErrorLabel, m.ShellError);
-
-            var notices = m.NoticesText;
-            if (!string.Equals(_modelsNoticesBox.Text, notices, StringComparison.Ordinal))
-                _modelsNoticesBox.Text = notices;
+        _modelsVadLabel.Text = m.SileroVadStatusText;
+        _modelsVadRepairMessageLabel.Visible = !string.IsNullOrEmpty(m.VadRepairMessage);
+        _modelsVadRepairMessageLabel.Text = m.VadRepairMessage ?? string.Empty;
+        _modelsRepairVadButton.Visible = m.CanRepairVad;
+        _modelsRepairVadButton.Enabled = m.CanRepairVad;
+        UpdateErrorRow(_modelsActivationErrorPanel, _modelsActivationErrorLabel, _modelsActivationRetryButton, m.ActivationError, m.CanRetryActivation);
+        UpdateErrorRow(_modelsDeleteErrorPanel, _modelsDeleteErrorLabel, _modelsDeleteRetryButton, m.DeleteError, m.CanRetryDelete);
+        UpdateLabel(_modelsStatusLabel, m.StatusMessage);
+        _modelsStatusLabel.ForeColor = Color.ForestGreen;
+        SyncDiagnosticsFrom(m);
     }
 
     private void SyncDownloadProgressFrom(ModelsDiagnosticsPresenter m)

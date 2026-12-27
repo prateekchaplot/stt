@@ -5,22 +5,10 @@ namespace Stt.Tests;
 
 public sealed class AppIconPackagingTests
 {
-    private static string RepoRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "stt.slnx")))
-            directory = directory.Parent;
-        Assert.NotNull(directory);
-        return directory!.FullName;
-    }
-
-    private static string RepoFile(params string[] parts) =>
-        Path.Combine(new[] { RepoRoot() }.Concat(parts).ToArray());
-
     [Fact]
     public void App_icon_asset_is_committed_with_required_multi_sizes()
     {
-        var path = RepoFile("src", "Stt", "app.ico");
+        var path = RepoPaths.FilePath("src", "Stt", "app.ico");
         Assert.True(File.Exists(path), $"missing app icon asset: {path}");
 
         var bytes = File.ReadAllBytes(path);
@@ -54,7 +42,7 @@ public sealed class AppIconPackagingTests
     [Fact]
     public void App_project_embeds_the_committed_icon_via_ApplicationIcon()
     {
-        var csprojPath = RepoFile("src", "Stt", "Stt.csproj");
+        var csprojPath = RepoPaths.FilePath("src", "Stt", "Stt.csproj");
         Assert.True(File.Exists(csprojPath), $"missing app project: {csprojPath}");
 
         var applicationIcon = XDocument.Load(csprojPath)
@@ -67,7 +55,7 @@ public sealed class AppIconPackagingTests
         var projectDirectory = Path.GetDirectoryName(csprojPath)!;
         var resolvedIcon = Path.GetFullPath(Path.Combine(projectDirectory, applicationIcon!));
         Assert.Equal(
-            Path.GetFullPath(RepoFile("src", "Stt", "app.ico")),
+            Path.GetFullPath(RepoPaths.FilePath("src", "Stt", "app.ico")),
             resolvedIcon);
     }
 }

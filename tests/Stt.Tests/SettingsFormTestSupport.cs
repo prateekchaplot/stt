@@ -11,19 +11,17 @@ internal static class SettingsFormTestSupport
 {
     public static SettingsForm CreateForm(
         SettingsTestHarness settings,
-        ModelsDiagnosticsTestHarness? models = null,
-        Form? owner = null) =>
-        new(settings.Presenter, owner, models?.Models);
+        ModelsDiagnosticsTestHarness? models = null) =>
+        new(settings.Presenter, null, models?.Models);
 
     public static void WithForm(
         SettingsTestHarness settings,
         ModelsDiagnosticsTestHarness? models,
-        Action<SettingsForm> test,
-        Form? owner = null)
+        Action<SettingsForm> test)
     {
         RunOnSta(() =>
         {
-            using var form = CreateForm(settings, models, owner);
+            using var form = CreateForm(settings, models);
             test(form);
         });
     }
