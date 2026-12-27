@@ -28,6 +28,29 @@ internal static class SettingsFormTestSupport
         });
     }
 
+    public static IEnumerable<Control> Descendants(Control root)
+    {
+        foreach (Control child in root.Controls)
+        {
+            yield return child;
+            foreach (var descendant in Descendants(child))
+                yield return descendant;
+        }
+    }
+
+    public static TabControl Tabs(SettingsForm form) =>
+        Descendants(form).OfType<TabControl>().Single();
+
+    public static TabPage Tab(SettingsForm form, string name) =>
+        Tabs(form).TabPages.Cast<TabPage>().Single(page => page.Text == name);
+
+    public static string[] TextsIn(Control root) =>
+        new[] { root }
+            .Concat(Descendants(root))
+            .Select(control => control.Text)
+            .Where(text => !string.IsNullOrEmpty(text))
+            .ToArray();
+
     public static void RunOnSta(Action action)
     {
         Exception? failure = null;

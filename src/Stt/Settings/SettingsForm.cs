@@ -3,7 +3,7 @@ using Stt.Config;
 namespace Stt.Settings;
 
 /// <summary>
-/// Modeless Settings Window shell with General, Vocabulary, and Models &amp; Diagnostics tabs.
+/// Modeless Settings Window shell with General, Vocabulary, Models, and Diagnostics tabs.
 /// Controls are thin bindings over SettingsPresenter; no Save/Cancel buttons.
 /// </summary>
 public sealed partial class SettingsForm : Form, ISettingsWindow
@@ -42,7 +42,7 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
 
     private readonly Label _setupBanner;
 
-    // Models & Diagnostics controls (created only when a models presenter is supplied).
+    // Models and Diagnostics controls (created only when a models presenter is supplied).
     private Label _modelsGpuLabel = null!;
     private Label _modelsVramLabel = null!;
     private Label _modelsFreeDiskLabel = null!;
@@ -184,8 +184,11 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
 
     public event Action? WindowClosed;
 
-    /// <summary>Host panel for the Models &amp; Diagnostics tab content (ticket 06).</summary>
-    public Panel ModelsDiagnosticsHost { get; private set; } = null!;
+    /// <summary>Host panel for the Models tab content.</summary>
+    public Panel ModelsHost { get; private set; } = null!;
+
+    /// <summary>Host panel for the Diagnostics tab content.</summary>
+    public Panel DiagnosticsHost { get; private set; } = null!;
 
     public void ShowAndActivate()
     {
@@ -245,7 +248,8 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
         var tabs = new TabControl { Name = "SettingsTabs", Dock = DockStyle.Fill };
         tabs.TabPages.Add(BuildGeneralTab());
         tabs.TabPages.Add(BuildVocabularyTab());
-        tabs.TabPages.Add(BuildModelsDiagnosticsTab());
+        tabs.TabPages.Add(BuildModelsTab());
+        tabs.TabPages.Add(BuildDiagnosticsTab());
 
         root.Controls.Add(_setupBanner, 0, 0);
         root.Controls.Add(tabs, 0, 1);
