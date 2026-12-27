@@ -85,9 +85,9 @@ public sealed record InstalledModelItem(
 }
 
 /// <summary>
-/// Headless view-model and command surface for the Models &amp; Diagnostics tab:
-/// hardware/runtime status, catalog fit and recommendation, explicit provisioning,
-/// installed-model management, restart action, notices, and folder shortcuts.
+/// Headless view-model and command surface for the Models and Diagnostics tabs:
+/// the Hardware Report, catalog fit and recommendation, explicit provisioning,
+/// installed Transcription Model management, restart action, notices, and folder shortcuts.
 /// </summary>
 public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard, IDisposable
 {

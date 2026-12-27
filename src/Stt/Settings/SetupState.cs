@@ -30,11 +30,11 @@ public sealed record SetupState(
                 return HardwareGuidance ?? HardwareDetector.NoNvidiaGpuGuidance;
 
             if (ModelMissing && VadMissing)
-                return "Transcription Model and Silero VAD are not set up. Open Models & Diagnostics to download them.";
+                return "Transcription Model and Silero VAD are not set up. Open Models to download them.";
             if (ModelMissing)
-                return "Transcription Model is not set up. Open Models & Diagnostics to download one.";
+                return "Transcription Model is not set up. Open Models to download one.";
             if (VadMissing)
-                return "Silero VAD is not set up. Open Models & Diagnostics to download a Transcription Model.";
+                return "Silero VAD is not set up. Open Models to download a Transcription Model.";
             return null;
         }
     }

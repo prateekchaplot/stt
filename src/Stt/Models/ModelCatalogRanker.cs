@@ -85,18 +85,16 @@ public static class ModelCatalogRanker
                 (true, false) => ModelAvailability.InsufficientDisk,
                 (false, false) => ModelAvailability.InsufficientVramAndDisk,
             };
+            var vramRequirement =
+                $"{entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM";
+            var diskRequirement =
+                $"{ByteSizeFormatter.FormatBytes(requiredDiskBytes)} free disk (Transcription Model + Silero VAD).";
             var reason = availability switch
             {
                 ModelAvailability.Available => null,
-                ModelAvailability.InsufficientVram =>
-                    $"Needs {entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM.",
-                ModelAvailability.InsufficientDisk =>
-                    $"Needs {ByteSizeFormatter.FormatBytes(requiredDiskBytes)} free disk " +
-                    "(Transcription Model + Silero VAD).",
-                ModelAvailability.InsufficientVramAndDisk =>
-                    $"Needs {entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM and " +
-                    $"{ByteSizeFormatter.FormatBytes(requiredDiskBytes)} free disk " +
-                    "(Transcription Model + Silero VAD).",
+                ModelAvailability.InsufficientVram => $"Needs {vramRequirement}.",
+                ModelAvailability.InsufficientDisk => $"Needs {diskRequirement}",
+                ModelAvailability.InsufficientVramAndDisk => $"Needs {vramRequirement} and {diskRequirement}",
                 _ => null,
             };
             fits.Add((entry, availability, availability == ModelAvailability.Available, reason));

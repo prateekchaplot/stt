@@ -42,12 +42,11 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
 
     private readonly Label _setupBanner;
 
-    // Models and Diagnostics controls (created only when a models presenter is supplied).
+    // Models controls (created only when a models presenter is supplied).
     private Label _modelsGpuLabel = null!;
     private Label _modelsVramLabel = null!;
     private Label _modelsFreeDiskLabel = null!;
     private Label _modelsRuntimeLabel = null!;
-    private Label _modelsVersionLabel = null!;
     private Label _modelsActiveModelLabel = null!;
     private Panel _modelsGuidancePanel = null!;
     private TextBox _modelsGuidanceBox = null!;
@@ -72,10 +71,6 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
     private Button _modelsDeleteRetryButton = null!;
     private FlowLayoutPanel _modelsDeleteErrorPanel = null!;
     private Label _modelsStatusLabel = null!;
-    private Label _modelsShellErrorLabel = null!;
-    private Button _modelsOpenDataButton = null!;
-    private Button _modelsOpenLogsButton = null!;
-    private TextBox _modelsNoticesBox = null!;
 
     public SettingsForm(
         SettingsPresenter presenter,
@@ -346,6 +341,54 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
         return page.WithControl(layout);
     }
 
+    private TabPage BuildScrollableTab(
+        string title,
+        string hostName,
+        string placeholderName,
+        string placeholderText,
+        out Panel host,
+        out TableLayoutPanel? content)
+    {
+        var page = new TabPage(title) { Padding = new Padding(12) };
+        host = new Panel { Name = hostName, Dock = DockStyle.Fill };
+
+        if (_models is null)
+        {
+            host.Controls.Add(new Label
+            {
+                Name = placeholderName,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleCenter,
+                ForeColor = SystemColors.GrayText,
+                Text = placeholderText,
+            });
+            page.Controls.Add(host);
+            content = null;
+            return page;
+        }
+
+        var scroll = new Panel
+        {
+            Name = title + "Scroll",
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+        };
+        content = new TableLayoutPanel
+        {
+            Name = title + "Layout",
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            Padding = new Padding(4),
+        };
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        scroll.Controls.Add(content);
+        host.Controls.Add(scroll);
+        page.Controls.Add(host);
+        return page;
+    }
 
     private static Label CreateValueLabel(string name) => new()
     {
