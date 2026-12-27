@@ -89,17 +89,14 @@ public static class ModelCatalogRanker
             {
                 ModelAvailability.Available => null,
                 ModelAvailability.InsufficientVram =>
-                    $"Needs {entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM; " +
-                    $"{totalVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB detected.",
+                    $"Needs {entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM.",
                 ModelAvailability.InsufficientDisk =>
                     $"Needs {ByteSizeFormatter.FormatBytes(requiredDiskBytes)} free disk " +
-                    $"(Transcription Model + Silero VAD); {ByteSizeFormatter.FormatBytes(freeDiskBytes)} available.",
+                    "(Transcription Model + Silero VAD).",
                 ModelAvailability.InsufficientVramAndDisk =>
                     $"Needs {entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM and " +
                     $"{ByteSizeFormatter.FormatBytes(requiredDiskBytes)} free disk " +
-                    $"(Transcription Model + Silero VAD); " +
-                    $"{totalVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB VRAM and " +
-                    $"{ByteSizeFormatter.FormatBytes(freeDiskBytes)} free.",
+                    "(Transcription Model + Silero VAD).",
                 _ => null,
             };
             fits.Add((entry, availability, availability == ModelAvailability.Available, reason));
