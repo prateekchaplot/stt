@@ -28,6 +28,10 @@ _Avoid_: model, engine, ASR (name a specific engine only when meaning that engin
 A selectable set of speech-recognition weights that a local **Transcription Backend** loads to convert audio to text; models differ in size, speed, accuracy, and hardware fit.
 _Avoid_: model (bare), checkpoint, engine
 
+**Hardware Report**:
+The detected facts about the machine running the app — NVIDIA GPU, total VRAM, free disk, runtime status — used to decide which **Transcription Models** fit. The **Settings Window** presents them once rather than repeating them alongside each **Transcription Model**.
+_Avoid_: laptop specs, system specs, device profile
+
 **Insertion**:
 Placing transcribed text into the **Focus App** as if the user had typed it.
 _Avoid_: output, paste (paste is one possible mechanism, not the concept)
