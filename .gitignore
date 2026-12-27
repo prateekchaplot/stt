@@ -1,8 +1,12 @@
-node_modules/
-bin/
-obj/
+# Folder(s)
+.scratch/
 .vs/
-*.user
-TestResults/
-opencode.json
+bin/
 dist/
+node_modules/
+obj/
+TestResults/
+
+# File(s)
+*.user
+opencode.json
