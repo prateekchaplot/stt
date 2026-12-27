@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>stt</AssemblyName>
     <RootNamespace>Stt</RootNamespace>
@@ -15,6 +16,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Stt.Tests" />
+    <EmbeddedResource Include="app.ico" LogicalName="Stt.app.ico" />
   </ItemGroup>
 
   <ItemGroup>

@@ -91,7 +91,7 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(660, 540);
         Size = new Size(820, 700);
-        ShowIcon = false;
+        AppIcon.Apply(this);
 
         _presenter.Confirm = ShowConfirm;
         _presenter.ResolveConflict = ShowConflictPrompt;
@@ -625,6 +625,7 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
     {
         public ConfigConflictDialog(ConfigConflict conflict)
         {
+            AppIcon.Apply(this);
             Text = "config.json changed";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
