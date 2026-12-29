@@ -24,7 +24,7 @@ public sealed class SettingsFormTests
     }
 
     [Fact]
-    public void Models_tab_holds_transcription_model_management_sections_in_order_and_not_diagnostics()
+    public void Models_tab_holds_hardware_report_and_one_unified_transcription_models_section_in_order()
     {
         using var settings = new SettingsTestHarness();
         using var models = new ModelsDiagnosticsTestHarness();
@@ -37,35 +37,50 @@ public sealed class SettingsFormTests
             var allModelsControls = new[] { modelsTab }
                 .Concat(SettingsFormTestSupport.Descendants(modelsTab))
                 .ToArray();
+            var sharedReference = "Reference Machine: " + ModelCatalog.Fp16Entry.Reference.Machine;
 
             Assert.Contains("Hardware Report", modelsTexts);
             Assert.Contains("NVIDIA GPU: NVIDIA GeForce RTX 4060 Laptop GPU", modelsTexts);
             Assert.Contains("Total VRAM: 8,188 MB total VRAM", modelsTexts);
             Assert.Contains("Disk: 200 GB free disk", modelsTexts);
             Assert.Contains("Runtime: CUDA 12 runtime available", modelsTexts);
-            Assert.Contains(modelsTexts, text => text.StartsWith("Active Transcription Model: ", StringComparison.Ordinal));
+            Assert.DoesNotContain(modelsTexts, text => text.StartsWith("Active Transcription Model:", StringComparison.Ordinal));
+            Assert.DoesNotContain(allModelsControls, control => control.Name == "ModelsActiveModelLabel");
 
-            Assert.Contains("Transcription Model catalog", modelsTexts);
-            Assert.Contains(modelsTexts, text => text.StartsWith("test-fp16", StringComparison.Ordinal));
-            Assert.Contains(modelsTexts, text => text.StartsWith("test-q8", StringComparison.Ordinal));
+            Assert.Contains("Transcription Models", modelsTexts);
+            Assert.DoesNotContain("Transcription Model catalog", modelsTexts);
+            Assert.DoesNotContain("Installed Transcription Models", modelsTexts);
+            Assert.DoesNotContain(allModelsControls, control => control.Name == "ModelsInstalledFlow");
+            Assert.Equal(1, modelsTexts.Count(text => text.StartsWith("test-fp16", StringComparison.Ordinal)));
+            Assert.Equal(1, modelsTexts.Count(text => text.StartsWith("test-q8", StringComparison.Ordinal)));
+
+            Assert.Contains(sharedReference, modelsTexts);
+            Assert.Equal(1, modelsTexts.Count(text => text.Contains("Reference Machine:", StringComparison.Ordinal)));
+            Assert.Equal(1, modelsTexts.Count(text => text.Contains(ModelCatalog.Fp16Entry.Reference.Machine, StringComparison.Ordinal)));
+            var referenceNote = allModelsControls.OfType<Label>().Single(label => label.Name == "ModelsReferenceMachineLabel");
+            Assert.Equal(sharedReference, referenceNote.Text);
+            Assert.Equal(SystemColors.GrayText, referenceNote.ForeColor);
+
             var progressBar = Assert.Single(allModelsControls.OfType<ProgressBar>());
             Assert.False(progressBar.Visible);
             Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Cancel download");
             Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Retry");
 
-            Assert.Contains("Installed Transcription Models", modelsTexts);
             Assert.Contains("Silero VAD: missing", modelsTexts);
             Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Repair Silero VAD");
             Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Restart stt");
 
             Assert.True(
                 Array.IndexOf(modelsTexts, "Hardware Report") <
-                Array.IndexOf(modelsTexts, "Transcription Model catalog"));
+                Array.IndexOf(modelsTexts, "Transcription Models"));
             Assert.True(
-                Array.IndexOf(modelsTexts, "Transcription Model catalog") <
-                Array.IndexOf(modelsTexts, "Installed Transcription Models"));
+                Array.IndexOf(modelsTexts, "Transcription Models") <
+                Array.IndexOf(modelsTexts, sharedReference));
             Assert.True(
-                Array.IndexOf(modelsTexts, "Installed Transcription Models") <
+                Array.IndexOf(modelsTexts, sharedReference) <
+                Array.IndexOf(modelsTexts, modelsTexts.First(text => text.StartsWith("test-fp16", StringComparison.Ordinal))));
+            Assert.True(
+                Array.IndexOf(modelsTexts, "Transcription Models") <
                 Array.IndexOf(modelsTexts, "Restart stt"));
 
             Assert.DoesNotContain(modelsTexts, text => text.StartsWith("stt version:", StringComparison.Ordinal));
@@ -76,10 +91,208 @@ public sealed class SettingsFormTests
             Assert.DoesNotContain("Hardware Report", diagnosticsTexts);
             Assert.DoesNotContain("Transcription Model catalog", diagnosticsTexts);
             Assert.DoesNotContain("Installed Transcription Models", diagnosticsTexts);
+            Assert.DoesNotContain("Transcription Models", diagnosticsTexts);
+            Assert.DoesNotContain(sharedReference, diagnosticsTexts);
             Assert.DoesNotContain("Silero VAD: missing", diagnosticsTexts);
             Assert.DoesNotContain("Restart stt", diagnosticsTexts);
             Assert.Empty(SettingsFormTestSupport.Descendants(diagnosticsTab).OfType<ProgressBar>());
         });
+    }
+
+    [Fact]
+    public void Models_tab_mixed_reference_machine_catalog_omits_shared_note_and_labels_each_card()
+    {
+        var fp16 = ModelTestData.Entry(
+            "test-fp16",
+            "ggml-test-fp16.bin",
+            "abc",
+            "https://example.test/models/test-fp16.bin") with
+        {
+            Reference = ModelCatalog.Fp16Entry.Reference with { Machine = "Machine Alpha" },
+        };
+        var q8 = ModelTestData.Entry(
+            "test-q8",
+            "ggml-test-q8.bin",
+            "q8!!",
+            "https://example.test/models/test-q8.bin") with
+        {
+            Reference = ModelCatalog.Fp16Entry.Reference with { Machine = "Machine Beta" },
+        };
+        using var settings = new SettingsTestHarness();
+        using var models = new ModelsDiagnosticsTestHarness(
+            catalog: ModelCatalog.FromEntries(new[] { fp16, q8 }));
+        SettingsFormTestSupport.WithForm(settings, models, form =>
+        {
+            var modelsTab = SettingsFormTestSupport.Tab(form, "Models");
+            var modelsTexts = SettingsFormTestSupport.TextsIn(modelsTab);
+            var allControls = new[] { modelsTab }
+                .Concat(SettingsFormTestSupport.Descendants(modelsTab))
+                .ToArray();
+
+            var referenceNote = allControls.OfType<Label>()
+                .SingleOrDefault(label => label.Name == "ModelsReferenceMachineLabel");
+            Assert.True(referenceNote is null || !referenceNote.Visible);
+            Assert.DoesNotContain("Reference Machine: Machine Alpha", modelsTexts);
+            Assert.DoesNotContain("Reference Machine: Machine Beta", modelsTexts);
+
+            var fp16Card = ModelCard(form, "test-fp16");
+            var q8Card = ModelCard(form, "test-q8");
+            Assert.Contains(
+                SettingsFormTestSupport.TextsIn(fp16Card),
+                text => text.StartsWith("Reference Machine: Machine Alpha;", StringComparison.Ordinal));
+            Assert.DoesNotContain(
+                SettingsFormTestSupport.TextsIn(fp16Card),
+                text => text.Contains("Machine Beta", StringComparison.Ordinal));
+            Assert.Contains(
+                SettingsFormTestSupport.TextsIn(q8Card),
+                text => text.StartsWith("Reference Machine: Machine Beta;", StringComparison.Ordinal));
+            Assert.DoesNotContain(
+                SettingsFormTestSupport.TextsIn(q8Card),
+                text => text.Contains("Machine Alpha", StringComparison.Ordinal));
+
+            Assert.Equal(1, modelsTexts.Count(text => text.Contains("Machine Alpha", StringComparison.Ordinal)));
+            Assert.Equal(1, modelsTexts.Count(text => text.Contains("Machine Beta", StringComparison.Ordinal)));
+        });
+    }
+
+    [Fact]
+    public void Models_tab_cards_show_status_and_only_applicable_actions_for_each_state()
+    {
+        using (var settings = new SettingsTestHarness())
+        using (var models = new ModelsDiagnosticsTestHarness())
+        {
+            SettingsFormTestSupport.WithForm(settings, models, form =>
+            {
+                var fp16Card = ModelCard(form, models.Fp16.Id);
+                var q8Card = ModelCard(form, models.Q8.Id);
+                Assert.Equal(new[] { "Download" }, ModelCardButtons(fp16Card));
+                Assert.Equal(new[] { "Download" }, ModelCardButtons(q8Card));
+                Assert.Contains("Status: Not installed", SettingsFormTestSupport.TextsIn(fp16Card));
+            });
+        }
+
+        using (var settings = new SettingsTestHarness())
+        using (var models = new ModelsDiagnosticsTestHarness())
+        {
+            Directory.CreateDirectory(models.Paths.ModelsDirectory);
+            File.WriteAllText(models.Q8.LocalPath(models.Paths.ModelsDirectory), "q");
+            models.Models.Refresh();
+
+            SettingsFormTestSupport.WithForm(settings, models, form =>
+            {
+                var q8Card = ModelCard(form, models.Q8.Id);
+                Assert.Equal(new[] { "Retry download", "Delete" }, ModelCardButtons(q8Card));
+                Assert.Contains("Status: Partially downloaded", SettingsFormTestSupport.TextsIn(q8Card));
+            });
+        }
+
+        using (var settings = new SettingsTestHarness())
+        using (var models = new ModelsDiagnosticsTestHarness())
+        {
+            models.InstallModel(models.Fp16);
+            models.InstallModel(models.Q8);
+            models.InstallVad();
+            models.Models.Refresh();
+
+            SettingsFormTestSupport.WithForm(settings, models, form =>
+            {
+                var fp16Card = ModelCard(form, models.Fp16.Id);
+                var q8Card = ModelCard(form, models.Q8.Id);
+                Assert.Empty(ModelCardButtons(fp16Card));
+                Assert.Contains("Status: Active", SettingsFormTestSupport.TextsIn(fp16Card));
+                Assert.Equal(new[] { "Use", "Delete" }, ModelCardButtons(q8Card));
+                Assert.Contains("Status: Installed", SettingsFormTestSupport.TextsIn(q8Card));
+
+                var modelsTab = SettingsFormTestSupport.Tab(form, "Models");
+                var allButtons = SettingsFormTestSupport.Descendants(modelsTab)
+                    .OfType<Button>()
+                    .Select(button => button.Text)
+                    .ToArray();
+                Assert.DoesNotContain("Active", allButtons);
+                Assert.DoesNotContain("Delete (active)", allButtons);
+            });
+        }
+
+        var nonFittingHardware = ModelsDiagnosticsTestHarness.SupportedHardware(vramMb: 100);
+        using (var settings = new SettingsTestHarness())
+        using (var models = new ModelsDiagnosticsTestHarness(hardware: nonFittingHardware))
+        {
+            SettingsFormTestSupport.WithForm(settings, models, form =>
+            {
+                var fp16Card = ModelCard(form, models.Fp16.Id);
+                var q8Card = ModelCard(form, models.Q8.Id);
+                Assert.Empty(ModelCardButtons(fp16Card));
+                Assert.Empty(ModelCardButtons(q8Card));
+                Assert.Contains(
+                    SettingsFormTestSupport.TextsIn(fp16Card),
+                    text => text.StartsWith("Status: ", StringComparison.Ordinal) &&
+                            text.Contains("Needs 2,994 MB VRAM.", StringComparison.Ordinal));
+            });
+        }
+
+        using (var settings = new SettingsTestHarness())
+        using (var models = new ModelsDiagnosticsTestHarness(hardware: nonFittingHardware))
+        {
+            models.InstallModel(models.Fp16);
+            Directory.CreateDirectory(models.Paths.ModelsDirectory);
+            File.WriteAllText(models.Q8.LocalPath(models.Paths.ModelsDirectory), "q");
+            models.Models.Refresh();
+
+            SettingsFormTestSupport.WithForm(settings, models, form =>
+            {
+                var activeCard = ModelCard(form, models.Fp16.Id);
+                var partialCard = ModelCard(form, models.Q8.Id);
+                Assert.Empty(ModelCardButtons(activeCard));
+                Assert.Equal(new[] { "Delete" }, ModelCardButtons(partialCard));
+            });
+        }
+    }
+
+    [Fact]
+    public void Hardware_report_guidance_and_copy_action_appear_only_when_guidance_applies()
+    {
+        using (var settings = new SettingsTestHarness())
+        using (var models = new ModelsDiagnosticsTestHarness())
+        {
+            SettingsFormTestSupport.WithForm(settings, models, form =>
+            {
+                var modelsTab = SettingsFormTestSupport.Tab(form, "Models");
+                SettingsFormTestSupport.Tabs(form).SelectedTab = modelsTab;
+                form.Show();
+                var guidancePanel = SettingsFormTestSupport.Descendants(modelsTab)
+                    .OfType<FlowLayoutPanel>()
+                    .Single(panel => panel.Name == "ModelsGuidancePanel");
+                Assert.False(guidancePanel.Visible);
+            });
+        }
+
+        var hardware = ModelsDiagnosticsTestHarness.UnsupportedNoGpuHardware();
+        using (var settings = new SettingsTestHarness())
+        using (var models = new ModelsDiagnosticsTestHarness(hardware: hardware))
+        {
+            SettingsFormTestSupport.WithForm(settings, models, form =>
+            {
+                var modelsTab = SettingsFormTestSupport.Tab(form, "Models");
+                SettingsFormTestSupport.Tabs(form).SelectedTab = modelsTab;
+                form.Show();
+                var guidancePanel = SettingsFormTestSupport.Descendants(modelsTab)
+                    .OfType<FlowLayoutPanel>()
+                    .Single(panel => panel.Name == "ModelsGuidancePanel");
+                var copyButton = SettingsFormTestSupport.Descendants(guidancePanel)
+                    .OfType<Button>()
+                    .Single(button => button.Text == "Copy guidance");
+                var guidanceBox = SettingsFormTestSupport.Descendants(guidancePanel)
+                    .OfType<TextBox>()
+                    .Single();
+                Assert.True(guidancePanel.Visible);
+                Assert.Equal(hardware.Guidance, guidanceBox.Text);
+                copyButton.PerformClick();
+                Assert.Equal(hardware.Guidance, Assert.Single(models.Shell.ClipboardTexts));
+                Assert.Contains(
+                    SettingsFormTestSupport.TextsIn(modelsTab),
+                    text => text.Contains("No NVIDIA GPU detected", StringComparison.Ordinal));
+            });
+        }
     }
 
     [Fact]
@@ -168,7 +381,7 @@ public sealed class SettingsFormTests
             var statusIndex = Array.IndexOf(modelsTexts, "test-q8 is now the active Transcription Model. Restart stt to use it.");
             Assert.True(statusIndex > Array.IndexOf(modelsTexts, "Silero VAD: missing"));
             Assert.True(statusIndex < restartIndex);
-            Assert.True(restartIndex > Array.IndexOf(modelsTexts, "Installed Transcription Models"));
+            Assert.True(restartIndex > Array.IndexOf(modelsTexts, "Transcription Models"));
             Assert.True(Array.IndexOf(modelsTexts, "Unknown Transcription Model.") > restartIndex);
             Assert.True(Array.IndexOf(
                 modelsTexts,
@@ -337,6 +550,17 @@ public sealed class SettingsFormTests
                 dialogPixels);
         });
     }
+
+    private static TableLayoutPanel ModelCard(SettingsForm form, string modelId) =>
+        SettingsFormTestSupport.Descendants(SettingsFormTestSupport.Tab(form, "Models"))
+            .OfType<TableLayoutPanel>()
+            .Single(card => card.Name == "ModelsCard_" + modelId);
+
+    private static string[] ModelCardButtons(Control card) =>
+        SettingsFormTestSupport.Descendants(card)
+            .OfType<Button>()
+            .Select(button => button.Text)
+            .ToArray();
 
     private static int[] ExpectedAppIconPixels(int width, int height)
     {

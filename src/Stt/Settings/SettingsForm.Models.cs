@@ -24,7 +24,6 @@ public sealed partial class SettingsForm
         _modelsVramLabel = CreateValueLabel("ModelsVramLabel");
         _modelsFreeDiskLabel = CreateValueLabel("ModelsFreeDiskLabel");
         _modelsRuntimeLabel = CreateValueLabel("ModelsRuntimeLabel");
-        _modelsActiveModelLabel = CreateValueLabel("ModelsActiveModelLabel");
         _modelsGuidanceBox = new TextBox
         {
             Name = "ModelsGuidanceTextBox",
@@ -140,13 +139,16 @@ public sealed partial class SettingsForm
         content.Controls.Add(_modelsVramLabel);
         content.Controls.Add(_modelsFreeDiskLabel);
         content.Controls.Add(_modelsRuntimeLabel);
-        content.Controls.Add(_modelsActiveModelLabel);
         content.Controls.Add(_modelsGuidancePanel);
 
-        AddSectionHeader(content, "Transcription Model catalog");
-        _modelsCatalogFlow = new FlowLayoutPanel
+        AddSectionHeader(content, "Transcription Models");
+        _modelsReferenceMachineLabel = CreateValueLabel("ModelsReferenceMachineLabel");
+        _modelsReferenceMachineLabel.ForeColor = SystemColors.GrayText;
+        _modelsReferenceMachineLabel.Margin = new Padding(0, 0, 0, 6);
+        content.Controls.Add(_modelsReferenceMachineLabel);
+        _modelsListFlow = new FlowLayoutPanel
         {
-            Name = "ModelsCatalogFlow",
+            Name = "ModelsListFlow",
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.TopDown,
@@ -154,7 +156,7 @@ public sealed partial class SettingsForm
             Dock = DockStyle.Fill,
             Margin = new Padding(0, 4, 0, 8),
         };
-        content.Controls.Add(_modelsCatalogFlow);
+        content.Controls.Add(_modelsListFlow);
         var progressRow = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -170,18 +172,6 @@ public sealed partial class SettingsForm
         content.Controls.Add(progressRow);
         content.Controls.Add(_modelsDownloadErrorLabel);
 
-        AddSectionHeader(content, "Installed Transcription Models");
-        _modelsInstalledFlow = new FlowLayoutPanel
-        {
-            Name = "ModelsInstalledFlow",
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            Dock = DockStyle.Fill,
-            Margin = new Padding(0, 4, 0, 8),
-        };
-        content.Controls.Add(_modelsInstalledFlow);
         content.Controls.Add(_modelsVadLabel);
         content.Controls.Add(_modelsVadRepairMessageLabel);
         content.Controls.Add(_modelsRepairVadButton);
@@ -235,7 +225,6 @@ public sealed partial class SettingsForm
         _modelsVramLabel.Text = "Total VRAM: " + m.VramText;
         _modelsFreeDiskLabel.Text = "Disk: " + m.FreeDiskText;
         _modelsRuntimeLabel.Text = "Runtime: " + m.RuntimeStatusText;
-        _modelsActiveModelLabel.Text = "Active Transcription Model: " + m.ActiveModelText;
 
         _modelsGuidancePanel.Visible = m.HasGuidance;
         if (!string.Equals(_modelsGuidanceBox.Text, m.GuidanceText ?? string.Empty, StringComparison.Ordinal))
@@ -247,8 +236,10 @@ public sealed partial class SettingsForm
         UpdateLabel(_modelsRestartErrorLabel, m.RestartError);
 
         SyncDownloadProgressFrom(m);
-        RebuildCatalogCards(m);
-        RebuildInstalledRows(m);
+        var referenceMachineText = m.ReferenceMachineText;
+        _modelsReferenceMachineLabel.Visible = referenceMachineText is not null;
+        _modelsReferenceMachineLabel.Text = referenceMachineText ?? string.Empty;
+        RebuildModelCards(m);
 
         _modelsVadLabel.Text = m.SileroVadStatusText;
         _modelsVadRepairMessageLabel.Visible = !string.IsNullOrEmpty(m.VadRepairMessage);
@@ -309,17 +300,17 @@ public sealed partial class SettingsForm
         SyncDownloadProgressFrom(_models);
     }
 
-    private void RebuildCatalogCards(ModelsDiagnosticsPresenter m)
+    private void RebuildModelCards(ModelsDiagnosticsPresenter m)
     {
-        _modelsCatalogFlow.SuspendLayout();
+        _modelsListFlow.SuspendLayout();
         try
         {
-            ClearControls(_modelsCatalogFlow);
-            foreach (var item in m.CatalogItems)
+            ClearControls(_modelsListFlow);
+            foreach (var item in m.TranscriptionModels)
             {
                 var card = new TableLayoutPanel
                 {
-                    Name = "ModelsCatalogCard_" + item.Id,
+                    Name = "ModelsCard_" + item.Id,
                     AutoSize = true,
                     ColumnCount = 1,
                     Width = 720,
@@ -374,17 +365,15 @@ public sealed partial class SettingsForm
                         : $"Status: {item.StatusText} — {item.DisabledReason}",
                 });
 
-                var download = new Button
+                var actions = new FlowLayoutPanel
                 {
-                    Name = "ModelsDownloadButton_" + item.Id,
-                    Text = item.DownloadButtonText,
+                    Name = "ModelsActions_" + item.Id,
                     AutoSize = true,
-                    Enabled = item.CanDownload,
-                    Tag = item.Id,
+                    FlowDirection = FlowDirection.LeftToRight,
+                    WrapContents = true,
+                    Dock = DockStyle.Fill,
                     Margin = new Padding(0, 4, 0, 0),
                 };
-                download.Click += OnModelsDownloadClicked;
-                card.Controls.Add(download);
                 if (item.IsDownloading)
                 {
                     var cancel = new Button
@@ -399,73 +388,59 @@ public sealed partial class SettingsForm
                         _models?.CancelDownload();
                         SyncFromModels();
                     };
-                    card.Controls.Add(cancel);
+                    actions.Controls.Add(cancel);
+                }
+                else
+                {
+                    if (item.CanDownload)
+                    {
+                        var download = new Button
+                        {
+                            Name = "ModelsDownloadButton_" + item.Id,
+                            Text = item.DownloadButtonText,
+                            AutoSize = true,
+                            Tag = item.Id,
+                        };
+                        download.Click += OnModelsDownloadClicked;
+                        actions.Controls.Add(download);
+                    }
+
+                    if (item.CanActivate)
+                    {
+                        var use = new Button
+                        {
+                            Name = "ModelsUseButton_" + item.Id,
+                            Text = "Use",
+                            AutoSize = true,
+                            Tag = item.Id,
+                        };
+                        use.Click += OnModelsActivateClicked;
+                        actions.Controls.Add(use);
+                    }
+
+                    if (item.CanDelete)
+                    {
+                        var delete = new Button
+                        {
+                            Name = "ModelsDeleteButton_" + item.Id,
+                            Text = "Delete",
+                            AutoSize = true,
+                            Tag = item.Id,
+                        };
+                        delete.Click += OnModelsDeleteClicked;
+                        actions.Controls.Add(delete);
+                    }
                 }
 
-                _modelsCatalogFlow.Controls.Add(card);
+                if (actions.Controls.Count > 0)
+                    card.Controls.Add(actions);
+
+                _modelsListFlow.Controls.Add(card);
             }
         }
         finally
         {
-            _modelsCatalogFlow.ResumeLayout();
-        }
-    }
-
-    private void RebuildInstalledRows(ModelsDiagnosticsPresenter m)
-    {
-        _modelsInstalledFlow.SuspendLayout();
-        try
-        {
-            ClearControls(_modelsInstalledFlow);
-            foreach (var item in m.InstalledModels)
-            {
-                if (item.State == Stt.Models.InstalledModelState.Missing && !item.IsActive)
-                    continue;
-
-                var row = new FlowLayoutPanel
-                {
-                    Name = "ModelsInstalledRow_" + item.Id,
-                    AutoSize = true,
-                    FlowDirection = FlowDirection.LeftToRight,
-                    WrapContents = false,
-                    Width = 720,
-                    Margin = new Padding(0, 2, 0, 2),
-                };
-                row.Controls.Add(new Label
-                {
-                    AutoSize = true,
-                    Margin = new Padding(0, 6, 10, 0),
-                    Text = $"{item.DisplayName} — {item.StateText} — {item.SizeText}",
-                });
-
-                var use = new Button
-                {
-                    Name = "ModelsUseButton_" + item.Id,
-                    Text = item.IsActive ? "Active" : "Use",
-                    AutoSize = true,
-                    Enabled = item.CanActivate,
-                    Tag = item.Id,
-                };
-                use.Click += OnModelsActivateClicked;
-                row.Controls.Add(use);
-
-                var delete = new Button
-                {
-                    Name = "ModelsDeleteButton_" + item.Id,
-                    Text = item.IsActive ? "Delete (active)" : "Delete",
-                    AutoSize = true,
-                    Enabled = item.CanDelete,
-                    Tag = item.Id,
-                };
-                delete.Click += OnModelsDeleteClicked;
-                row.Controls.Add(delete);
-
-                _modelsInstalledFlow.Controls.Add(row);
-            }
-        }
-        finally
-        {
-            _modelsInstalledFlow.ResumeLayout();
+            _modelsListFlow.ResumeLayout();
         }
     }
 
