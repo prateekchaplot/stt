@@ -16,8 +16,12 @@ public sealed record ModelAccuracy(string? Corpus, double? ContentWer)
 
     public bool IsMeasured => ContentWer is not null;
 
-    public string DisplayText => ContentWer is { } wer
-        ? $"{wer.ToString("0.####", CultureInfo.InvariantCulture)} content WER ({Corpus})"
+    public string DisplayText => ContentWer is null
+        ? NotMeasuredText
+        : $"{ShortDisplayText} ({Corpus})";
+
+    public string ShortDisplayText => ContentWer is { } wer
+        ? $"{wer.ToString("0.####", CultureInfo.InvariantCulture)} content WER"
         : NotMeasuredText;
 }
 
@@ -34,7 +38,13 @@ public sealed record ReferenceMeasurements(
     double LoadSecondsMax,
     double? Clip120SecondsMin = null,
     double? Clip120SecondsMax = null,
-    double? Clip5Seconds = null);
+    double? Clip5Seconds = null)
+{
+    public string RtfRangeText => string.Equals(RtfMin, RtfMax)
+        ? RtfMin.ToString("0.###", CultureInfo.InvariantCulture)
+        : RtfMin.ToString("0.###", CultureInfo.InvariantCulture) + "–" +
+          RtfMax.ToString("0.###", CultureInfo.InvariantCulture);
+}
 
 /// <summary>A pinned, validated Transcription Model catalog entry. No remote catalog fetch.</summary>
 public sealed record TranscriptionModelEntry(

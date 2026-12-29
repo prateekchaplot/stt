@@ -69,22 +69,12 @@ public sealed record TranscriptionModelItem(
 
     public string RecommendedLabel => IsRecommended ? "Recommended" : string.Empty;
 
-    public string SpeedSummaryText => "RTF " + FormatRtfRange(Model.Reference);
+    public string SpeedSummaryText => "RTF " + Model.Reference.RtfRangeText;
 
-    public string AccuracySummaryText => Model.Accuracy.ContentWer is { } wer
-        ? $"{wer.ToString("0.####", CultureInfo.InvariantCulture)} content WER"
-        : ModelAccuracy.NotMeasuredText;
-
-    public string ShortAccuracyText => AccuracySummaryText;
+    public string AccuracySummaryText => Model.Accuracy.ShortDisplayText;
 
     public string SummaryText =>
         $"Size: {SizeText} · {VramText} · {SpeedSummaryText} · {AccuracySummaryText}";
-
-    private static string FormatRtfRange(ReferenceMeasurements reference) =>
-        string.Equals(reference.RtfMin, reference.RtfMax)
-            ? reference.RtfMin.ToString("0.###", CultureInfo.InvariantCulture)
-            : reference.RtfMin.ToString("0.###", CultureInfo.InvariantCulture) + "–" +
-              reference.RtfMax.ToString("0.###", CultureInfo.InvariantCulture);
 }
 
 /// <summary>
@@ -296,9 +286,7 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
                     IsDownloading: isDownloading,
                     StatusText: isDownloading ? "Downloading" : status,
                     DisabledReason: fit.DisabledReason,
-                    DownloadButtonText: isDownloading
-                        ? "Downloading..."
-                        : isPartial ? "Retry download" : "Download",
+                    DownloadButtonText: isPartial ? "Retry download" : "Download",
                     CanActivate: isInstalled &&
                                  !installed.IsActive &&
                                  !isDownloadActive &&
@@ -865,10 +853,6 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
     private static string FormatReference(TranscriptionModelEntry entry, bool includeMachine)
     {
         var r = entry.Reference;
-        var second = string.Equals(r.RtfMin, r.RtfMax)
-            ? r.RtfMin.ToString("0.###", CultureInfo.InvariantCulture)
-            : r.RtfMin.ToString("0.###", CultureInfo.InvariantCulture) + "–" +
-              r.RtfMax.ToString("0.###", CultureInfo.InvariantCulture);
         var load = string.Equals(r.LoadSecondsMin, r.LoadSecondsMax)
             ? r.LoadSecondsMin.ToString("0.#", CultureInfo.InvariantCulture) + " s"
             : r.LoadSecondsMin.ToString("0.#", CultureInfo.InvariantCulture) + "–" +
@@ -877,7 +861,7 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
         if (includeMachine)
             parts.Add($"Reference Machine: {r.Machine}");
         parts.Add($"corpus: {r.Corpus}");
-        parts.Add($"RTF {second} (speed)");
+        parts.Add($"RTF {r.RtfRangeText} (speed)");
         parts.Add($"load {load}");
         if (r.Clip120SecondsMin is { } c120Min && r.Clip120SecondsMax is { } c120Max)
         {
