@@ -273,7 +273,7 @@ public sealed class SettingsFormTests
             using var actualBitmap = form.Icon!.ToBitmap();
             var actualPixels = ArgbPixels(actualBitmap);
             Assert.Equal(ExpectedAppIconPixels(form.Icon.Width, form.Icon.Height), actualPixels);
-            Assert.Contains(Color.FromArgb(0x1A, 0x73, 0xE8).ToArgb(), actualPixels);
+            Assert.Contains(Color.FromArgb(0x4C, 0x56, 0x6A).ToArgb(), actualPixels);
             Assert.Contains(Color.White.ToArgb(), actualPixels);
 
             using var defaultForm = new Form();
