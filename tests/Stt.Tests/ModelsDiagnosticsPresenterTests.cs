@@ -47,7 +47,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.True(m.HasGuidance);
         Assert.True(m.CopyGuidance());
         Assert.Equal(hardware.Guidance, Assert.Single(h.Shell.ClipboardTexts));
-        Assert.All(m.CatalogItems, item =>
+        Assert.All(m.TranscriptionModels, item =>
         {
             Assert.False(item.IsEnabled);
             Assert.False(item.CanDownload);
@@ -80,7 +80,7 @@ public sealed class ModelsDiagnosticsPresenterTests
     {
         using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default);
 
-        var items = h.Models.CatalogItems;
+        var items = h.Models.TranscriptionModels;
 
         Assert.Equal(2, items.Count);
         var fp16 = items.Single(i => i.Model.Id == ModelCatalog.Fp16Entry.Id);
@@ -92,13 +92,19 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.StartsWith("SHA-256: ", fp16.Sha256Text);
         Assert.Contains(fp16.Model.Sha256, fp16.Sha256Text);
         Assert.Equal("Recommended", fp16.RecommendedLabel);
-        Assert.Contains("RTX 4060 Laptop", fp16.ReferenceText);
         Assert.Contains("corpus", fp16.ReferenceText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("RTF", fp16.ReferenceText);
         Assert.Contains("0.032", fp16.ReferenceText);
         Assert.Contains("0.034", fp16.ReferenceText);
+        Assert.Contains("load", fp16.ReferenceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("120 s clip", fp16.ReferenceText);
+        Assert.Contains("5 s clip", fp16.ReferenceText);
         Assert.Contains("2,994", fp16.VramText);
-        Assert.Contains("RTX 4060 Laptop", fp16.VramText);
+        Assert.Contains("peak VRAM", fp16.VramText);
+        Assert.DoesNotContain("RTX 4060 Laptop", fp16.VramText);
+        Assert.DoesNotContain("reference", fp16.VramText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("RTX 4060 Laptop", fp16.ReferenceText);
+        Assert.DoesNotContain("Reference Machine", fp16.ReferenceText);
         Assert.Contains("0.0412", fp16.AccuracyText);
         Assert.Contains("validation", fp16.AccuracyText, StringComparison.OrdinalIgnoreCase);
         Assert.True(fp16.IsEnabled);
@@ -108,12 +114,107 @@ public sealed class ModelsDiagnosticsPresenterTests
 
         Assert.Equal("large-v3-turbo q8_0", q8.DisplayName);
         Assert.Contains("874,188,075", q8.ExactBytesText);
-        Assert.Contains("RTX 4060 Laptop", q8.ReferenceText);
+        Assert.DoesNotContain("RTX 4060 Laptop", q8.ReferenceText);
+        Assert.DoesNotContain("Reference Machine", q8.ReferenceText);
         Assert.Contains("2,312", q8.VramText);
-        Assert.Contains("RTX 4060 Laptop", q8.VramText);
+        Assert.DoesNotContain("RTX 4060 Laptop", q8.VramText);
         Assert.Equal("not measured", q8.AccuracyText);
         Assert.True(q8.IsEnabled);
         Assert.True(q8.CanDownload);
+    }
+
+    [Fact]
+    public void Cards_expose_at_a_glance_summaries_with_full_accuracy_retained_for_details()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default);
+
+        var items = h.Models.TranscriptionModels;
+        var fp16 = items.Single(i => i.Model.Id == ModelCatalog.Fp16Entry.Id);
+        var q8 = items.Single(i => i.Model.Id == ModelCatalog.Q8Entry.Id);
+
+        Assert.Contains("1.62 GB", fp16.SummaryText);
+        Assert.Contains("2,994 MB peak VRAM", fp16.SummaryText);
+        Assert.Contains("RTF 0.032–0.034", fp16.SummaryText);
+        Assert.Contains("0.0412 content WER", fp16.SummaryText);
+        Assert.DoesNotContain("validation", fp16.SummaryText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("1,624,555,275", fp16.SummaryText);
+        Assert.DoesNotContain(fp16.Model.Sha256, fp16.SummaryText);
+        Assert.DoesNotContain("corpus", fp16.SummaryText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("RTF 0.032–0.034", fp16.SpeedSummaryText);
+        Assert.Equal("0.0412 content WER", fp16.AccuracySummaryText);
+        Assert.Contains("0.0412", fp16.AccuracyText);
+        Assert.Contains("validation", fp16.AccuracyText, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Equal("RTF 0.032", q8.SpeedSummaryText);
+        Assert.Equal("not measured", q8.AccuracySummaryText);
+        Assert.Equal("not measured", q8.AccuracyText);
+        Assert.Contains("not measured", q8.SummaryText);
+    }
+
+    [Fact]
+    public void Shared_reference_machine_note_is_emitted_once_when_all_entries_share_the_machine()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default);
+
+        Assert.Equal(
+            "Reference Machine: " + ModelCatalog.Fp16Entry.Reference.Machine,
+            h.Models.ReferenceMachineText);
+        Assert.All(h.Models.TranscriptionModels, item =>
+        {
+            Assert.DoesNotContain("Reference Machine", item.ReferenceText);
+            Assert.Contains("corpus:", item.ReferenceText, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("120 s clip", item.ReferenceText);
+            Assert.Contains("5 s clip", item.ReferenceText);
+        });
+    }
+
+    [Fact]
+    public void Mixed_reference_machine_catalog_omits_shared_note_and_labels_each_card()
+    {
+        var fp16 = ModelCatalog.Fp16Entry with
+        {
+            Reference = ModelCatalog.Fp16Entry.Reference with { Machine = "Machine Alpha" },
+        };
+        var q8 = ModelCatalog.Q8Entry with
+        {
+            Reference = ModelCatalog.Q8Entry.Reference with { Machine = "Machine Beta" },
+        };
+        using var h = new ModelsDiagnosticsTestHarness(
+            catalog: ModelCatalog.FromEntries(new[] { fp16, q8 }));
+
+        Assert.Null(h.Models.ReferenceMachineText);
+        var items = h.Models.TranscriptionModels;
+        var fp16Item = items.Single(i => i.Id == fp16.Id);
+        var q8Item = items.Single(i => i.Id == q8.Id);
+
+        Assert.StartsWith("Reference Machine: Machine Alpha;", fp16Item.ReferenceText);
+        Assert.DoesNotContain("Machine Beta", fp16Item.ReferenceText);
+        Assert.StartsWith("Reference Machine: Machine Beta;", q8Item.ReferenceText);
+        Assert.DoesNotContain("Machine Alpha", q8Item.ReferenceText);
+        Assert.Contains("corpus:", fp16Item.ReferenceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("120 s clip", fp16Item.ReferenceText);
+        Assert.Contains("5 s clip", fp16Item.ReferenceText);
+    }
+
+    [Fact]
+    public void Fitting_not_installed_transcription_model_offers_download_only_and_ignores_other_actions()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+
+        var items = h.Models.TranscriptionModels;
+
+        Assert.Equal(new[] { h.Fp16.Id, h.Q8.Id }, items.Select(i => i.Id));
+        Assert.All(items, item =>
+        {
+            Assert.False(item.IsInstalled);
+            Assert.False(item.IsPartial);
+            Assert.Equal("Not installed", item.StatusText);
+            Assert.True(item.CanDownload);
+            Assert.Equal("Download", item.DownloadButtonText);
+            Assert.False(item.CanActivate);
+            Assert.False(item.CanDelete);
+        });
+        Assert.False(items.Single(i => i.Id == h.Q8.Id).IsActive);
     }
 
     [Fact]
@@ -123,7 +224,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         var hardware = ModelsDiagnosticsTestHarness.SupportedHardware(vramMb: 2500);
         using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default, hardware: hardware);
 
-        var items = h.Models.CatalogItems;
+        var items = h.Models.TranscriptionModels;
         var fp16 = items.Single(i => i.Model.Id == ModelCatalog.Fp16Entry.Id);
         var q8 = items.Single(i => i.Model.Id == ModelCatalog.Q8Entry.Id);
 
@@ -144,7 +245,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         var hardware = ModelsDiagnosticsTestHarness.SupportedHardware(freeDiskBytes: 100_000_000L);
         using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default, hardware: hardware);
 
-        var items = h.Models.CatalogItems;
+        var items = h.Models.TranscriptionModels;
 
         Assert.All(items, item =>
         {
@@ -210,7 +311,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.Equal(new[] { h.Fp16.DownloadUrl, h.VadArtifact.DownloadUrl }, h.Source.RequestedUrls);
         Assert.True(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
         Assert.True(File.Exists(h.VadArtifact.LocalPath(h.Paths.ModelsDirectory)));
-        var catalog = h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id);
+        var catalog = h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id);
         Assert.True(catalog.IsInstalled);
         Assert.True(catalog.IsActive);
         Assert.False(catalog.CanDownload);
@@ -257,8 +358,8 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.Equal(ModelProvisioningStatus.Installed, result.Status);
         Assert.Contains(h.Fp16.DisplayName, h.Models.ActiveModelText);
         Assert.Equal(Path.GetFullPath(h.Fp16.LocalPath(h.Paths.ModelsDirectory)), h.ReadConfigFile().Model.File);
-        Assert.False(h.Models.InstalledModels.Single(i => i.Id == h.Q8.Id).IsActive);
-        Assert.True(h.Models.InstalledModels.Single(i => i.Id == h.Q8.Id).CanActivate);
+        Assert.False(h.Models.TranscriptionModels.Single(i => i.Id == h.Q8.Id).IsActive);
+        Assert.True(h.Models.TranscriptionModels.Single(i => i.Id == h.Q8.Id).CanActivate);
         Assert.False(h.Models.RestartRequired);
     }
 
@@ -279,7 +380,7 @@ public sealed class ModelsDiagnosticsPresenterTests
             Assert.Equal(ModelActivationStatus.Disabled, denied.Status);
             Assert.Contains("VRAM", h.Models.ActivationError);
             Assert.Equal(before, h.ReadConfigFile().Model.File);
-            var fp16Item = h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id);
+            var fp16Item = h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id);
             Assert.False(fp16Item.CanActivate);
             Assert.Contains("VRAM", fp16Item.DisabledReason);
         }
@@ -460,7 +561,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         var switched = h.Models.ActivateModel(h.Q8.Id);
         Assert.True(switched.RestartRequired);
 
-        var items = h.Models.InstalledModels;
+        var items = h.Models.TranscriptionModels;
         Assert.False(items.Single(i => i.Id == h.Fp16.Id).CanDelete);
         Assert.False(items.Single(i => i.Id == h.Q8.Id).CanDelete);
         var confirmCount = h.ConfirmMessages.Count;
@@ -488,8 +589,14 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.InRange(h.Models.DownloadProgress, 0.01, 0.99);
         Assert.Contains("ggml-test-fp16.bin", h.Models.DownloadProgressText);
         Assert.False(h.Models.CanRestart);
-        Assert.False(h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id).CanActivate);
-        Assert.False(h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id).CanDownload);
+        var downloadingItem = h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id);
+        Assert.True(downloadingItem.IsDownloading);
+        Assert.Equal("Downloading", downloadingItem.StatusText);
+        Assert.False(downloadingItem.CanDownload);
+        Assert.False(downloadingItem.CanActivate);
+        Assert.False(downloadingItem.CanDelete);
+        Assert.False(downloadingItem.CanRetryDownload);
+        Assert.Null(downloadingItem.DownloadError);
 
         h.Models.CancelDownload();
         var result = await download;
@@ -499,11 +606,71 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.NotNull(h.Models.DownloadError);
         Assert.Contains("cancel", h.Models.DownloadError, StringComparison.OrdinalIgnoreCase);
         Assert.True(h.Models.CanRetryDownload);
+        var cancelledItem = h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id);
+        Assert.False(cancelledItem.IsDownloading);
+        Assert.NotNull(cancelledItem.DownloadError);
+        Assert.Contains("cancel", cancelledItem.DownloadError, StringComparison.OrdinalIgnoreCase);
+        Assert.True(cancelledItem.CanRetryDownload);
+        Assert.False(cancelledItem.CanDownload);
+        Assert.False(cancelledItem.CanDelete);
         Assert.False(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
         Assert.Empty(Directory.Exists(h.Paths.ModelsDirectory)
             ? Directory.GetFiles(h.Paths.ModelsDirectory, "*.part")
             : Array.Empty<string>());
         Assert.True(h.Models.CanRestart);
+    }
+
+    [Fact]
+    public async Task Failed_download_reports_error_and_retry_on_failed_transcription_model_card_without_duplicate_download()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Source.Serve(h.Fp16.DownloadUrl, _ => throw new HttpRequestException("offline"));
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var failed = await h.Models.DownloadAsync(h.Fp16.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Failed, failed.Status);
+        var items = h.Models.TranscriptionModels;
+        var fp16 = items.Single(i => i.Id == h.Fp16.Id);
+        var q8 = items.Single(i => i.Id == h.Q8.Id);
+        Assert.NotNull(fp16.DownloadError);
+        Assert.Contains("offline", fp16.DownloadError);
+        Assert.True(fp16.CanRetryDownload);
+        Assert.False(fp16.CanDownload);
+        Assert.Null(q8.DownloadError);
+        Assert.False(q8.CanRetryDownload);
+        Assert.True(q8.CanDownload);
+
+        h.Source.ServeText(h.Fp16.DownloadUrl, h.ContentFor(h.Fp16));
+        var retried = await h.Models.RetryDownloadAsync();
+
+        Assert.NotNull(retried);
+        Assert.Equal(ModelProvisioningStatus.Installed, retried!.Status);
+        var installed = h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id);
+        Assert.Null(installed.DownloadError);
+        Assert.False(installed.CanRetryDownload);
+        Assert.True(installed.IsInstalled);
+    }
+
+    [Fact]
+    public async Task Failed_download_card_keeps_delete_available_when_partial_file_remains()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        Directory.CreateDirectory(h.Paths.ModelsDirectory);
+        File.WriteAllText(h.Q8.LocalPath(h.Paths.ModelsDirectory), "q");
+        h.Source.Serve(h.Q8.DownloadUrl, _ => throw new HttpRequestException("offline"));
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var failed = await h.Models.DownloadAsync(h.Q8.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Failed, failed.Status);
+        var q8 = h.Models.TranscriptionModels.Single(i => i.Id == h.Q8.Id);
+        Assert.True(q8.IsPartial);
+        Assert.NotNull(q8.DownloadError);
+        Assert.Contains("offline", q8.DownloadError);
+        Assert.True(q8.CanRetryDownload);
+        Assert.False(q8.CanDownload);
+        Assert.True(q8.CanDelete);
     }
 
     [Fact]
@@ -521,7 +688,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.Contains("hash mismatch", h.Models.DownloadError, StringComparison.OrdinalIgnoreCase);
         Assert.True(h.Models.CanRetryDownload);
         Assert.False(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
-        Assert.False(h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id).IsInstalled);
+        Assert.False(h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id).IsInstalled);
         Assert.Equal(new[] { h.Fp16.DownloadUrl }, h.Source.RequestedUrls);
 
         h.Source.ServeText(h.Fp16.DownloadUrl, h.ContentFor(h.Fp16));
@@ -556,7 +723,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.NotNull(retried);
         Assert.Equal(ModelProvisioningStatus.Installed, retried!.Status);
         Assert.Null(h.Models.DownloadError);
-        Assert.True(h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id).IsInstalled);
+        Assert.True(h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id).IsInstalled);
     }
 
     [Fact]
@@ -618,7 +785,7 @@ public sealed class ModelsDiagnosticsPresenterTests
     }
 
     [Fact]
-    public void Installed_models_list_reports_sizes_states_and_active_protection()
+    public void Unified_transcription_model_items_combine_catalog_and_installed_state_with_contextual_actions()
     {
         using var h = new ModelsDiagnosticsTestHarness();
         h.InstallModel(h.Fp16);
@@ -627,28 +794,72 @@ public sealed class ModelsDiagnosticsPresenterTests
         h.InstallVad();
         h.Models.Refresh();
 
-        var items = h.Models.InstalledModels;
+        var items = h.Models.TranscriptionModels;
         var fp16 = items.Single(i => i.Id == h.Fp16.Id);
         var q8 = items.Single(i => i.Id == h.Q8.Id);
 
-        Assert.True(fp16.IsActive);
+        Assert.Equal("Active", fp16.StatusText);
         Assert.True(fp16.IsInstalled);
-        Assert.Equal("Active", fp16.StateText);
-        Assert.Equal(3, fp16.SizeBytes);
-        Assert.Contains("3 bytes", fp16.SizeText);
-        Assert.False(fp16.CanDelete);
+        Assert.True(fp16.IsActive);
+        Assert.False(fp16.IsPartial);
+        Assert.False(fp16.CanDownload);
         Assert.False(fp16.CanActivate);
+        Assert.False(fp16.CanDelete);
 
-        Assert.False(q8.IsActive);
+        Assert.Equal("Partially downloaded", q8.StatusText);
+        Assert.False(q8.IsInstalled);
         Assert.True(q8.IsPartial);
-        Assert.Equal("Partial", q8.StateText);
-        Assert.Equal(1, q8.SizeBytes);
-        Assert.Contains("1 bytes", q8.SizeText);
-        Assert.True(q8.CanDelete);
+        Assert.False(q8.IsActive);
+        Assert.True(q8.CanDownload);
+        Assert.Equal("Retry download", q8.DownloadButtonText);
         Assert.False(q8.CanActivate);
+        Assert.True(q8.CanDelete);
 
         Assert.True(h.Models.IsSileroVadInstalled);
         Assert.Contains("4 bytes", h.Models.SileroVadStatusText);
+    }
+
+    [Fact]
+    public void Installed_inactive_transcription_model_offers_use_and_delete_while_non_fitting_transcription_model_hides_use()
+    {
+        using (var h = new ModelsDiagnosticsTestHarness())
+        {
+            h.InstallModel(h.Fp16);
+            h.InstallModel(h.Q8);
+            h.InstallVad();
+            h.Models.Refresh();
+
+            var q8 = h.Models.TranscriptionModels.Single(i => i.Id == h.Q8.Id);
+
+            Assert.True(q8.IsInstalled);
+            Assert.False(q8.IsActive);
+            Assert.Equal("Installed", q8.StatusText);
+            Assert.True(q8.CanActivate);
+            Assert.True(q8.CanDelete);
+            Assert.False(q8.CanDownload);
+        }
+
+        var hardware = ModelsDiagnosticsTestHarness.SupportedHardware(vramMb: 100);
+        using (var h = new ModelsDiagnosticsTestHarness(hardware: hardware))
+        {
+            h.InstallModel(h.Fp16);
+            h.InstallModel(h.Q8);
+            h.InstallVad();
+            h.Models.Refresh();
+
+            var items = h.Models.TranscriptionModels;
+            Assert.All(items, item =>
+            {
+                Assert.False(item.IsEnabled);
+                Assert.False(item.CanDownload);
+                Assert.False(item.CanActivate);
+                Assert.NotNull(item.DisabledReason);
+            });
+            var q8 = items.Single(i => i.Id == h.Q8.Id);
+            Assert.True(q8.IsInstalled);
+            Assert.False(q8.IsActive);
+            Assert.True(q8.CanDelete);
+        }
     }
 
     [Fact]
@@ -678,7 +889,12 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.True(File.Exists(h.VadArtifact.LocalPath(h.Paths.ModelsDirectory)));
         Assert.Null(h.Models.DeleteError);
         Assert.Contains("deleted", h.Models.StatusMessage, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(InstalledModelState.Missing, h.Models.InstalledModels.Single(i => i.Id == h.Q8.Id).State);
+        var deletedQ8 = h.Models.TranscriptionModels.Single(i => i.Id == h.Q8.Id);
+        Assert.False(deletedQ8.IsInstalled);
+        Assert.False(deletedQ8.IsPartial);
+        Assert.Equal("Not installed", deletedQ8.StatusText);
+        Assert.True(deletedQ8.CanDownload);
+        Assert.False(deletedQ8.CanDelete);
 
         var confirmCount = h.ConfirmMessages.Count;
         var active = h.Models.DeleteModel(h.Fp16.Id);
@@ -711,8 +927,8 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.Null(h.Models.ActivationError);
         Assert.Contains("test-q8", h.Models.ActiveModelText);
         Assert.Equal(expectedPath, h.ReadConfigFile().Model.File);
-        Assert.True(h.Models.CatalogItems.Single(i => i.Id == h.Q8.Id).IsActive);
-        Assert.False(h.Models.CatalogItems.Single(i => i.Id == h.Fp16.Id).IsActive);
+        Assert.True(h.Models.TranscriptionModels.Single(i => i.Id == h.Q8.Id).IsActive);
+        Assert.False(h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id).IsActive);
         Assert.Contains("restart", h.Models.StatusMessage, StringComparison.OrdinalIgnoreCase);
         Assert.True(h.Log.Contains("activated"));
     }
@@ -740,11 +956,12 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.Equal(ModelProvisioningStatus.Installed, postLoadDownload.Status);
         Assert.False(h.Models.RestartRequired);
         Assert.Contains("test-q8", h.Models.ActiveModelText);
-        Assert.Equal(
-            InstalledModelState.Installed,
-            h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id).State);
-        Assert.False(h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id).IsActive);
-        Assert.True(h.Models.InstalledModels.Single(i => i.Id == h.Fp16.Id).CanActivate);
+        var postLoadFp16 = h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id);
+        Assert.True(postLoadFp16.IsInstalled);
+        Assert.Equal("Installed", postLoadFp16.StatusText);
+        Assert.False(postLoadFp16.IsActive);
+        Assert.True(postLoadFp16.CanActivate);
+        Assert.True(postLoadFp16.CanDelete);
 
         var switched = h.Models.ActivateModel(h.Fp16.Id);
 

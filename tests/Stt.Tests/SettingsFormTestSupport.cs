@@ -49,6 +49,14 @@ internal static class SettingsFormTestSupport
             .Where(text => !string.IsNullOrEmpty(text))
             .ToArray();
 
+    public static string[] VisibleTextsIn(Control root) =>
+        new[] { root }
+            .Concat(Descendants(root))
+            .Where(control => control.Visible)
+            .Select(control => control.Text)
+            .Where(text => !string.IsNullOrEmpty(text))
+            .ToArray();
+
     public static void RunOnSta(Action action)
     {
         Exception? failure = null;
@@ -68,5 +76,28 @@ internal static class SettingsFormTestSupport
         thread.Join();
         if (failure is not null)
             ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    public static void PumpUntil(Func<bool> condition, int timeoutMs = 5000)
+    {
+        var deadline = Environment.TickCount64 + timeoutMs;
+        while (Environment.TickCount64 < deadline)
+        {
+            Application.DoEvents();
+            if (condition())
+                return;
+            Thread.Sleep(10);
+        }
+
+        throw new TimeoutException("Timed out waiting for condition.");
+    }
+
+    public static void PumpEvents(int rounds = 5)
+    {
+        for (var i = 0; i < rounds; i++)
+        {
+            Application.DoEvents();
+            Thread.Sleep(10);
+        }
     }
 }

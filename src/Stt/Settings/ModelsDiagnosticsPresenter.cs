@@ -37,7 +37,7 @@ public sealed class SystemModelsDiagnosticsShell : IModelsDiagnosticsShell
     }
 }
 
-public sealed record CatalogModelItem(
+public sealed record TranscriptionModelItem(
     TranscriptionModelEntry Model,
     string SizeText,
     string ExactBytesText,
@@ -53,7 +53,11 @@ public sealed record CatalogModelItem(
     bool IsDownloading,
     string StatusText,
     string? DisabledReason,
-    string DownloadButtonText)
+    string DownloadButtonText,
+    bool CanActivate,
+    bool CanDelete,
+    string? DownloadError,
+    bool CanRetryDownload)
 {
     public string Id => Model.Id;
 
@@ -64,24 +68,13 @@ public sealed record CatalogModelItem(
     public string Sha256Text => "SHA-256: " + Model.Sha256;
 
     public string RecommendedLabel => IsRecommended ? "Recommended" : string.Empty;
-}
 
-public sealed record InstalledModelItem(
-    TranscriptionModelEntry Model,
-    long SizeBytes,
-    string SizeText,
-    InstalledModelState State,
-    string StateText,
-    bool IsActive,
-    bool IsInstalled,
-    bool IsPartial,
-    bool CanActivate,
-    bool CanDelete,
-    string? DisabledReason = null)
-{
-    public string Id => Model.Id;
+    public string SpeedSummaryText => "RTF " + Model.Reference.RtfRangeText;
 
-    public string DisplayName => Model.DisplayName;
+    public string AccuracySummaryText => Model.Accuracy.ShortDisplayText;
+
+    public string SummaryText =>
+        $"Size: {SizeText} · {VramText} · {SpeedSummaryText} · {AccuracySummaryText}";
 }
 
 /// <summary>
@@ -207,18 +200,62 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
         }
     }
 
-    public IReadOnlyList<CatalogModelItem> CatalogItems
+    public string? ReferenceMachineText
+    {
+        get
+        {
+            var sharedMachine = SharedReferenceMachine;
+            return sharedMachine is null
+                ? null
+                : "Reference Machine: " + sharedMachine;
+        }
+    }
+
+    private string? SharedReferenceMachine
+    {
+        get
+        {
+            string? shared = null;
+            foreach (var entry in _catalog.Entries)
+            {
+                var machine = entry.Reference.Machine;
+                if (shared is null)
+                    shared = machine;
+                else if (!string.Equals(shared, machine, StringComparison.Ordinal))
+                    return null;
+            }
+
+            return string.IsNullOrWhiteSpace(shared) ? null : shared;
+        }
+    }
+
+    public IReadOnlyList<TranscriptionModelItem> TranscriptionModels
     {
         get
         {
             var snapshot = Snapshot;
-            var items = new List<CatalogModelItem>();
+            var sharedMachine = SharedReferenceMachine;
+            var isDownloadActive = IsDownloadActive;
+            var activeDownloadModelId = ActiveDownloadModelId;
+            string? failedDownloadModelId;
+            string? downloadErrorText;
+            bool canRetryFailedDownload;
+            lock (_gate)
+            {
+                failedDownloadModelId = _lastDownloadFailureId;
+                downloadErrorText = _downloadError;
+                canRetryFailedDownload =
+                    _canRetryDownload && _activeCts is null && _lastDownloadFailureId is not null;
+            }
+
+            var items = new List<TranscriptionModelItem>();
             foreach (var fit in _recommendation.Models)
             {
                 var entry = fit.Model;
                 var installed = snapshot.ForModel(entry.Id);
                 var isInstalled = installed.State == InstalledModelState.Installed;
                 var isPartial = installed.State == InstalledModelState.Partial;
+                var isRuntimeLoaded = IsRuntimeLoadedModel(installed);
                 var status = installed.State switch
                 {
                     InstalledModelState.Installed when installed.IsActive => "Active",
@@ -226,14 +263,19 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
                     InstalledModelState.Partial => "Partially downloaded",
                     _ => "Not installed",
                 };
-                var isDownloading = string.Equals(ActiveDownloadModelId, entry.Id, StringComparison.Ordinal);
-                var canDownload = fit.IsEnabled && !isInstalled && !IsDownloadActive;
-                items.Add(new CatalogModelItem(
+                var isDownloading = string.Equals(activeDownloadModelId, entry.Id, StringComparison.Ordinal);
+                var isDownloadFailed = !isDownloading &&
+                                       downloadErrorText is not null &&
+                                       string.Equals(failedDownloadModelId, entry.Id, StringComparison.Ordinal);
+                var canDownload = fit.IsEnabled && !isInstalled && !isDownloadActive && !isDownloadFailed;
+                var includeMachine = sharedMachine is null ||
+                                     !string.Equals(entry.Reference.Machine, sharedMachine, StringComparison.Ordinal);
+                items.Add(new TranscriptionModelItem(
                     Model: entry,
                     SizeText: ByteSizeFormatter.FormatBytes(entry.ExactBytes),
                     ExactBytesText: ByteSizeFormatter.FormatExactBytes(entry.ExactBytes),
                     VramText: FormatVram(entry),
-                    ReferenceText: FormatReference(entry),
+                    ReferenceText: FormatReference(entry, includeMachine),
                     AccuracyText: entry.Accuracy.DisplayText,
                     IsEnabled: fit.IsEnabled,
                     IsRecommended: fit.IsRecommended,
@@ -244,53 +286,20 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
                     IsDownloading: isDownloading,
                     StatusText: isDownloading ? "Downloading" : status,
                     DisabledReason: fit.DisabledReason,
-                    DownloadButtonText: isDownloading
-                        ? "Downloading..."
-                        : isPartial ? "Retry download" : "Download"));
+                    DownloadButtonText: isPartial ? "Retry download" : "Download",
+                    CanActivate: isInstalled &&
+                                 !installed.IsActive &&
+                                 !isDownloadActive &&
+                                 fit.IsEnabled,
+                    CanDelete: !installed.IsActive &&
+                               !isRuntimeLoaded &&
+                               (isInstalled || isPartial) &&
+                               !isDownloadActive,
+                    DownloadError: isDownloadFailed ? downloadErrorText : null,
+                    CanRetryDownload: isDownloadFailed && canRetryFailedDownload));
             }
 
             return items;
-        }
-    }
-
-    public IReadOnlyList<InstalledModelItem> InstalledModels
-    {
-        get
-        {
-            var snapshot = Snapshot;
-            var fits = _recommendation.Models.ToDictionary(
-                fit => fit.Model.Id,
-                fit => fit,
-                StringComparer.Ordinal);
-            return snapshot.Models.Select(model =>
-            {
-                fits.TryGetValue(model.Model.Id, out var fit);
-                var fitEnabled = fit?.IsEnabled == true;
-                var isRuntimeLoaded = IsRuntimeLoadedModel(model);
-                return new InstalledModelItem(
-                    Model: model.Model,
-                    SizeBytes: model.SizeBytes,
-                    SizeText: ByteSizeFormatter.FormatExactBytes(model.SizeBytes),
-                    State: model.State,
-                    StateText: model.State switch
-                    {
-                        InstalledModelState.Installed when model.IsActive => "Active",
-                        InstalledModelState.Installed => "Installed",
-                        InstalledModelState.Partial => "Partial",
-                        _ => "Missing",
-                    },
-                    IsActive: model.IsActive,
-                    IsInstalled: model.IsInstalled,
-                    IsPartial: model.IsPartial,
-                    CanActivate: model.IsInstalled && !model.IsActive && !IsDownloadActive && fitEnabled,
-                    CanDelete: !model.IsActive &&
-                               !isRuntimeLoaded &&
-                               (model.IsInstalled || model.IsPartial) &&
-                               !IsDownloadActive,
-                    DisabledReason: fitEnabled
-                        ? null
-                        : fit?.DisabledReason ?? "Unsupported hardware");
-            }).ToArray();
         }
     }
 
@@ -839,26 +848,21 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
     }
 
     private static string FormatVram(TranscriptionModelEntry entry) =>
-        $"{entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB peak VRAM (reference machine: {entry.Reference.Machine})";
+        $"{entry.PeakVramMb.ToString("N0", CultureInfo.InvariantCulture)} MB peak VRAM";
 
-    private static string FormatReference(TranscriptionModelEntry entry)
+    private static string FormatReference(TranscriptionModelEntry entry, bool includeMachine)
     {
         var r = entry.Reference;
-        var second = string.Equals(r.RtfMin, r.RtfMax)
-            ? r.RtfMin.ToString("0.###", CultureInfo.InvariantCulture)
-            : r.RtfMin.ToString("0.###", CultureInfo.InvariantCulture) + "–" +
-              r.RtfMax.ToString("0.###", CultureInfo.InvariantCulture);
         var load = string.Equals(r.LoadSecondsMin, r.LoadSecondsMax)
             ? r.LoadSecondsMin.ToString("0.#", CultureInfo.InvariantCulture) + " s"
             : r.LoadSecondsMin.ToString("0.#", CultureInfo.InvariantCulture) + "–" +
               r.LoadSecondsMax.ToString("0.#", CultureInfo.InvariantCulture) + " s";
-        var parts = new List<string>
-        {
-            $"Reference: {r.Machine}",
-            $"corpus: {r.Corpus}",
-            $"RTF {second} (speed)",
-            $"load {load}",
-        };
+        var parts = new List<string>();
+        if (includeMachine)
+            parts.Add($"Reference Machine: {r.Machine}");
+        parts.Add($"corpus: {r.Corpus}");
+        parts.Add($"RTF {r.RtfRangeText} (speed)");
+        parts.Add($"load {load}");
         if (r.Clip120SecondsMin is { } c120Min && r.Clip120SecondsMax is { } c120Max)
         {
             parts.Add(string.Equals(c120Min, c120Max)
