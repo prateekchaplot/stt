@@ -49,12 +49,46 @@ public sealed class AppPathsTests
         using var icons = TrayIcons.Create();
 
         Assert.NotNull(icons.Flash);
+        var rendered = new Dictionary<string, int[]> { ["Flash"] = ArgbPixels(icons.Flash) };
         foreach (var state in Enum.GetValues<TrayState>())
         {
             Assert.NotNull(icons.ForState(state));
             Assert.NotSame(icons.ForState(state), icons.Flash);
+            rendered[state.ToString()] = ArgbPixels(icons.ForState(state));
         }
 
         Assert.Equal(4, Enum.GetValues<TrayState>().Length);
+        Assert.Equal(5, rendered.Count);
+        foreach (var first in rendered)
+        {
+            foreach (var second in rendered)
+            {
+                if (first.Key != second.Key)
+                    Assert.False(first.Value.SequenceEqual(second.Value), $"{first.Key} and {second.Key} icons must be visually distinct.");
+            }
+        }
+    }
+
+    [Fact]
+    public void Tray_idle_icon_is_pixel_identical_to_the_shared_app_icon()
+    {
+        using var icons = TrayIcons.Create();
+        using var appIcon = AppIcon.Load();
+
+        Assert.Equal(ArgbPixels(appIcon), ArgbPixels(icons.ForState(TrayState.Idle)));
+    }
+
+    private static int[] ArgbPixels(Icon icon)
+    {
+        using var bitmap = icon.ToBitmap();
+        var pixels = new int[bitmap.Width * bitmap.Height];
+        var index = 0;
+        for (var y = 0; y < bitmap.Height; y++)
+        {
+            for (var x = 0; x < bitmap.Width; x++)
+                pixels[index++] = bitmap.GetPixel(x, y).ToArgb();
+        }
+
+        return pixels;
     }
 }

@@ -44,7 +44,7 @@ public static class TrayIcons
     public static TrayIconSet Create() => new(
         new Dictionary<TrayState, Icon>
         {
-            [TrayState.Idle] = DrawIcon(Color.FromArgb(0x4C, 0x56, 0x6A), DrawIdleGlyph),
+            [TrayState.Idle] = AppIcon.Load(),
             [TrayState.Listening] = DrawIcon(Color.FromArgb(0xD9, 0x30, 0x25), DrawListeningGlyph),
             [TrayState.Transcribing] = DrawIcon(Color.FromArgb(0x1A, 0x73, 0xE8), DrawTranscribingGlyph),
             [TrayState.Failed] = DrawIcon(Color.FromArgb(0x8B, 0x00, 0x00), DrawFailedGlyph),
@@ -77,12 +77,6 @@ public static class TrayIcons
         {
             DestroyIcon(handle);
         }
-    }
-
-    private static void DrawIdleGlyph(Graphics g)
-    {
-        using var pen = new Pen(Color.White, 3.5f);
-        g.DrawEllipse(pen, 10, 10, 12, 12);
     }
 
     private static void DrawListeningGlyph(Graphics g)
