@@ -283,31 +283,10 @@ public sealed partial class SettingsForm
                 });
                 card.Controls.Add(new Label
                 {
-                    AutoSize = true,
-                    Text = $"Size: {item.SizeText} ({item.ExactBytesText})",
-                });
-                card.Controls.Add(new Label
-                {
+                    Name = "ModelsCardSummary_" + item.Id,
                     AutoSize = true,
                     MaximumSize = new Size(690, 0),
-                    Text = item.Sha256Text,
-                });
-                card.Controls.Add(new Label
-                {
-                    AutoSize = true,
-                    MaximumSize = new Size(690, 0),
-                    Text = item.VramText,
-                });
-                card.Controls.Add(new Label
-                {
-                    AutoSize = true,
-                    MaximumSize = new Size(690, 0),
-                    Text = item.ReferenceText,
-                });
-                card.Controls.Add(new Label
-                {
-                    AutoSize = true,
-                    Text = "Accuracy: " + item.AccuracyText,
+                    Text = item.SummaryText,
                 });
                 card.Controls.Add(new Label
                 {
@@ -435,6 +414,63 @@ public sealed partial class SettingsForm
                         card.Controls.Add(actions);
                 }
 
+                var isDetailExpanded = _expandedModelDetails.Contains(item.Id);
+                var detailsToggle = new Button
+                {
+                    Name = "ModelsDetailsButton_" + item.Id,
+                    Text = isDetailExpanded ? "Hide details" : "Details",
+                    AutoSize = true,
+                    FlatStyle = FlatStyle.Flat,
+                    FlatAppearance = { BorderSize = 0 },
+                    ForeColor = SystemColors.HotTrack,
+                    Cursor = Cursors.Hand,
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    Margin = new Padding(0, 4, 0, 0),
+                    Tag = item.Id,
+                };
+                var detailsPanel = new FlowLayoutPanel
+                {
+                    Name = "ModelsDetailsPanel_" + item.Id,
+                    AutoSize = true,
+                    AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                    FlowDirection = FlowDirection.TopDown,
+                    WrapContents = false,
+                    Dock = DockStyle.Fill,
+                    Margin = new Padding(0, 2, 0, 0),
+                    Visible = isDetailExpanded,
+                };
+                detailsPanel.Controls.Add(new Label
+                {
+                    Name = "ModelsDetailsExactSizeLabel_" + item.Id,
+                    AutoSize = true,
+                    MaximumSize = new Size(690, 0),
+                    Text = "Exact size: " + item.ExactBytesText,
+                });
+                detailsPanel.Controls.Add(new Label
+                {
+                    Name = "ModelsDetailsSha256Label_" + item.Id,
+                    AutoSize = true,
+                    MaximumSize = new Size(690, 0),
+                    Text = item.Sha256Text,
+                });
+                detailsPanel.Controls.Add(new Label
+                {
+                    Name = "ModelsDetailsReferenceLabel_" + item.Id,
+                    AutoSize = true,
+                    MaximumSize = new Size(690, 0),
+                    Text = item.ReferenceText,
+                });
+                detailsPanel.Controls.Add(new Label
+                {
+                    Name = "ModelsDetailsAccuracyLabel_" + item.Id,
+                    AutoSize = true,
+                    MaximumSize = new Size(690, 0),
+                    Text = "Accuracy: " + item.AccuracyText,
+                });
+                detailsToggle.Click += (_, _) => ToggleModelDetails(item.Id, detailsToggle, detailsPanel);
+                card.Controls.Add(detailsToggle);
+                card.Controls.Add(detailsPanel);
+
                 _modelsListFlow.Controls.Add(card);
             }
         }
@@ -442,6 +478,15 @@ public sealed partial class SettingsForm
         {
             _modelsListFlow.ResumeLayout();
         }
+    }
+
+    private void ToggleModelDetails(string modelId, Button toggle, Control panel)
+    {
+        var expanded = !_expandedModelDetails.Remove(modelId);
+        if (expanded)
+            _expandedModelDetails.Add(modelId);
+        toggle.Text = expanded ? "Hide details" : "Details";
+        panel.Visible = expanded;
     }
 
     private static void ClearControls(Control parent)

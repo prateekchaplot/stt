@@ -68,6 +68,23 @@ public sealed record TranscriptionModelItem(
     public string Sha256Text => "SHA-256: " + Model.Sha256;
 
     public string RecommendedLabel => IsRecommended ? "Recommended" : string.Empty;
+
+    public string SpeedSummaryText => "RTF " + FormatRtfRange(Model.Reference);
+
+    public string AccuracySummaryText => Model.Accuracy.ContentWer is { } wer
+        ? $"{wer.ToString("0.####", CultureInfo.InvariantCulture)} content WER"
+        : ModelAccuracy.NotMeasuredText;
+
+    public string ShortAccuracyText => AccuracySummaryText;
+
+    public string SummaryText =>
+        $"Size: {SizeText} · {VramText} · {SpeedSummaryText} · {AccuracySummaryText}";
+
+    private static string FormatRtfRange(ReferenceMeasurements reference) =>
+        string.Equals(reference.RtfMin, reference.RtfMax)
+            ? reference.RtfMin.ToString("0.###", CultureInfo.InvariantCulture)
+            : reference.RtfMin.ToString("0.###", CultureInfo.InvariantCulture) + "–" +
+              reference.RtfMax.ToString("0.###", CultureInfo.InvariantCulture);
 }
 
 /// <summary>
