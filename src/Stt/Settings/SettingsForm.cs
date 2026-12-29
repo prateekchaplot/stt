@@ -55,11 +55,6 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
     private Label _modelsRestartErrorLabel = null!;
     private Label _modelsReferenceMachineLabel = null!;
     private FlowLayoutPanel _modelsListFlow = null!;
-    private ProgressBar _modelsDownloadProgressBar = null!;
-    private Label _modelsDownloadProgressLabel = null!;
-    private Button _modelsCancelDownloadButton = null!;
-    private Button _modelsRetryDownloadButton = null!;
-    private Label _modelsDownloadErrorLabel = null!;
     private Label _modelsVadLabel = null!;
     private Label _modelsVadRepairMessageLabel = null!;
     private Button _modelsRepairVadButton = null!;

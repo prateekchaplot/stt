@@ -55,7 +55,9 @@ public sealed record TranscriptionModelItem(
     string? DisabledReason,
     string DownloadButtonText,
     bool CanActivate,
-    bool CanDelete)
+    bool CanDelete,
+    string? DownloadError,
+    bool CanRetryDownload)
 {
     public string Id => Model.Id;
 
@@ -228,6 +230,17 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
             var sharedMachine = SharedReferenceMachine;
             var isDownloadActive = IsDownloadActive;
             var activeDownloadModelId = ActiveDownloadModelId;
+            string? failedDownloadModelId;
+            string? downloadErrorText;
+            bool canRetryFailedDownload;
+            lock (_gate)
+            {
+                failedDownloadModelId = _lastDownloadFailureId;
+                downloadErrorText = _downloadError;
+                canRetryFailedDownload =
+                    _canRetryDownload && _activeCts is null && _lastDownloadFailureId is not null;
+            }
+
             var items = new List<TranscriptionModelItem>();
             foreach (var fit in _recommendation.Models)
             {
@@ -244,7 +257,10 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
                     _ => "Not installed",
                 };
                 var isDownloading = string.Equals(activeDownloadModelId, entry.Id, StringComparison.Ordinal);
-                var canDownload = fit.IsEnabled && !isInstalled && !isDownloadActive;
+                var isDownloadFailed = !isDownloading &&
+                                       downloadErrorText is not null &&
+                                       string.Equals(failedDownloadModelId, entry.Id, StringComparison.Ordinal);
+                var canDownload = fit.IsEnabled && !isInstalled && !isDownloadActive && !isDownloadFailed;
                 var includeMachine = sharedMachine is null ||
                                      !string.Equals(entry.Reference.Machine, sharedMachine, StringComparison.Ordinal);
                 items.Add(new TranscriptionModelItem(
@@ -273,7 +289,9 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
                     CanDelete: !installed.IsActive &&
                                !isRuntimeLoaded &&
                                (isInstalled || isPartial) &&
-                               !isDownloadActive));
+                               !isDownloadActive,
+                    DownloadError: isDownloadFailed ? downloadErrorText : null,
+                    CanRetryDownload: isDownloadFailed && canRetryFailedDownload));
             }
 
             return items;
