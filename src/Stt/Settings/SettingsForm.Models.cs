@@ -58,37 +58,6 @@ public sealed partial class SettingsForm
         _modelsGuidancePanel.Controls.Add(_modelsCopyGuidanceButton);
         _modelsGuidanceBox.Width = 720;
 
-        _modelsDownloadProgressBar = new ProgressBar
-        {
-            Name = "ModelsDownloadProgressBar",
-            Minimum = 0,
-            Maximum = 1000,
-            Width = 320,
-            Height = 18,
-            Visible = false,
-        };
-        _modelsDownloadProgressLabel = CreateValueLabel("ModelsDownloadProgressLabel");
-        _modelsCancelDownloadButton = new Button
-        {
-            Name = "ModelsCancelDownloadButton",
-            Text = "Cancel download",
-            AutoSize = true,
-            Visible = false,
-        };
-        _modelsCancelDownloadButton.Click += (_, _) =>
-        {
-            _models?.CancelDownload();
-            SyncFromModels();
-        };
-        _modelsRetryDownloadButton = new Button
-        {
-            Name = "ModelsRetryDownloadButton",
-            Text = "Retry",
-            AutoSize = true,
-            Visible = false,
-        };
-        _modelsRetryDownloadButton.Click += OnModelsRetryDownloadClicked;
-        _modelsDownloadErrorLabel = CreateErrorLabel("ModelsDownloadErrorLabel");
         _modelsStatusLabel = new Label
         {
             Name = "ModelsStatusLabel",
@@ -146,6 +115,8 @@ public sealed partial class SettingsForm
         _modelsReferenceMachineLabel.ForeColor = SystemColors.GrayText;
         _modelsReferenceMachineLabel.Margin = new Padding(0, 0, 0, 6);
         content.Controls.Add(_modelsReferenceMachineLabel);
+        content.Controls.Add(_modelsRestartRequiredLabel);
+        content.Controls.Add(_modelsRestartButton);
         _modelsListFlow = new FlowLayoutPanel
         {
             Name = "ModelsListFlow",
@@ -157,20 +128,6 @@ public sealed partial class SettingsForm
             Margin = new Padding(0, 4, 0, 8),
         };
         content.Controls.Add(_modelsListFlow);
-        var progressRow = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = true,
-            Dock = DockStyle.Fill,
-            Margin = new Padding(0, 2, 0, 4),
-        };
-        progressRow.Controls.Add(_modelsDownloadProgressBar);
-        progressRow.Controls.Add(_modelsDownloadProgressLabel);
-        progressRow.Controls.Add(_modelsCancelDownloadButton);
-        progressRow.Controls.Add(_modelsRetryDownloadButton);
-        content.Controls.Add(progressRow);
-        content.Controls.Add(_modelsDownloadErrorLabel);
 
         content.Controls.Add(_modelsVadLabel);
         content.Controls.Add(_modelsVadRepairMessageLabel);
@@ -185,8 +142,6 @@ public sealed partial class SettingsForm
         statusRow.Controls.Add(_modelsStatusLabel);
         content.Controls.Add(statusRow);
 
-        content.Controls.Add(_modelsRestartRequiredLabel);
-        content.Controls.Add(_modelsRestartButton);
         content.Controls.Add(_modelsRestartErrorLabel);
         content.Controls.Add(_modelsActivationErrorPanel);
         content.Controls.Add(_modelsDeleteErrorPanel);
@@ -232,10 +187,10 @@ public sealed partial class SettingsForm
 
         _modelsRestartRequiredLabel.Visible = m.RestartRequired;
         _modelsRestartRequiredLabel.Text = m.RestartRequiredMessage ?? string.Empty;
+        _modelsRestartButton.Visible = m.RestartRequired;
         _modelsRestartButton.Enabled = m.CanRestart;
         UpdateLabel(_modelsRestartErrorLabel, m.RestartError);
 
-        SyncDownloadProgressFrom(m);
         var referenceMachineText = m.ReferenceMachineText;
         _modelsReferenceMachineLabel.Visible = referenceMachineText is not null;
         _modelsReferenceMachineLabel.Text = referenceMachineText ?? string.Empty;
@@ -251,19 +206,6 @@ public sealed partial class SettingsForm
         UpdateLabel(_modelsStatusLabel, m.StatusMessage);
         _modelsStatusLabel.ForeColor = Color.ForestGreen;
         SyncDiagnosticsFrom(m);
-    }
-
-    private void SyncDownloadProgressFrom(ModelsDiagnosticsPresenter m)
-    {
-        _modelsDownloadProgressBar.Visible = m.IsDownloadActive;
-        _modelsDownloadProgressBar.Value = Math.Clamp((int)Math.Round(m.DownloadProgress * 1000), 0, 1000);
-        _modelsDownloadProgressLabel.Visible = m.IsDownloadActive;
-        _modelsDownloadProgressLabel.Text = m.DownloadProgressText;
-        _modelsCancelDownloadButton.Visible = m.IsDownloadActive;
-        _modelsCancelDownloadButton.Enabled = m.IsDownloadActive;
-        _modelsRetryDownloadButton.Visible = m.CanRetryDownload;
-        _modelsRetryDownloadButton.Enabled = m.CanRetryDownload;
-        UpdateLabel(_modelsDownloadErrorLabel, m.DownloadError);
     }
 
     private static void UpdateLabel(Label label, string? text)
@@ -295,9 +237,20 @@ public sealed partial class SettingsForm
 
     private void SyncDownloadProgress()
     {
-        if (IsDisposed || _models is null || _modelsDownloadProgressBar is null)
+        if (IsDisposed || _models is null || _modelsListFlow is null)
             return;
-        SyncDownloadProgressFrom(_models);
+        var m = _models;
+        var modelId = m.ActiveDownloadModelId;
+        if (modelId is null)
+            return;
+
+        var progressBars = _modelsListFlow.Controls.Find("ModelsCardProgressBar_" + modelId, searchAllChildren: true);
+        if (progressBars.Length > 0 && progressBars[0] is ProgressBar bar)
+            bar.Value = Math.Clamp((int)Math.Round(m.DownloadProgress * 1000), 0, 1000);
+
+        var stageLabels = _modelsListFlow.Controls.Find("ModelsCardProgressLabel_" + modelId, searchAllChildren: true);
+        if (stageLabels.Length > 0 && stageLabels[0] is Label label)
+            label.Text = m.DownloadProgressText;
     }
 
     private void RebuildModelCards(ModelsDiagnosticsPresenter m)
@@ -365,17 +318,40 @@ public sealed partial class SettingsForm
                         : $"Status: {item.StatusText} — {item.DisabledReason}",
                 });
 
-                var actions = new FlowLayoutPanel
+                if (!string.IsNullOrEmpty(item.DownloadError))
                 {
-                    Name = "ModelsActions_" + item.Id,
-                    AutoSize = true,
-                    FlowDirection = FlowDirection.LeftToRight,
-                    WrapContents = true,
-                    Dock = DockStyle.Fill,
-                    Margin = new Padding(0, 4, 0, 0),
-                };
+                    card.Controls.Add(new Label
+                    {
+                        Name = "ModelsCardDownloadErrorLabel_" + item.Id,
+                        AutoSize = true,
+                        ForeColor = Color.Firebrick,
+                        MaximumSize = new Size(690, 0),
+                        Text = item.DownloadError,
+                    });
+                }
+
                 if (item.IsDownloading)
                 {
+                    var progressRow = new FlowLayoutPanel
+                    {
+                        Name = "ModelsCardProgressRow_" + item.Id,
+                        AutoSize = true,
+                        FlowDirection = FlowDirection.LeftToRight,
+                        WrapContents = true,
+                        Dock = DockStyle.Fill,
+                        Margin = new Padding(0, 4, 0, 0),
+                    };
+                    var progressBar = new ProgressBar
+                    {
+                        Name = "ModelsCardProgressBar_" + item.Id,
+                        Minimum = 0,
+                        Maximum = 1000,
+                        Width = 320,
+                        Height = 18,
+                        Value = Math.Clamp((int)Math.Round(m.DownloadProgress * 1000), 0, 1000),
+                    };
+                    var stageLabel = CreateValueLabel("ModelsCardProgressLabel_" + item.Id);
+                    stageLabel.Text = m.DownloadProgressText;
                     var cancel = new Button
                     {
                         Name = "ModelsCancelCardButton_" + item.Id,
@@ -388,11 +364,35 @@ public sealed partial class SettingsForm
                         _models?.CancelDownload();
                         SyncFromModels();
                     };
-                    actions.Controls.Add(cancel);
+                    progressRow.Controls.Add(progressBar);
+                    progressRow.Controls.Add(stageLabel);
+                    progressRow.Controls.Add(cancel);
+                    card.Controls.Add(progressRow);
                 }
                 else
                 {
-                    if (item.CanDownload)
+                    var actions = new FlowLayoutPanel
+                    {
+                        Name = "ModelsActions_" + item.Id,
+                        AutoSize = true,
+                        FlowDirection = FlowDirection.LeftToRight,
+                        WrapContents = true,
+                        Dock = DockStyle.Fill,
+                        Margin = new Padding(0, 4, 0, 0),
+                    };
+                    if (item.CanRetryDownload)
+                    {
+                        var retry = new Button
+                        {
+                            Name = "ModelsRetryCardButton_" + item.Id,
+                            Text = "Retry",
+                            AutoSize = true,
+                            Tag = item.Id,
+                        };
+                        retry.Click += OnModelsRetryDownloadClicked;
+                        actions.Controls.Add(retry);
+                    }
+                    else if (item.CanDownload)
                     {
                         var download = new Button
                         {
@@ -430,10 +430,10 @@ public sealed partial class SettingsForm
                         delete.Click += OnModelsDeleteClicked;
                         actions.Controls.Add(delete);
                     }
-                }
 
-                if (actions.Controls.Count > 0)
-                    card.Controls.Add(actions);
+                    if (actions.Controls.Count > 0)
+                        card.Controls.Add(actions);
+                }
 
                 _modelsListFlow.Controls.Add(card);
             }
@@ -463,7 +463,7 @@ public sealed partial class SettingsForm
         }
         finally
         {
-            SyncFromModels();
+            OnModelsStateChanged();
         }
     }
 
@@ -478,7 +478,7 @@ public sealed partial class SettingsForm
         }
         finally
         {
-            SyncFromModels();
+            OnModelsStateChanged();
         }
     }
 
@@ -493,7 +493,7 @@ public sealed partial class SettingsForm
         }
         finally
         {
-            SyncFromModels();
+            OnModelsStateChanged();
         }
     }
 

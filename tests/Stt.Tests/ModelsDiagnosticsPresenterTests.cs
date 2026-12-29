@@ -561,8 +561,14 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.InRange(h.Models.DownloadProgress, 0.01, 0.99);
         Assert.Contains("ggml-test-fp16.bin", h.Models.DownloadProgressText);
         Assert.False(h.Models.CanRestart);
-        Assert.False(h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id).CanActivate);
-        Assert.False(h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id).CanDownload);
+        var downloadingItem = h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id);
+        Assert.True(downloadingItem.IsDownloading);
+        Assert.Equal("Downloading", downloadingItem.StatusText);
+        Assert.False(downloadingItem.CanDownload);
+        Assert.False(downloadingItem.CanActivate);
+        Assert.False(downloadingItem.CanDelete);
+        Assert.False(downloadingItem.CanRetryDownload);
+        Assert.Null(downloadingItem.DownloadError);
 
         h.Models.CancelDownload();
         var result = await download;
@@ -572,11 +578,71 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.NotNull(h.Models.DownloadError);
         Assert.Contains("cancel", h.Models.DownloadError, StringComparison.OrdinalIgnoreCase);
         Assert.True(h.Models.CanRetryDownload);
+        var cancelledItem = h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id);
+        Assert.False(cancelledItem.IsDownloading);
+        Assert.NotNull(cancelledItem.DownloadError);
+        Assert.Contains("cancel", cancelledItem.DownloadError, StringComparison.OrdinalIgnoreCase);
+        Assert.True(cancelledItem.CanRetryDownload);
+        Assert.False(cancelledItem.CanDownload);
+        Assert.False(cancelledItem.CanDelete);
         Assert.False(File.Exists(h.Fp16.LocalPath(h.Paths.ModelsDirectory)));
         Assert.Empty(Directory.Exists(h.Paths.ModelsDirectory)
             ? Directory.GetFiles(h.Paths.ModelsDirectory, "*.part")
             : Array.Empty<string>());
         Assert.True(h.Models.CanRestart);
+    }
+
+    [Fact]
+    public async Task Failed_download_reports_error_and_retry_on_failed_model_card_without_duplicate_download()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        h.Source.Serve(h.Fp16.DownloadUrl, _ => throw new HttpRequestException("offline"));
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var failed = await h.Models.DownloadAsync(h.Fp16.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Failed, failed.Status);
+        var items = h.Models.TranscriptionModels;
+        var fp16 = items.Single(i => i.Id == h.Fp16.Id);
+        var q8 = items.Single(i => i.Id == h.Q8.Id);
+        Assert.NotNull(fp16.DownloadError);
+        Assert.Contains("offline", fp16.DownloadError);
+        Assert.True(fp16.CanRetryDownload);
+        Assert.False(fp16.CanDownload);
+        Assert.Null(q8.DownloadError);
+        Assert.False(q8.CanRetryDownload);
+        Assert.True(q8.CanDownload);
+
+        h.Source.ServeText(h.Fp16.DownloadUrl, h.ContentFor(h.Fp16));
+        var retried = await h.Models.RetryDownloadAsync();
+
+        Assert.NotNull(retried);
+        Assert.Equal(ModelProvisioningStatus.Installed, retried!.Status);
+        var installed = h.Models.TranscriptionModels.Single(i => i.Id == h.Fp16.Id);
+        Assert.Null(installed.DownloadError);
+        Assert.False(installed.CanRetryDownload);
+        Assert.True(installed.IsInstalled);
+    }
+
+    [Fact]
+    public async Task Failed_download_card_keeps_delete_available_when_partial_file_remains()
+    {
+        using var h = new ModelsDiagnosticsTestHarness();
+        Directory.CreateDirectory(h.Paths.ModelsDirectory);
+        File.WriteAllText(h.Q8.LocalPath(h.Paths.ModelsDirectory), "q");
+        h.Source.Serve(h.Q8.DownloadUrl, _ => throw new HttpRequestException("offline"));
+        h.Source.ServeText(h.VadArtifact.DownloadUrl, h.ContentForVad());
+
+        var failed = await h.Models.DownloadAsync(h.Q8.Id);
+
+        Assert.Equal(ModelProvisioningStatus.Failed, failed.Status);
+        var q8 = h.Models.TranscriptionModels.Single(i => i.Id == h.Q8.Id);
+        Assert.True(q8.IsPartial);
+        Assert.NotNull(q8.DownloadError);
+        Assert.Contains("offline", q8.DownloadError);
+        Assert.True(q8.CanRetryDownload);
+        Assert.False(q8.CanDownload);
+        Assert.True(q8.CanDelete);
     }
 
     [Fact]

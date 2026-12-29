@@ -1,5 +1,6 @@
 using System.Drawing;
 using Stt.Models;
+using Stt.Sessions;
 using Stt.Settings;
 
 namespace Stt.Tests;
@@ -61,14 +62,20 @@ public sealed class SettingsFormTests
             Assert.Equal(sharedReference, referenceNote.Text);
             Assert.Equal(SystemColors.GrayText, referenceNote.ForeColor);
 
-            var progressBar = Assert.Single(allModelsControls.OfType<ProgressBar>());
-            Assert.False(progressBar.Visible);
-            Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Cancel download");
-            Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Retry");
+            Assert.Empty(allModelsControls.OfType<ProgressBar>());
+            Assert.DoesNotContain(allModelsControls, control => control.Name == "ModelsDownloadProgressBar");
+            Assert.DoesNotContain(allModelsControls, control => control.Name == "ModelsDownloadProgressLabel");
+            Assert.DoesNotContain(allModelsControls, control => control.Name == "ModelsCancelDownloadButton");
+            Assert.DoesNotContain(allModelsControls, control => control.Name == "ModelsRetryDownloadButton");
+            Assert.DoesNotContain(allModelsControls, control => control.Name == "ModelsDownloadErrorLabel");
+            Assert.DoesNotContain(allModelsControls.OfType<Button>(), button => button.Text == "Cancel download");
+            Assert.DoesNotContain(allModelsControls.OfType<Button>(), button => button.Visible && button.Text == "Retry");
+            Assert.DoesNotContain(allModelsControls, control => control.Name == "ModelsRetryDownloadButton");
 
             Assert.Contains("Silero VAD: missing", modelsTexts);
             Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Repair Silero VAD");
-            Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Restart stt");
+            var restartButton = allModelsControls.OfType<Button>().Single(button => button.Text == "Restart stt");
+            Assert.False(restartButton.Visible);
 
             Assert.True(
                 Array.IndexOf(modelsTexts, "Hardware Report") <
@@ -374,19 +381,25 @@ public sealed class SettingsFormTests
                 modelsTexts,
                 text => text.StartsWith("The active or loaded Transcription Model cannot be deleted.", StringComparison.Ordinal));
 
-            Assert.Contains(
-                SettingsFormTestSupport.Descendants(SettingsFormTestSupport.Tab(form, "Models")).OfType<Button>(),
-                button => button.Text == "Restart stt");
+            var restartButton = SettingsFormTestSupport.Descendants(SettingsFormTestSupport.Tab(form, "Models"))
+                .OfType<Button>()
+                .Single(button => button.Text == "Restart stt");
+            Assert.True(restartButton.Enabled);
 
             var restartIndex = Array.IndexOf(modelsTexts, "Restart stt");
+            var restartNoticeIndex = Array.IndexOf(modelsTexts, "Restart stt to use the new Transcription Model.");
+            var firstCardIndex = Array.IndexOf(modelsTexts, modelsTexts.First(text => text.StartsWith("test-fp16", StringComparison.Ordinal)));
             var statusIndex = Array.IndexOf(modelsTexts, "test-q8 is now the active Transcription Model. Restart stt to use it.");
-            Assert.True(statusIndex > Array.IndexOf(modelsTexts, "Silero VAD: missing"));
-            Assert.True(statusIndex < restartIndex);
-            Assert.True(restartIndex > Array.IndexOf(modelsTexts, "Transcription Models"));
-            Assert.True(Array.IndexOf(modelsTexts, "Unknown Transcription Model.") > restartIndex);
+            var vadIndex = Array.IndexOf(modelsTexts, modelsTexts.First(text => text.StartsWith("Silero VAD:", StringComparison.Ordinal)));
+            Assert.True(Array.IndexOf(modelsTexts, "Transcription Models") < restartNoticeIndex);
+            Assert.True(restartNoticeIndex < restartIndex);
+            Assert.True(restartIndex < firstCardIndex);
+            Assert.True(firstCardIndex < vadIndex);
+            Assert.True(vadIndex < statusIndex);
+            Assert.True(statusIndex < Array.IndexOf(modelsTexts, "Unknown Transcription Model."));
             Assert.True(Array.IndexOf(
                 modelsTexts,
-                modelsTexts.Single(text => text.StartsWith("The active or loaded Transcription Model cannot be deleted.", StringComparison.Ordinal))) > restartIndex);
+                modelsTexts.Single(text => text.StartsWith("The active or loaded Transcription Model cannot be deleted.", StringComparison.Ordinal))) > statusIndex);
 
             Assert.DoesNotContain("Restart stt to use the new Transcription Model.", diagnosticsTexts);
             Assert.DoesNotContain("Unknown Transcription Model.", diagnosticsTexts);
@@ -549,6 +562,202 @@ public sealed class SettingsFormTests
             Assert.Equal(
                 ExpectedAppIconPixels(dialogIconSize!.Value.Width, dialogIconSize.Value.Height),
                 dialogPixels);
+        });
+    }
+
+    [Fact]
+    public void Models_tab_downloading_card_shows_progress_stage_and_cancel_and_updates_in_place()
+    {
+        using var settings = new SettingsTestHarness();
+        using var models = new ModelsDiagnosticsTestHarness();
+        var gate = new TaskCompletionSource<Stream>(TaskCreationOptions.RunContinuationsAsynchronously);
+        models.Source.Serve(models.Fp16.DownloadUrl, ct => gate.Task.WaitAsync(ct));
+        models.Source.ServeText(models.VadArtifact.DownloadUrl, models.ContentForVad());
+
+        SettingsFormTestSupport.WithForm(settings, models, form =>
+        {
+            var modelsTab = SettingsFormTestSupport.Tab(form, "Models");
+            SettingsFormTestSupport.Tabs(form).SelectedTab = modelsTab;
+            form.Show();
+
+            var download = models.Models.DownloadAsync(models.Fp16.Id);
+            SettingsFormTestSupport.PumpUntil(() => models.Models.IsDownloadActive);
+            SettingsFormTestSupport.PumpEvents();
+
+            var card = ModelCard(form, models.Fp16.Id);
+            var cardTexts = SettingsFormTestSupport.TextsIn(card);
+            Assert.Contains("Status: Downloading", cardTexts);
+            var progressBar = Assert.Single(SettingsFormTestSupport.Descendants(card).OfType<ProgressBar>());
+            var stageLabel = SettingsFormTestSupport.Descendants(card).OfType<Label>()
+                .Single(label => label.Name == "ModelsCardProgressLabel_" + models.Fp16.Id);
+            var cancelButton = Assert.Single(SettingsFormTestSupport.Descendants(card).OfType<Button>());
+            Assert.Equal("Cancel", cancelButton.Text);
+            Assert.True(progressBar.Visible);
+            Assert.True(stageLabel.Visible);
+            Assert.Equal(0, progressBar.Value);
+            Assert.DoesNotContain(ModelCardButtons(card), text => text is "Download" or "Use" or "Delete");
+            Assert.Empty(ModelCardButtons(ModelCard(form, models.Q8.Id)));
+
+            gate.SetResult(new BlockingDownloadStream(models.ContentFor(models.Fp16)[..1]));
+            SettingsFormTestSupport.PumpUntil(() => progressBar.Value > 0);
+            SettingsFormTestSupport.PumpEvents();
+
+            Assert.Same(card, ModelCard(form, models.Fp16.Id));
+            Assert.Same(progressBar, SettingsFormTestSupport.Descendants(card).OfType<ProgressBar>().Single());
+            Assert.Same(
+                stageLabel,
+                SettingsFormTestSupport.Descendants(card).OfType<Label>()
+                    .Single(label => label.Name == "ModelsCardProgressLabel_" + models.Fp16.Id));
+            Assert.Contains("ggml-test-fp16.bin", stageLabel.Text);
+            Assert.Contains("%", stageLabel.Text);
+
+            cancelButton.PerformClick();
+            SettingsFormTestSupport.PumpUntil(() => download.IsCompleted && !models.Models.IsDownloadActive);
+            SettingsFormTestSupport.PumpEvents();
+
+            var failedCard = ModelCard(form, models.Fp16.Id);
+            Assert.Contains(
+                SettingsFormTestSupport.TextsIn(failedCard),
+                text => text.Contains("Download cancelled.", StringComparison.Ordinal));
+            Assert.Equal(new[] { "Retry" }, ModelCardButtons(failedCard));
+            Assert.Empty(SettingsFormTestSupport.Descendants(failedCard).OfType<ProgressBar>());
+        });
+    }
+
+    [Fact]
+    public void Models_tab_restart_notice_and_button_sit_directly_above_list_only_when_required_and_follow_can_restart()
+    {
+        using var settings = new SettingsTestHarness();
+        using var models = new ModelsDiagnosticsTestHarness(backendLoaded: true);
+        models.InstallModel(models.Q8);
+        models.InstallVad();
+        models.Models.Refresh();
+
+        SettingsFormTestSupport.WithForm(settings, models, form =>
+        {
+            var modelsTab = SettingsFormTestSupport.Tab(form, "Models");
+            SettingsFormTestSupport.Tabs(form).SelectedTab = modelsTab;
+            form.Show();
+            var restartLabel = SettingsFormTestSupport.Descendants(modelsTab).OfType<Label>()
+                .Single(label => label.Name == "ModelsRestartRequiredLabel");
+            var restartButton = SettingsFormTestSupport.Descendants(modelsTab).OfType<Button>()
+                .Single(button => button.Text == "Restart stt");
+            var listFlow = SettingsFormTestSupport.Descendants(modelsTab).OfType<FlowLayoutPanel>()
+                .Single(panel => panel.Name == "ModelsListFlow");
+
+            Assert.False(restartLabel.Visible);
+            Assert.False(restartButton.Visible);
+
+            var activated = models.Models.ActivateModel(models.Q8.Id);
+            Assert.True(activated.RestartRequired);
+            SettingsFormTestSupport.PumpEvents();
+
+            Assert.True(restartLabel.Visible);
+            Assert.True(restartButton.Visible);
+            Assert.True(restartButton.Enabled);
+            Assert.Equal("Restart stt to use the new Transcription Model.", restartLabel.Text);
+            var controls = listFlow.Parent!.Controls.Cast<Control>().ToList();
+            var labelIndex = controls.IndexOf(restartLabel);
+            var buttonIndex = controls.IndexOf(restartButton);
+            var listIndex = controls.IndexOf(listFlow);
+            Assert.True(labelIndex >= 0);
+            Assert.Equal(labelIndex + 1, buttonIndex);
+            Assert.Equal(buttonIndex + 1, listIndex);
+
+            models.Session.State = DictationSessionState.Listening;
+            models.Models.Refresh();
+            SettingsFormTestSupport.PumpEvents();
+            Assert.True(restartButton.Visible);
+            Assert.False(restartButton.Enabled);
+
+            models.Session.State = DictationSessionState.Idle;
+            models.Models.Refresh();
+            SettingsFormTestSupport.PumpEvents();
+            Assert.True(restartButton.Enabled);
+
+            models.Source.Serve(
+                models.Fp16.DownloadUrl,
+                _ => Task.FromResult<Stream>(new BlockingDownloadStream(models.ContentFor(models.Fp16)[..1])));
+            var download = models.Models.DownloadAsync(models.Fp16.Id);
+            SettingsFormTestSupport.PumpUntil(() => models.Models.IsDownloadActive && models.Models.DownloadProgress > 0);
+            SettingsFormTestSupport.PumpEvents();
+            Assert.True(restartButton.Visible);
+            Assert.False(restartButton.Enabled);
+
+            models.Models.CancelDownload();
+            SettingsFormTestSupport.PumpUntil(() => download.IsCompleted && !models.Models.IsDownloadActive);
+            SettingsFormTestSupport.PumpEvents();
+            Assert.True(restartButton.Visible);
+            Assert.True(restartButton.Enabled);
+        });
+    }
+
+    [Fact]
+    public void Models_tab_failed_download_shows_inline_error_and_retry_and_shared_feedback_stays_below_list()
+    {
+        using var settings = new SettingsTestHarness();
+        using var models = new ModelsDiagnosticsTestHarness();
+        models.Source.Serve(models.Fp16.DownloadUrl, _ => throw new HttpRequestException("offline"));
+        models.Source.ServeText(models.VadArtifact.DownloadUrl, models.ContentForVad());
+
+        SettingsFormTestSupport.WithForm(settings, models, form =>
+        {
+            var modelsTab = SettingsFormTestSupport.Tab(form, "Models");
+            SettingsFormTestSupport.Tabs(form).SelectedTab = modelsTab;
+            form.Show();
+
+            var download = models.Models.DownloadAsync(models.Fp16.Id);
+            SettingsFormTestSupport.PumpUntil(() => download.IsCompleted);
+            SettingsFormTestSupport.PumpEvents();
+
+            var failedCard = ModelCard(form, models.Fp16.Id);
+            var failedTexts = SettingsFormTestSupport.TextsIn(failedCard);
+            Assert.Contains(failedTexts, text => text.Contains("offline", StringComparison.Ordinal));
+            Assert.Equal(new[] { "Retry" }, ModelCardButtons(failedCard));
+            var otherCard = ModelCard(form, models.Q8.Id);
+            Assert.Equal(new[] { "Download" }, ModelCardButtons(otherCard));
+            Assert.DoesNotContain(
+                SettingsFormTestSupport.TextsIn(otherCard),
+                text => text.Contains("offline", StringComparison.Ordinal));
+
+            var allModelsControls = new[] { modelsTab }
+                .Concat(SettingsFormTestSupport.Descendants(modelsTab))
+                .ToArray();
+            Assert.DoesNotContain(allModelsControls, control => control.Name == "ModelsDownloadErrorLabel");
+            Assert.DoesNotContain(allModelsControls.OfType<Button>(), button => button.Text is "Cancel download" or "Retry download");
+
+            var listFlow = allModelsControls.OfType<FlowLayoutPanel>()
+                .Single(panel => panel.Name == "ModelsListFlow");
+            var controls = listFlow.Parent!.Controls.Cast<Control>().ToList();
+            var listIndex = controls.IndexOf(listFlow);
+            var statusLabel = allModelsControls.OfType<Label>()
+                .Single(label => label.Name == "ModelsStatusLabel");
+            var restartErrorLabel = allModelsControls.OfType<Label>()
+                .Single(label => label.Name == "ModelsRestartErrorLabel");
+            var activationPanel = allModelsControls.OfType<FlowLayoutPanel>()
+                .Single(panel => panel.Name == "ModelsActivationErrorPanel");
+            var deletePanel = allModelsControls.OfType<FlowLayoutPanel>()
+                .Single(panel => panel.Name == "ModelsDeleteErrorPanel");
+            Assert.True(controls.IndexOf(statusLabel.Parent!) > listIndex);
+            Assert.True(controls.IndexOf(restartErrorLabel) > listIndex);
+            Assert.True(controls.IndexOf(activationPanel) > listIndex);
+            Assert.True(controls.IndexOf(deletePanel) > listIndex);
+
+            models.Source.ServeText(models.Fp16.DownloadUrl, models.ContentFor(models.Fp16));
+            var retryButton = SettingsFormTestSupport.Descendants(failedCard).OfType<Button>()
+                .Single(button => button.Text == "Retry");
+            retryButton.PerformClick();
+            SettingsFormTestSupport.PumpUntil(() =>
+                !models.Models.IsDownloadActive &&
+                models.Models.TranscriptionModels.Single(i => i.Id == models.Fp16.Id).IsInstalled);
+            SettingsFormTestSupport.PumpEvents();
+
+            var installedCard = ModelCard(form, models.Fp16.Id);
+            Assert.Contains("Status: Active", SettingsFormTestSupport.TextsIn(installedCard));
+            Assert.Empty(ModelCardButtons(installedCard));
+            Assert.DoesNotContain(
+                SettingsFormTestSupport.TextsIn(installedCard),
+                text => text.Contains("offline", StringComparison.Ordinal));
         });
     }
 
