@@ -4,6 +4,7 @@ using Stt.Autostart;
 using Stt.Backend;
 using Stt.Clipboard;
 using Stt.Config;
+using Stt.Formatting;
 using Stt.Hardware;
 using Stt.Hotkeys;
 using Stt.Insertion;
@@ -65,7 +66,7 @@ internal static class Program
 
     private static RunResult RunPrimary(AppPaths paths, IAppLog log, SingleInstanceGuard guard)
     {
-        var version = typeof(Program).Assembly.GetName().Version?.ToString() ?? "unknown";
+        var version = AppVersion.Format(typeof(Program).Assembly.GetName().Version);
         var exePath = Environment.ProcessPath ?? Application.ExecutablePath;
         log.Info($"lifecycle: stt {version} starting; exe={exePath}");
         log.Info($"lifecycle: dataDir={paths.DataDirectory}; logsDir={paths.LogsDirectory}");

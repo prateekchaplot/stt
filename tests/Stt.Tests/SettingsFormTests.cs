@@ -299,7 +299,7 @@ public sealed class SettingsFormTests
     public void Diagnostics_tab_holds_app_version_folder_actions_and_notices()
     {
         using var settings = new SettingsTestHarness();
-        using var models = new ModelsDiagnosticsTestHarness(appVersion: "9.8.7-test");
+        using var models = new ModelsDiagnosticsTestHarness(appVersion: "1.1");
         SettingsFormTestSupport.WithForm(settings, models, form =>
         {
             var diagnosticsTab = SettingsFormTestSupport.Tab(form, "Diagnostics");
@@ -310,7 +310,8 @@ public sealed class SettingsFormTests
                 .Concat(SettingsFormTestSupport.Descendants(diagnosticsTab))
                 .ToArray();
 
-            Assert.Contains("stt version: 9.8.7-test", diagnosticsTexts);
+            Assert.Contains("stt version: 1.1", diagnosticsTexts);
+            Assert.DoesNotContain(diagnosticsTexts, text => text.Contains("1.1.0", StringComparison.Ordinal));
             var dataButton = diagnosticsControls.OfType<Button>().Single(button => button.Text == "Open data folder");
             var logsButton = diagnosticsControls.OfType<Button>().Single(button => button.Text == "Open logs folder");
             Assert.Contains("THIRD-PARTY-NOTICES", diagnosticsTexts);
@@ -486,7 +487,7 @@ public sealed class SettingsFormTests
             using var actualBitmap = form.Icon!.ToBitmap();
             var actualPixels = ArgbPixels(actualBitmap);
             Assert.Equal(ExpectedAppIconPixels(form.Icon.Width, form.Icon.Height), actualPixels);
-            Assert.Contains(Color.FromArgb(0x1A, 0x73, 0xE8).ToArgb(), actualPixels);
+            Assert.Contains(Color.FromArgb(0x4C, 0x56, 0x6A).ToArgb(), actualPixels);
             Assert.Contains(Color.White.ToArgb(), actualPixels);
 
             using var defaultForm = new Form();
