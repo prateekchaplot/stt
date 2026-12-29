@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Xml.Linq;
 using Stt.Hardware;
 using Stt.Notices;
 
@@ -120,6 +121,35 @@ public sealed class DistributionPackagingTests
             Assert.DoesNotContain("Is this page helpful?", text, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("PLACEHOLDER", text, StringComparison.OrdinalIgnoreCase);
         }
+    }
+
+    [Fact]
+    public void Project_version_is_major_minor_and_derives_package_name_with_four_part_internal_metadata()
+    {
+        var project = XDocument.Load(RepoFile("src", "Stt", "Stt.csproj"));
+        var version = project.Root?
+            .Elements("PropertyGroup")
+            .Elements("Version")
+            .Select(element => element.Value.Trim())
+            .Single();
+        Assert.Equal("1.1", version);
+
+        var script = File.ReadAllText(RepoFile("scripts", "package.ps1"));
+        Assert.Contains("/Project/PropertyGroup/Version", script);
+        Assert.Contains("stt-$version-win-x64", script);
+
+        var manifest = XDocument.Load(RepoFile("src", "Stt", "app.manifest"));
+        var manifestVersion = manifest.Root?
+            .Elements()
+            .First(element => element.Name.LocalName == "assemblyIdentity")
+            .Attribute("version")?
+            .Value;
+        Assert.Matches(@"^\d+\.\d+\.\d+\.\d+$", manifestVersion);
+
+        var assemblyVersion = typeof(Stt.Formatting.AppVersion).Assembly.GetName().Version;
+        Assert.NotNull(assemblyVersion);
+        Assert.True(assemblyVersion!.Build >= 0 && assemblyVersion.Revision >= 0);
+        Assert.Equal(version, $"{assemblyVersion.Major}.{assemblyVersion.Minor}");
     }
 
     [Fact]
