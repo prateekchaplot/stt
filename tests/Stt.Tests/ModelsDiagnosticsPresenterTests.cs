@@ -124,6 +124,34 @@ public sealed class ModelsDiagnosticsPresenterTests
     }
 
     [Fact]
+    public void Cards_expose_at_a_glance_summaries_with_full_accuracy_retained_for_details()
+    {
+        using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default);
+
+        var items = h.Models.TranscriptionModels;
+        var fp16 = items.Single(i => i.Model.Id == ModelCatalog.Fp16Entry.Id);
+        var q8 = items.Single(i => i.Model.Id == ModelCatalog.Q8Entry.Id);
+
+        Assert.Contains("1.62 GB", fp16.SummaryText);
+        Assert.Contains("2,994 MB peak VRAM", fp16.SummaryText);
+        Assert.Contains("RTF 0.032–0.034", fp16.SummaryText);
+        Assert.Contains("0.0412 content WER", fp16.SummaryText);
+        Assert.DoesNotContain("validation", fp16.SummaryText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("1,624,555,275", fp16.SummaryText);
+        Assert.DoesNotContain(fp16.Model.Sha256, fp16.SummaryText);
+        Assert.DoesNotContain("corpus", fp16.SummaryText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("RTF 0.032–0.034", fp16.SpeedSummaryText);
+        Assert.Equal("0.0412 content WER", fp16.AccuracySummaryText);
+        Assert.Contains("0.0412", fp16.AccuracyText);
+        Assert.Contains("validation", fp16.AccuracyText, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Equal("RTF 0.032", q8.SpeedSummaryText);
+        Assert.Equal("not measured", q8.AccuracySummaryText);
+        Assert.Equal("not measured", q8.AccuracyText);
+        Assert.Contains("not measured", q8.SummaryText);
+    }
+
+    [Fact]
     public void Shared_reference_machine_note_is_emitted_once_when_all_entries_share_the_machine()
     {
         using var h = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default);

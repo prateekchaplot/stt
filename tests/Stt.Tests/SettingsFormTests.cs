@@ -130,6 +130,8 @@ public sealed class SettingsFormTests
             catalog: ModelCatalog.FromEntries(new[] { fp16, q8 }));
         SettingsFormTestSupport.WithForm(settings, models, form =>
         {
+            SettingsFormTestSupport.Tabs(form).SelectedTab = SettingsFormTestSupport.Tab(form, "Models");
+            form.Show();
             var modelsTab = SettingsFormTestSupport.Tab(form, "Models");
             var modelsTexts = SettingsFormTestSupport.TextsIn(modelsTab);
             var allControls = new[] { modelsTab }
@@ -157,8 +159,102 @@ public sealed class SettingsFormTests
                 SettingsFormTestSupport.TextsIn(q8Card),
                 text => text.Contains("Machine Alpha", StringComparison.Ordinal));
 
+            ModelDetailsButton(fp16Card).PerformClick();
+            ModelDetailsButton(q8Card).PerformClick();
+            Assert.Contains(
+                SettingsFormTestSupport.VisibleTextsIn(fp16Card),
+                text => text.StartsWith("Reference Machine: Machine Alpha;", StringComparison.Ordinal));
+            Assert.Contains(
+                SettingsFormTestSupport.VisibleTextsIn(q8Card),
+                text => text.StartsWith("Reference Machine: Machine Beta;", StringComparison.Ordinal));
+
             Assert.Equal(1, modelsTexts.Count(text => text.Contains("Machine Alpha", StringComparison.Ordinal)));
             Assert.Equal(1, modelsTexts.Count(text => text.Contains("Machine Beta", StringComparison.Ordinal)));
+        });
+    }
+
+    [Fact]
+    public void Models_tab_cards_show_at_a_glance_summary_and_details_are_collapsed_by_default()
+    {
+        using var settings = new SettingsTestHarness();
+        using var models = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default);
+        SettingsFormTestSupport.WithForm(settings, models, form =>
+        {
+            SettingsFormTestSupport.Tabs(form).SelectedTab = SettingsFormTestSupport.Tab(form, "Models");
+            form.Show();
+            var fp16Id = ModelCatalog.Fp16Entry.Id;
+            var q8Id = ModelCatalog.Q8Entry.Id;
+            var fp16Card = ModelCard(form, fp16Id);
+            var q8Card = ModelCard(form, q8Id);
+            var fp16Texts = SettingsFormTestSupport.VisibleTextsIn(fp16Card);
+            var q8Texts = SettingsFormTestSupport.VisibleTextsIn(q8Card);
+
+            var summary = SettingsFormTestSupport.Descendants(fp16Card)
+                .OfType<Label>()
+                .Single(label => label.Name == "ModelsCardSummary_" + fp16Id);
+            Assert.Contains("1.62 GB", summary.Text);
+            Assert.Contains("2,994 MB peak VRAM", summary.Text);
+            Assert.Contains("RTF 0.032–0.034", summary.Text);
+            Assert.Contains("0.0412 content WER", summary.Text);
+            Assert.DoesNotContain("1,624,555,275", summary.Text);
+            Assert.DoesNotContain(ModelCatalog.Fp16Entry.Sha256, summary.Text);
+            Assert.DoesNotContain("validation", summary.Text, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(q8Texts, text => text.Contains("874.2 MB", StringComparison.Ordinal));
+            Assert.Contains(q8Texts, text => text.Contains("RTF 0.032", StringComparison.Ordinal));
+            Assert.Contains(q8Texts, text => text.Contains("not measured", StringComparison.Ordinal));
+
+            Assert.Equal("Details", ModelDetailsButton(fp16Card).Text);
+            Assert.Equal("Details", ModelDetailsButton(q8Card).Text);
+            Assert.False(ModelDetailsPanel(fp16Card).Visible);
+            Assert.False(ModelDetailsPanel(q8Card).Visible);
+
+            Assert.DoesNotContain(fp16Texts, text => text.Contains("1,624,555,275", StringComparison.Ordinal));
+            Assert.DoesNotContain(fp16Texts, text => text.Contains(ModelCatalog.Fp16Entry.Sha256, StringComparison.Ordinal));
+            Assert.DoesNotContain(fp16Texts, text => text.Contains("validation acceptance corpus", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(fp16Texts, text => text.Contains("120 s clip", StringComparison.Ordinal));
+            Assert.Equal("Status: Not installed", fp16Texts.Single(text => text.StartsWith("Status: ", StringComparison.Ordinal)));
+        });
+    }
+
+    [Fact]
+    public void Models_tab_details_toggle_reveals_evidence_for_only_that_card_and_switches_label()
+    {
+        using var settings = new SettingsTestHarness();
+        using var models = new ModelsDiagnosticsTestHarness(catalog: ModelCatalog.Default);
+        SettingsFormTestSupport.WithForm(settings, models, form =>
+        {
+            SettingsFormTestSupport.Tabs(form).SelectedTab = SettingsFormTestSupport.Tab(form, "Models");
+            form.Show();
+            var fp16Card = ModelCard(form, ModelCatalog.Fp16Entry.Id);
+            var q8Card = ModelCard(form, ModelCatalog.Q8Entry.Id);
+            var fp16Toggle = ModelDetailsButton(fp16Card);
+            var fp16Panel = ModelDetailsPanel(fp16Card);
+            var q8Toggle = ModelDetailsButton(q8Card);
+            var q8Panel = ModelDetailsPanel(q8Card);
+
+            fp16Toggle.PerformClick();
+
+            Assert.True(fp16Panel.Visible);
+            Assert.Equal("Hide details", fp16Toggle.Text);
+            var expandedTexts = SettingsFormTestSupport.VisibleTextsIn(fp16Panel);
+            Assert.Contains(expandedTexts, text => text.Contains("1,624,555,275 bytes", StringComparison.Ordinal));
+            Assert.Contains(expandedTexts, text => text.Contains(ModelCatalog.Fp16Entry.Sha256, StringComparison.Ordinal));
+            Assert.Contains(expandedTexts, text => text.Contains("corpus:", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(expandedTexts, text => text.Contains("RTF 0.032–0.034", StringComparison.Ordinal));
+            Assert.Contains(expandedTexts, text => text.Contains("120 s clip", StringComparison.Ordinal));
+            Assert.Contains(expandedTexts, text => text.Contains("5 s clip", StringComparison.Ordinal));
+            Assert.Contains(expandedTexts, text => text.Contains("validation acceptance corpus", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(expandedTexts, text => text.Contains("Reference Machine:", StringComparison.Ordinal));
+
+            Assert.False(q8Panel.Visible);
+            Assert.Equal("Details", q8Toggle.Text);
+
+            fp16Toggle.PerformClick();
+
+            Assert.False(fp16Panel.Visible);
+            Assert.Equal("Details", fp16Toggle.Text);
+            Assert.False(q8Panel.Visible);
+            Assert.Equal("Details", q8Toggle.Text);
         });
     }
 
@@ -590,8 +686,10 @@ public sealed class SettingsFormTests
             var progressBar = Assert.Single(SettingsFormTestSupport.Descendants(card).OfType<ProgressBar>());
             var stageLabel = SettingsFormTestSupport.Descendants(card).OfType<Label>()
                 .Single(label => label.Name == "ModelsCardProgressLabel_" + models.Fp16.Id);
-            var cancelButton = Assert.Single(SettingsFormTestSupport.Descendants(card).OfType<Button>());
+            var cancelButton = SettingsFormTestSupport.Descendants(card).OfType<Button>()
+                .Single(button => button.Text == "Cancel");
             Assert.Equal("Cancel", cancelButton.Text);
+            Assert.Equal(new[] { "Cancel" }, ModelCardButtons(card));
             Assert.True(progressBar.Visible);
             Assert.True(stageLabel.Visible);
             Assert.Equal(0, progressBar.Value);
@@ -769,8 +867,18 @@ public sealed class SettingsFormTests
     private static string[] ModelCardButtons(Control card) =>
         SettingsFormTestSupport.Descendants(card)
             .OfType<Button>()
+            .Where(button => !button.Name.StartsWith("ModelsDetailsButton_", StringComparison.Ordinal))
             .Select(button => button.Text)
             .ToArray();
+
+    private static Button ModelDetailsButton(Control card) =>
+        SettingsFormTestSupport.Descendants(card)
+            .OfType<Button>()
+            .Single(button => button.Name.StartsWith("ModelsDetailsButton_", StringComparison.Ordinal));
+
+    private static Control ModelDetailsPanel(Control card) =>
+        SettingsFormTestSupport.Descendants(card)
+            .Single(control => control.Name.StartsWith("ModelsDetailsPanel_", StringComparison.Ordinal));
 
     private static int[] ExpectedAppIconPixels(int width, int height)
     {

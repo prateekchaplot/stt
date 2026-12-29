@@ -49,6 +49,14 @@ internal static class SettingsFormTestSupport
             .Where(text => !string.IsNullOrEmpty(text))
             .ToArray();
 
+    public static string[] VisibleTextsIn(Control root) =>
+        new[] { root }
+            .Concat(Descendants(root))
+            .Where(control => control.Visible)
+            .Select(control => control.Text)
+            .Where(text => !string.IsNullOrEmpty(text))
+            .ToArray();
+
     public static void RunOnSta(Action action)
     {
         Exception? failure = null;

@@ -55,6 +55,7 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
     private Label _modelsRestartErrorLabel = null!;
     private Label _modelsReferenceMachineLabel = null!;
     private FlowLayoutPanel _modelsListFlow = null!;
+    private readonly HashSet<string> _expandedModelDetails = new(StringComparer.Ordinal);
     private Label _modelsVadLabel = null!;
     private Label _modelsVadRepairMessageLabel = null!;
     private Button _modelsRepairVadButton = null!;
