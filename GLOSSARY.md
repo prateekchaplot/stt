@@ -32,6 +32,10 @@ _Avoid_: model (bare), checkpoint, engine
 The detected facts about the machine running the app — NVIDIA GPU, total VRAM, free disk, runtime status — used to decide which **Transcription Models** fit. The **Settings Window** presents them once rather than repeating them alongside each **Transcription Model**.
 _Avoid_: laptop specs, system specs, device profile
 
+**Reference Machine**:
+The hardware configuration where a **Transcription Model**'s peak-VRAM and speed measurements were taken. Distinct from the **Hardware Report**, which describes the machine running the app; the **Settings Window** states a shared **Reference Machine** once and labels measurements explicitly when catalog entries differ.
+_Avoid_: test machine, benchmark hardware (ambiguous with the detected machine)
+
 **Insertion**:
 Placing transcribed text into the **Focus App** as if the user had typed it.
 _Avoid_: output, paste (paste is one possible mechanism, not the concept)
