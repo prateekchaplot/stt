@@ -144,8 +144,8 @@ public sealed class SettingsFormTests
             Assert.DoesNotContain("Reference Machine: Machine Alpha", modelsTexts);
             Assert.DoesNotContain("Reference Machine: Machine Beta", modelsTexts);
 
-            var fp16Card = ModelCard(form, "test-fp16");
-            var q8Card = ModelCard(form, "test-q8");
+            var fp16Card = TranscriptionModelCard(form, "test-fp16");
+            var q8Card = TranscriptionModelCard(form, "test-q8");
             Assert.Contains(
                 SettingsFormTestSupport.TextsIn(fp16Card),
                 text => text.StartsWith("Reference Machine: Machine Alpha;", StringComparison.Ordinal));
@@ -159,8 +159,8 @@ public sealed class SettingsFormTests
                 SettingsFormTestSupport.TextsIn(q8Card),
                 text => text.Contains("Machine Alpha", StringComparison.Ordinal));
 
-            ModelDetailsButton(fp16Card).PerformClick();
-            ModelDetailsButton(q8Card).PerformClick();
+            TranscriptionModelDetailsButton(fp16Card).PerformClick();
+            TranscriptionModelDetailsButton(q8Card).PerformClick();
             Assert.Contains(
                 SettingsFormTestSupport.VisibleTextsIn(fp16Card),
                 text => text.StartsWith("Reference Machine: Machine Alpha;", StringComparison.Ordinal));
@@ -184,8 +184,8 @@ public sealed class SettingsFormTests
             form.Show();
             var fp16Id = ModelCatalog.Fp16Entry.Id;
             var q8Id = ModelCatalog.Q8Entry.Id;
-            var fp16Card = ModelCard(form, fp16Id);
-            var q8Card = ModelCard(form, q8Id);
+            var fp16Card = TranscriptionModelCard(form, fp16Id);
+            var q8Card = TranscriptionModelCard(form, q8Id);
             var fp16Texts = SettingsFormTestSupport.VisibleTextsIn(fp16Card);
             var q8Texts = SettingsFormTestSupport.VisibleTextsIn(q8Card);
 
@@ -203,10 +203,10 @@ public sealed class SettingsFormTests
             Assert.Contains(q8Texts, text => text.Contains("RTF 0.032", StringComparison.Ordinal));
             Assert.Contains(q8Texts, text => text.Contains("not measured", StringComparison.Ordinal));
 
-            Assert.Equal("Details", ModelDetailsButton(fp16Card).Text);
-            Assert.Equal("Details", ModelDetailsButton(q8Card).Text);
-            Assert.False(ModelDetailsPanel(fp16Card).Visible);
-            Assert.False(ModelDetailsPanel(q8Card).Visible);
+            Assert.Equal("Details", TranscriptionModelDetailsButton(fp16Card).Text);
+            Assert.Equal("Details", TranscriptionModelDetailsButton(q8Card).Text);
+            Assert.False(TranscriptionModelDetailsPanel(fp16Card).Visible);
+            Assert.False(TranscriptionModelDetailsPanel(q8Card).Visible);
 
             Assert.DoesNotContain(fp16Texts, text => text.Contains("1,624,555,275", StringComparison.Ordinal));
             Assert.DoesNotContain(fp16Texts, text => text.Contains(ModelCatalog.Fp16Entry.Sha256, StringComparison.Ordinal));
@@ -225,12 +225,12 @@ public sealed class SettingsFormTests
         {
             SettingsFormTestSupport.Tabs(form).SelectedTab = SettingsFormTestSupport.Tab(form, "Models");
             form.Show();
-            var fp16Card = ModelCard(form, ModelCatalog.Fp16Entry.Id);
-            var q8Card = ModelCard(form, ModelCatalog.Q8Entry.Id);
-            var fp16Toggle = ModelDetailsButton(fp16Card);
-            var fp16Panel = ModelDetailsPanel(fp16Card);
-            var q8Toggle = ModelDetailsButton(q8Card);
-            var q8Panel = ModelDetailsPanel(q8Card);
+            var fp16Card = TranscriptionModelCard(form, ModelCatalog.Fp16Entry.Id);
+            var q8Card = TranscriptionModelCard(form, ModelCatalog.Q8Entry.Id);
+            var fp16Toggle = TranscriptionModelDetailsButton(fp16Card);
+            var fp16Panel = TranscriptionModelDetailsPanel(fp16Card);
+            var q8Toggle = TranscriptionModelDetailsButton(q8Card);
+            var q8Panel = TranscriptionModelDetailsPanel(q8Card);
 
             fp16Toggle.PerformClick();
 
@@ -266,10 +266,10 @@ public sealed class SettingsFormTests
         {
             SettingsFormTestSupport.WithForm(settings, models, form =>
             {
-                var fp16Card = ModelCard(form, models.Fp16.Id);
-                var q8Card = ModelCard(form, models.Q8.Id);
-                Assert.Equal(new[] { "Download" }, ModelCardButtons(fp16Card));
-                Assert.Equal(new[] { "Download" }, ModelCardButtons(q8Card));
+                var fp16Card = TranscriptionModelCard(form, models.Fp16.Id);
+                var q8Card = TranscriptionModelCard(form, models.Q8.Id);
+                Assert.Equal(new[] { "Download" }, TranscriptionModelCardButtons(fp16Card));
+                Assert.Equal(new[] { "Download" }, TranscriptionModelCardButtons(q8Card));
                 Assert.Contains("Status: Not installed", SettingsFormTestSupport.TextsIn(fp16Card));
             });
         }
@@ -283,8 +283,8 @@ public sealed class SettingsFormTests
 
             SettingsFormTestSupport.WithForm(settings, models, form =>
             {
-                var q8Card = ModelCard(form, models.Q8.Id);
-                Assert.Equal(new[] { "Retry download", "Delete" }, ModelCardButtons(q8Card));
+                var q8Card = TranscriptionModelCard(form, models.Q8.Id);
+                Assert.Equal(new[] { "Retry download", "Delete" }, TranscriptionModelCardButtons(q8Card));
                 Assert.Contains("Status: Partially downloaded", SettingsFormTestSupport.TextsIn(q8Card));
             });
         }
@@ -299,11 +299,11 @@ public sealed class SettingsFormTests
 
             SettingsFormTestSupport.WithForm(settings, models, form =>
             {
-                var fp16Card = ModelCard(form, models.Fp16.Id);
-                var q8Card = ModelCard(form, models.Q8.Id);
-                Assert.Empty(ModelCardButtons(fp16Card));
+                var fp16Card = TranscriptionModelCard(form, models.Fp16.Id);
+                var q8Card = TranscriptionModelCard(form, models.Q8.Id);
+                Assert.Empty(TranscriptionModelCardButtons(fp16Card));
                 Assert.Contains("Status: Active", SettingsFormTestSupport.TextsIn(fp16Card));
-                Assert.Equal(new[] { "Use", "Delete" }, ModelCardButtons(q8Card));
+                Assert.Equal(new[] { "Use", "Delete" }, TranscriptionModelCardButtons(q8Card));
                 Assert.Contains("Status: Installed", SettingsFormTestSupport.TextsIn(q8Card));
 
                 var modelsTab = SettingsFormTestSupport.Tab(form, "Models");
@@ -322,10 +322,10 @@ public sealed class SettingsFormTests
         {
             SettingsFormTestSupport.WithForm(settings, models, form =>
             {
-                var fp16Card = ModelCard(form, models.Fp16.Id);
-                var q8Card = ModelCard(form, models.Q8.Id);
-                Assert.Empty(ModelCardButtons(fp16Card));
-                Assert.Empty(ModelCardButtons(q8Card));
+                var fp16Card = TranscriptionModelCard(form, models.Fp16.Id);
+                var q8Card = TranscriptionModelCard(form, models.Q8.Id);
+                Assert.Empty(TranscriptionModelCardButtons(fp16Card));
+                Assert.Empty(TranscriptionModelCardButtons(q8Card));
                 Assert.Contains(
                     SettingsFormTestSupport.TextsIn(fp16Card),
                     text => text.StartsWith("Status: ", StringComparison.Ordinal) &&
@@ -343,10 +343,10 @@ public sealed class SettingsFormTests
 
             SettingsFormTestSupport.WithForm(settings, models, form =>
             {
-                var activeCard = ModelCard(form, models.Fp16.Id);
-                var partialCard = ModelCard(form, models.Q8.Id);
-                Assert.Empty(ModelCardButtons(activeCard));
-                Assert.Equal(new[] { "Delete" }, ModelCardButtons(partialCard));
+                var activeCard = TranscriptionModelCard(form, models.Fp16.Id);
+                var partialCard = TranscriptionModelCard(form, models.Q8.Id);
+                Assert.Empty(TranscriptionModelCardButtons(activeCard));
+                Assert.Equal(new[] { "Delete" }, TranscriptionModelCardButtons(partialCard));
             });
         }
     }
@@ -594,8 +594,8 @@ public sealed class SettingsFormTests
             Assert.NotNull(form.Icon);
 
             using var actualBitmap = form.Icon!.ToBitmap();
-            var actualPixels = ArgbPixels(actualBitmap);
-            Assert.Equal(ExpectedAppIconPixels(form.Icon.Width, form.Icon.Height), actualPixels);
+            var actualPixels = IconTestSupport.ArgbPixels(actualBitmap);
+            Assert.Equal(IconTestSupport.ExpectedAppIconPixels(form.Icon.Width, form.Icon.Height), actualPixels);
             Assert.Contains(Color.FromArgb(0x4C, 0x56, 0x6A).ToArgb(), actualPixels);
             Assert.Contains(Color.White.ToArgb(), actualPixels);
 
@@ -603,7 +603,7 @@ public sealed class SettingsFormTests
             if (defaultForm.Icon is { } defaultIcon)
             {
                 using var defaultBitmap = defaultIcon.ToBitmap();
-                Assert.NotEqual(ArgbPixels(defaultBitmap), actualPixels);
+                Assert.NotEqual(IconTestSupport.ArgbPixels(defaultBitmap), actualPixels);
             }
         });
     }
@@ -640,7 +640,7 @@ public sealed class SettingsFormTests
                 {
                     dialogIconSize = icon.Size;
                     using var bitmap = icon.ToBitmap();
-                    dialogPixels = ArgbPixels(bitmap);
+                    dialogPixels = IconTestSupport.ArgbPixels(bitmap);
                 }
 
                 dialog.DialogResult = DialogResult.Cancel;
@@ -656,7 +656,7 @@ public sealed class SettingsFormTests
             Assert.NotNull(dialogIconSize);
             Assert.NotNull(dialogPixels);
             Assert.Equal(
-                ExpectedAppIconPixels(dialogIconSize!.Value.Width, dialogIconSize.Value.Height),
+                IconTestSupport.ExpectedAppIconPixels(dialogIconSize!.Value.Width, dialogIconSize.Value.Height),
                 dialogPixels);
         });
     }
@@ -680,7 +680,7 @@ public sealed class SettingsFormTests
             SettingsFormTestSupport.PumpUntil(() => models.Models.IsDownloadActive);
             SettingsFormTestSupport.PumpEvents();
 
-            var card = ModelCard(form, models.Fp16.Id);
+            var card = TranscriptionModelCard(form, models.Fp16.Id);
             var cardTexts = SettingsFormTestSupport.TextsIn(card);
             Assert.Contains("Status: Downloading", cardTexts);
             var progressBar = Assert.Single(SettingsFormTestSupport.Descendants(card).OfType<ProgressBar>());
@@ -689,18 +689,18 @@ public sealed class SettingsFormTests
             var cancelButton = SettingsFormTestSupport.Descendants(card).OfType<Button>()
                 .Single(button => button.Text == "Cancel");
             Assert.Equal("Cancel", cancelButton.Text);
-            Assert.Equal(new[] { "Cancel" }, ModelCardButtons(card));
+            Assert.Equal(new[] { "Cancel" }, TranscriptionModelCardButtons(card));
             Assert.True(progressBar.Visible);
             Assert.True(stageLabel.Visible);
             Assert.Equal(0, progressBar.Value);
-            Assert.DoesNotContain(ModelCardButtons(card), text => text is "Download" or "Use" or "Delete");
-            Assert.Empty(ModelCardButtons(ModelCard(form, models.Q8.Id)));
+            Assert.DoesNotContain(TranscriptionModelCardButtons(card), text => text is "Download" or "Use" or "Delete");
+            Assert.Empty(TranscriptionModelCardButtons(TranscriptionModelCard(form, models.Q8.Id)));
 
             gate.SetResult(new BlockingDownloadStream(models.ContentFor(models.Fp16)[..1]));
             SettingsFormTestSupport.PumpUntil(() => progressBar.Value > 0);
             SettingsFormTestSupport.PumpEvents();
 
-            Assert.Same(card, ModelCard(form, models.Fp16.Id));
+            Assert.Same(card, TranscriptionModelCard(form, models.Fp16.Id));
             Assert.Same(progressBar, SettingsFormTestSupport.Descendants(card).OfType<ProgressBar>().Single());
             Assert.Same(
                 stageLabel,
@@ -713,11 +713,11 @@ public sealed class SettingsFormTests
             SettingsFormTestSupport.PumpUntil(() => download.IsCompleted && !models.Models.IsDownloadActive);
             SettingsFormTestSupport.PumpEvents();
 
-            var failedCard = ModelCard(form, models.Fp16.Id);
+            var failedCard = TranscriptionModelCard(form, models.Fp16.Id);
             Assert.Contains(
                 SettingsFormTestSupport.TextsIn(failedCard),
                 text => text.Contains("Download cancelled.", StringComparison.Ordinal));
-            Assert.Equal(new[] { "Retry" }, ModelCardButtons(failedCard));
+            Assert.Equal(new[] { "Retry" }, TranscriptionModelCardButtons(failedCard));
             Assert.Empty(SettingsFormTestSupport.Descendants(failedCard).OfType<ProgressBar>());
         });
     }
@@ -808,12 +808,12 @@ public sealed class SettingsFormTests
             SettingsFormTestSupport.PumpUntil(() => download.IsCompleted);
             SettingsFormTestSupport.PumpEvents();
 
-            var failedCard = ModelCard(form, models.Fp16.Id);
+            var failedCard = TranscriptionModelCard(form, models.Fp16.Id);
             var failedTexts = SettingsFormTestSupport.TextsIn(failedCard);
             Assert.Contains(failedTexts, text => text.Contains("offline", StringComparison.Ordinal));
-            Assert.Equal(new[] { "Retry" }, ModelCardButtons(failedCard));
-            var otherCard = ModelCard(form, models.Q8.Id);
-            Assert.Equal(new[] { "Download" }, ModelCardButtons(otherCard));
+            Assert.Equal(new[] { "Retry" }, TranscriptionModelCardButtons(failedCard));
+            var otherCard = TranscriptionModelCard(form, models.Q8.Id);
+            Assert.Equal(new[] { "Download" }, TranscriptionModelCardButtons(otherCard));
             Assert.DoesNotContain(
                 SettingsFormTestSupport.TextsIn(otherCard),
                 text => text.Contains("offline", StringComparison.Ordinal));
@@ -850,55 +850,33 @@ public sealed class SettingsFormTests
                 models.Models.TranscriptionModels.Single(i => i.Id == models.Fp16.Id).IsInstalled);
             SettingsFormTestSupport.PumpEvents();
 
-            var installedCard = ModelCard(form, models.Fp16.Id);
+            var installedCard = TranscriptionModelCard(form, models.Fp16.Id);
             Assert.Contains("Status: Active", SettingsFormTestSupport.TextsIn(installedCard));
-            Assert.Empty(ModelCardButtons(installedCard));
+            Assert.Empty(TranscriptionModelCardButtons(installedCard));
             Assert.DoesNotContain(
                 SettingsFormTestSupport.TextsIn(installedCard),
                 text => text.Contains("offline", StringComparison.Ordinal));
         });
     }
 
-    private static TableLayoutPanel ModelCard(SettingsForm form, string modelId) =>
+    private static TableLayoutPanel TranscriptionModelCard(SettingsForm form, string transcriptionModelId) =>
         SettingsFormTestSupport.Descendants(SettingsFormTestSupport.Tab(form, "Models"))
             .OfType<TableLayoutPanel>()
-            .Single(card => card.Name == "ModelsCard_" + modelId);
+            .Single(card => card.Name == "ModelsCard_" + transcriptionModelId);
 
-    private static string[] ModelCardButtons(Control card) =>
+    private static string[] TranscriptionModelCardButtons(Control card) =>
         SettingsFormTestSupport.Descendants(card)
             .OfType<Button>()
             .Where(button => !button.Name.StartsWith("ModelsDetailsButton_", StringComparison.Ordinal))
             .Select(button => button.Text)
             .ToArray();
 
-    private static Button ModelDetailsButton(Control card) =>
+    private static Button TranscriptionModelDetailsButton(Control card) =>
         SettingsFormTestSupport.Descendants(card)
             .OfType<Button>()
             .Single(button => button.Name.StartsWith("ModelsDetailsButton_", StringComparison.Ordinal));
 
-    private static Control ModelDetailsPanel(Control card) =>
+    private static Control TranscriptionModelDetailsPanel(Control card) =>
         SettingsFormTestSupport.Descendants(card)
             .Single(control => control.Name.StartsWith("ModelsDetailsPanel_", StringComparison.Ordinal));
-
-    private static int[] ExpectedAppIconPixels(int width, int height)
-    {
-        using var expectedIcon = new Icon(
-            RepoPaths.FilePath("src", "Stt", "app.ico"),
-            new Size(width, height));
-        using var expectedBitmap = expectedIcon.ToBitmap();
-        return ArgbPixels(expectedBitmap);
-    }
-
-    private static int[] ArgbPixels(Bitmap bitmap)
-    {
-        var pixels = new int[bitmap.Width * bitmap.Height];
-        var index = 0;
-        for (var y = 0; y < bitmap.Height; y++)
-        {
-            for (var x = 0; x < bitmap.Width; x++)
-                pixels[index++] = bitmap.GetPixel(x, y).ToArgb();
-        }
-
-        return pixels;
-    }
 }

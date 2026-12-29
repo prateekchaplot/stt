@@ -244,17 +244,16 @@ public sealed partial class SettingsForm
         if (modelId is null)
             return;
 
-        var progressBars = _modelsListFlow.Controls.Find("ModelsCardProgressBar_" + modelId, searchAllChildren: true);
-        if (progressBars.Length > 0 && progressBars[0] is ProgressBar bar)
-            bar.Value = Math.Clamp((int)Math.Round(m.DownloadProgress * 1000), 0, 1000);
-
-        var stageLabels = _modelsListFlow.Controls.Find("ModelsCardProgressLabel_" + modelId, searchAllChildren: true);
-        if (stageLabels.Length > 0 && stageLabels[0] is Label label)
-            label.Text = m.DownloadProgressText;
+        if (_modelsCardProgress.TryGetValue(modelId, out var progress))
+        {
+            progress.Bar.Value = Math.Clamp((int)Math.Round(m.DownloadProgress * 1000), 0, 1000);
+            progress.Stage.Text = m.DownloadProgressText;
+        }
     }
 
     private void RebuildModelCards(ModelsDiagnosticsPresenter m)
     {
+        _modelsCardProgress.Clear();
         _modelsListFlow.SuspendLayout();
         try
         {
@@ -346,6 +345,7 @@ public sealed partial class SettingsForm
                     progressRow.Controls.Add(progressBar);
                     progressRow.Controls.Add(stageLabel);
                     progressRow.Controls.Add(cancel);
+                    _modelsCardProgress[item.Id] = (progressBar, stageLabel);
                     card.Controls.Add(progressRow);
                 }
                 else

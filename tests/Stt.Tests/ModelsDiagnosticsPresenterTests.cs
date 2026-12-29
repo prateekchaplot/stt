@@ -197,7 +197,7 @@ public sealed class ModelsDiagnosticsPresenterTests
     }
 
     [Fact]
-    public void Fitting_not_installed_model_offers_download_only_and_ignores_other_actions()
+    public void Fitting_not_installed_transcription_model_offers_download_only_and_ignores_other_actions()
     {
         using var h = new ModelsDiagnosticsTestHarness();
 
@@ -621,7 +621,7 @@ public sealed class ModelsDiagnosticsPresenterTests
     }
 
     [Fact]
-    public async Task Failed_download_reports_error_and_retry_on_failed_model_card_without_duplicate_download()
+    public async Task Failed_download_reports_error_and_retry_on_failed_transcription_model_card_without_duplicate_download()
     {
         using var h = new ModelsDiagnosticsTestHarness();
         h.Source.Serve(h.Fp16.DownloadUrl, _ => throw new HttpRequestException("offline"));
@@ -785,7 +785,7 @@ public sealed class ModelsDiagnosticsPresenterTests
     }
 
     [Fact]
-    public void Unified_model_items_combine_catalog_and_installed_state_with_contextual_actions()
+    public void Unified_transcription_model_items_combine_catalog_and_installed_state_with_contextual_actions()
     {
         using var h = new ModelsDiagnosticsTestHarness();
         h.InstallModel(h.Fp16);
@@ -820,7 +820,7 @@ public sealed class ModelsDiagnosticsPresenterTests
     }
 
     [Fact]
-    public void Installed_inactive_model_offers_use_and_delete_while_non_fitting_model_hides_use()
+    public void Installed_inactive_transcription_model_offers_use_and_delete_while_non_fitting_transcription_model_hides_use()
     {
         using (var h = new ModelsDiagnosticsTestHarness())
         {
