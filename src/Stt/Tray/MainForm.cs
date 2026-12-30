@@ -9,7 +9,7 @@ public sealed class MainForm : Form
     public MainForm()
     {
         Name = "SttMainForm";
-        Text = "stt";
+        Text = "Murmur";
         ShowInTaskbar = false;
         ShowIcon = false;
         FormBorderStyle = FormBorderStyle.FixedToolWindow;

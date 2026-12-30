@@ -158,7 +158,7 @@ public sealed class SetupStateTests
 
         Assert.Equal(new[] { Stt.Sessions.DictationSessionState.Failed }, feedback.States);
         var notification = Assert.Single(feedback.Notifications);
-        Assert.Equal("stt", notification.Title);
+        Assert.Equal("Murmur", notification.Title);
         Assert.Equal("not set up — open Settings", notification.Message);
         Assert.Equal(Stt.Sessions.SessionNotificationSeverity.Warning, notification.Severity);
 

@@ -109,7 +109,7 @@ public static class ThirdPartyNotices
     public static string RenderText(string? licenseDirectory = null)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("stt - THIRD-PARTY NOTICES");
+        builder.AppendLine("Murmur - THIRD-PARTY NOTICES");
         builder.AppendLine();
         foreach (var notice in All)
         {

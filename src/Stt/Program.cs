@@ -68,7 +68,7 @@ internal static class Program
     {
         var version = AppVersion.Format(typeof(Program).Assembly.GetName().Version);
         var exePath = Environment.ProcessPath ?? Application.ExecutablePath;
-        log.Info($"lifecycle: stt {version} starting; exe={exePath}");
+        log.Info($"lifecycle: Murmur {version} starting; exe={exePath}");
         log.Info($"lifecycle: dataDir={paths.DataDirectory}; logsDir={paths.LogsDirectory}");
         EnsureDataDirectory(paths, log);
 
@@ -186,7 +186,7 @@ internal static class Program
             settings,
             presenter,
             p => new SettingsForm(p, form, modelsDiagnostics),
-            message => tray.ShowNotification("stt", message, ToolTipIcon.Warning),
+            message => tray.ShowNotification("Murmur", message, ToolTipIcon.Warning),
             log);
         var mainClose = new MainFormCloseCoordinator(
             settingsCoordinator,
@@ -290,7 +290,7 @@ internal static class Program
     private static int RunHotkeyRegistrationFailure(TrayIconController tray, Form form, IAppLog log)
     {
         tray.SetState(TrayState.Failed);
-        tray.ShowNotification("stt", "could not register hotkey — exiting", ToolTipIcon.Error);
+        tray.ShowNotification("Murmur", "could not register hotkey — exiting", ToolTipIcon.Error);
         log.Error("hotkey: no combo could be registered; showing tray error and exiting");
         var exitTimer = new System.Windows.Forms.Timer { Interval = 2500 };
         exitTimer.Tick += (_, _) =>
@@ -424,7 +424,7 @@ internal static class Program
     {
         if (!configResult.ConfigInvalid)
             return;
-        tray.ShowNotification("stt", "config invalid — using defaults", ToolTipIcon.Warning);
+        tray.ShowNotification("Murmur", "config invalid — using defaults", ToolTipIcon.Warning);
         log.Info("tray: config invalid notification shown");
     }
 }

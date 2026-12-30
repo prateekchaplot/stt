@@ -17,7 +17,7 @@ public static class SettingsUiMessages
     public const string VocabularySizeWarning =
         "Vocabulary exceeds 1,500 characters — the Transcription Backend may truncate the bias prompt.";
     public const string ResetConfirm =
-        "Reset General settings to defaults (hotkey, autostart, and silence timeout)? " +
+        "Reset General settings to defaults (hotkey, autostart, and silence rule delay)? " +
         "Vocabulary and Transcription Model settings are not changed.";
     public const string UnsavedVocabularyCloseConfirm =
         "Vocabulary changes have not been saved. Close Settings anyway?";
@@ -25,7 +25,7 @@ public static class SettingsUiMessages
         "Vocabulary could not be saved. Close Settings anyway?";
     public const string DownloadCloseConfirm =
         "A Transcription Model download is in progress. Cancel the download and close Settings?";
-    public const string HotkeyRearmFailed = "could not re-arm the Toggle hotkey — restart stt";
+    public const string HotkeyRearmFailed = "could not re-arm the Toggle hotkey — restart Murmur";
     public const string SilenceTimeoutInvalid =
         "silence.timeoutSeconds must be between 0 and 3600 in 0.5 s steps.";
 }

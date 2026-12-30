@@ -221,7 +221,7 @@ public sealed class DictationController : ISessionRuntime, IDisposable, IAsyncDi
                 _captureSession = null;
                 _feedback.SetState(DictationSessionState.Failed);
                 _feedback.ShowNotification(
-                    "stt",
+                    "Murmur",
                     "microphone unavailable — could not start dictation (see log)",
                     SessionNotificationSeverity.Warning);
                 transitioned = true;
@@ -280,7 +280,7 @@ public sealed class DictationController : ISessionRuntime, IDisposable, IAsyncDi
                 _sessionId++;
                 _state = DictationSessionState.Failed;
                 _feedback.SetState(DictationSessionState.Failed);
-                _feedback.ShowNotification("stt", userMessage, SessionNotificationSeverity.Warning);
+                _feedback.ShowNotification("Murmur", userMessage, SessionNotificationSeverity.Warning);
                 transitioned = true;
             }
         }
@@ -456,7 +456,7 @@ public sealed class DictationController : ISessionRuntime, IDisposable, IAsyncDi
 
             _feedback.SetState(DictationSessionState.Failed);
             _feedback.ShowNotification(
-                "stt",
+                "Murmur",
                 "could not load Transcription Model — see log",
                 SessionNotificationSeverity.Warning);
             transitioned = true;
@@ -488,7 +488,7 @@ public sealed class DictationController : ISessionRuntime, IDisposable, IAsyncDi
             _captureSession = null;
             _feedback.SetState(DictationSessionState.Failed);
             _feedback.ShowNotification(
-                "stt",
+                "Murmur",
                 "microphone capture failed — see log",
                 SessionNotificationSeverity.Warning);
             transitioned = true;
@@ -616,7 +616,7 @@ public sealed class DictationController : ISessionRuntime, IDisposable, IAsyncDi
 
             _state = DictationSessionState.Failed;
             _feedback.SetState(DictationSessionState.Failed);
-            _feedback.ShowNotification("stt", userMessage, SessionNotificationSeverity.Warning);
+            _feedback.ShowNotification("Murmur", userMessage, SessionNotificationSeverity.Warning);
             transitioned = true;
         }
 
