@@ -44,7 +44,7 @@ internal sealed class TestRestartCoordinator : IAppRestartCoordinator
 
 internal sealed class ModelsDiagnosticsTestHarness : IDisposable
 {
-    public const string DefaultAppVersion = "1.0.0-test";
+    public const string DefaultAppVersion = "1.1-test";
 
     public ModelsDiagnosticsTestHarness(
         ModelCatalog? catalog = null,

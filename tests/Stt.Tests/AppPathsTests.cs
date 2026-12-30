@@ -7,7 +7,9 @@ public sealed class AppPathsTests
     [Fact]
     public void Paths_live_under_local_app_data_stt_and_not_the_app_folder()
     {
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        if (string.IsNullOrWhiteSpace(localAppData))
+            localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var paths = AppPaths.ForCurrentUser();
 
         Assert.Equal(Path.Combine(localAppData, "stt"), paths.DataDirectory);

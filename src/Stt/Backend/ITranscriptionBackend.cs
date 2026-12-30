@@ -39,7 +39,7 @@ public sealed class TranscriptionModelLoadException : TranscriptionBackendExcept
     }
 }
 
-/// <summary>Engine error mid-pass after a successful model load.</summary>
+/// <summary>Transcription Backend error mid-pass after a successful model load.</summary>
 public sealed class TranscriptionFailedException : TranscriptionBackendException
 {
     public TranscriptionFailedException(string message, Exception? innerException = null)

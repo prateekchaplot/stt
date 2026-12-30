@@ -5,7 +5,7 @@ Builds the private early-release portable zip of stt with bundled CUDA/cuDNN run
 .DESCRIPTION
 Publishes stt self-contained for win-x64, verifies and copies the pinned CUDA 12 / cuDNN 9 runtime
 DLLs from packaging\cuda-runtime.json next to stt.exe (never a driver DLL such as nvcuda.dll),
-copies THIRD-PARTY-NOTICES.txt, the NVIDIA license texts, and README.md, validates the staged
+copies THIRD-PARTY-NOTICES.txt, the NVIDIA license texts, and packaging\README.md (as README.md), validates the staged
 package, and writes dist\stt-<version>-win-x64.zip with a top-level stt-<version>-win-x64 folder.
 
 .PARAMETER CudaRuntimeDirectory
@@ -34,7 +34,7 @@ $manifestPath = Join-Path $repoRoot 'packaging\cuda-runtime.json'
 $noticesSource = Join-Path $repoRoot 'packaging\THIRD-PARTY-NOTICES.txt'
 $cudaEulaSource = Join-Path $repoRoot 'packaging\licenses\NVIDIA-CUDA-EULA.txt'
 $cudnnSlaSource = Join-Path $repoRoot 'packaging\licenses\NVIDIA-cuDNN-SLA.txt'
-$readmeSource = Join-Path $repoRoot 'README.md'
+$readmeSource = Join-Path $repoRoot 'packaging\README.md'
 
 function Fail([string]$Message) {
     throw "package: $Message"

@@ -30,6 +30,12 @@ Windows WASAPI audio capture library (includes NAudio.Asio, NAudio.Core, NAudio.
 Source: https://github.com/naudio/NAudio
 License text: https://github.com/naudio/NAudio/blob/main/LICENSE
 
+Microsoft.Extensions.AI.Abstractions 10.2.0
+License: MIT
+Transitive dependency of Whisper.net 1.9.1 shipped alongside the application.
+Source: https://github.com/dotnet/extensions
+License text: https://licenses.nuget.org/MIT
+
 .NET 10 runtime
 License: MIT
 Self-contained .NET runtime bundled with the win-x64 application.

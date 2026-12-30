@@ -432,12 +432,7 @@ public sealed class InsertionDeliveryTests
     [Fact]
     public void Source_never_references_SetForegroundWindow()
     {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "src", "Stt")))
-            directory = directory.Parent;
-        Assert.NotNull(directory);
-
-        var sourceRoot = Path.Combine(directory!.FullName, "src", "Stt");
+        var sourceRoot = RepoPaths.FilePath("src", "Stt");
         foreach (var file in Directory.GetFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
         {
             var content = File.ReadAllText(file);

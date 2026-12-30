@@ -155,6 +155,7 @@ public sealed class DistributionPackagingTests
         Assert.Contains("THIRD-PARTY-NOTICES.txt", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("NVIDIA-CUDA-EULA.txt", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("NVIDIA-cuDNN-SLA.txt", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("packaging\\README.md", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("README.md", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(".zip", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("CreateFromDirectory", script, StringComparison.OrdinalIgnoreCase);
@@ -176,30 +177,39 @@ public sealed class DistributionPackagingTests
     [Fact]
     public void Readme_documents_private_early_release_requirements_warnings_updates_and_data_survival()
     {
-        var readme = File.ReadAllText(RepoFile("README.md"));
+        var packagedReadme = File.ReadAllText(RepoFile("packaging", "README.md"));
+        var repoReadme = File.ReadAllText(RepoFile("README.md"));
 
-        Assert.Contains("Windows 11", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("x64", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("NVIDIA", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("driver", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("SmartScreen", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Smart App Control", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("unsigned", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("private early release", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("manual update", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("replace", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("app folder", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(@"%LOCALAPPDATA%\stt\", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("package.ps1", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("THIRD-PARTY-NOTICES.txt", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("LICENSE-NVIDIA-CUDA-EULA.txt", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("LICENSE-NVIDIA-CUDNN-SLA.txt", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("installer", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("code signing", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("updater", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("deferred", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("network", readme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("provisioning", readme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Windows 11", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("x64", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("NVIDIA", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("driver", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("SmartScreen", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Smart App Control", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("unsigned", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("private early release", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("manual update", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("replace", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("app folder", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(@"%LOCALAPPDATA%\stt\", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("THIRD-PARTY-NOTICES.txt", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("LICENSE-NVIDIA-CUDA-EULA.txt", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("LICENSE-NVIDIA-CUDNN-SLA.txt", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("installer", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("code signing", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("updater", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("deferred", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("network", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("provisioning", packagedReadme, StringComparison.OrdinalIgnoreCase);
+
+        Assert.DoesNotContain("src/Stt/", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("docs/adr/", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("packaging/", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("package.ps1", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("GLOSSARY.md", packagedReadme, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Contains("package.ps1", repoReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("packaging/README.md", repoReadme, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

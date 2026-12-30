@@ -68,6 +68,14 @@ public static class ThirdPartyNotices
                 "Windows WASAPI audio capture library (includes NAudio.Asio, NAudio.Core, " +
                 "NAudio.Midi, NAudio.Wasapi, NAudio.WinForms, and NAudio.WinMM)."),
         new ThirdPartyNotice(
+            Id: "microsoft-extensions-ai-abstractions",
+            Component: "Microsoft.Extensions.AI.Abstractions 10.2.0",
+            License: "MIT",
+            SourceUrl: "https://github.com/dotnet/extensions",
+            LicenseUrl: "https://licenses.nuget.org/MIT",
+            Notes:
+                "Transitive dependency of Whisper.net 1.9.1 shipped alongside the application."),
+        new ThirdPartyNotice(
             Id: "dotnet-runtime",
             Component: ".NET 10 runtime",
             License: "MIT",

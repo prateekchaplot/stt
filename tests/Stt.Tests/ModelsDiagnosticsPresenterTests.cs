@@ -24,7 +24,7 @@ public sealed class ModelsDiagnosticsPresenterTests
         Assert.Contains("GB", m.FreeDiskText);
         Assert.Contains("CUDA", m.RuntimeStatusText);
         Assert.Contains("available", m.RuntimeStatusText, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("1.0.0-test", m.AppVersionText);
+        Assert.Equal("1.1-test", m.AppVersionText);
         Assert.Contains("test-fp16", m.ActiveModelText);
         Assert.Null(m.GuidanceText);
         Assert.False(m.HasGuidance);

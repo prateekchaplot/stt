@@ -20,7 +20,7 @@ Run and update:
 - Manual update: extract the new zip and replace the old app folder. Runtime data persists outside the app folder in `%LOCALAPPDATA%\stt\`.
 - Ships without an installer, updater, update check, or telemetry.
 
-Package contents beside `stt.exe`: bundled CUDA/cuDNN runtime DLLs, `THIRD-PARTY-NOTICES.txt`, `LICENSE-NVIDIA-CUDA-EULA.txt`, `LICENSE-NVIDIA-CUDNN-SLA.txt`, and this `README.md`.
+Package contents beside `stt.exe`: bundled CUDA/cuDNN runtime DLLs, `THIRD-PARTY-NOTICES.txt`, `LICENSE-NVIDIA-CUDA-EULA.txt`, `LICENSE-NVIDIA-CUDNN-SLA.txt`, and `packaging/README.md` (copied as `README.md`).
 
 ## Runtime data
 
