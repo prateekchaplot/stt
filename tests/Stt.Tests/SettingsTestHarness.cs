@@ -15,9 +15,7 @@ internal sealed class FakeHotkeyRegistrar : IHotkeyRegistrar
 
     public List<string> Attempts { get; } = new();
     public List<string> RegisterAttempts { get; } = new();
-    public List<string> RegisteredHistory { get; } = new();
     public string? Registered { get; private set; }
-    public int ProbeCalls { get; private set; }
     public int UnregisterCalls { get; private set; }
     public bool Disposed { get; private set; }
     public bool RejectRegister { get; set; }
@@ -38,7 +36,6 @@ internal sealed class FakeHotkeyRegistrar : IHotkeyRegistrar
     public bool TryProbe(HotkeyGesture gesture, out int errorCode)
     {
         var label = gesture.ToString();
-        ProbeCalls++;
         Attempts.Add("probe:" + label);
         if (RejectProbe || _unavailable.Contains(label))
         {
@@ -68,7 +65,6 @@ internal sealed class FakeHotkeyRegistrar : IHotkeyRegistrar
         }
 
         Registered = label;
-        RegisteredHistory.Add(label);
         errorCode = 0;
         return true;
     }

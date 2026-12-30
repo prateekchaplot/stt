@@ -136,6 +136,18 @@ foreach ($relative in $requiredStageFiles) {
     }
 }
 
+$excludedStageDirectories = @(
+    'runtimes\vulkan\linux-x64',
+    'runtimes\win-arm64',
+    'runtimes\win-x86'
+)
+
+foreach ($relative in $excludedStageDirectories) {
+    if (Test-Path -LiteralPath (Join-Path $stageDir $relative)) {
+        Fail "staged package contains excluded runtime directory: $relative"
+    }
+}
+
 foreach ($file in Get-ChildItem -LiteralPath $stageDir -Recurse -File) {
     foreach ($forbidden in $forbiddenFiles) {
         if ([string]::Equals($file.Name, [string]$forbidden, [System.StringComparison]::OrdinalIgnoreCase)) {
