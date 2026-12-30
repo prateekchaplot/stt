@@ -5,55 +5,6 @@ namespace Stt.Tests;
 
 public sealed class HotkeyBindingTests
 {
-    private sealed class FakeHotkeyRegistrar : IHotkeyRegistrar
-    {
-        private readonly HashSet<string> _unavailable = new(StringComparer.OrdinalIgnoreCase);
-
-        public List<string> Attempts { get; } = new();
-        public List<string> Registered { get; } = new();
-        public bool Disposed { get; private set; }
-        public event Action? HotkeyPressed;
-
-        public void Fail(string gesture) => _unavailable.Add(gesture);
-
-        public bool TryProbe(HotkeyGesture gesture, out int errorCode)
-        {
-            var label = gesture.ToString();
-            Attempts.Add("probe:" + label);
-            if (_unavailable.Contains(label))
-            {
-                errorCode = 1409; // ERROR_HOTKEY_ALREADY_REGISTERED
-                return false;
-            }
-
-            errorCode = 0;
-            return true;
-        }
-
-        public bool TryRegister(HotkeyGesture gesture, out int errorCode)
-        {
-            var label = gesture.ToString();
-            Attempts.Add(label);
-            if (_unavailable.Contains(label))
-            {
-                errorCode = 1409; // ERROR_HOTKEY_ALREADY_REGISTERED
-                return false;
-            }
-
-            Registered.Add(label);
-            errorCode = 0;
-            return true;
-        }
-
-        public void Unregister()
-        {
-        }
-
-        public void Press() => HotkeyPressed?.Invoke();
-
-        public void Dispose() => Disposed = true;
-    }
-
     [Fact]
     public void Default_configured_hotkey_binds_ctrl_alt_d_first()
     {
@@ -65,7 +16,7 @@ public sealed class HotkeyBindingTests
         Assert.NotNull(result);
         Assert.Equal("Ctrl+Alt+D", result!.ActiveGesture.ToString());
         Assert.False(result.UsedFallback);
-        Assert.Equal(new[] { "Ctrl+Alt+D" }, registrar.Attempts);
+        Assert.Equal(new[] { "Ctrl+Alt+D" }, registrar.RegisterAttempts);
         Assert.True(log.Contains("Ctrl+Alt+D"));
     }
 
@@ -81,7 +32,7 @@ public sealed class HotkeyBindingTests
         Assert.NotNull(result);
         Assert.Equal("Ctrl+Alt+Space", result!.ActiveGesture.ToString());
         Assert.True(result.UsedFallback);
-        Assert.Equal(new[] { "Ctrl+Alt+D", "Ctrl+Alt+Space" }, registrar.Attempts);
+        Assert.Equal(new[] { "Ctrl+Alt+D", "Ctrl+Alt+Space" }, registrar.RegisterAttempts);
         Assert.True(log.Contains("Ctrl+Alt+Space"));
     }
 
@@ -96,7 +47,7 @@ public sealed class HotkeyBindingTests
         var result = HotkeyBinder.Bind(registrar, "Ctrl+Alt+D", log);
 
         Assert.Null(result);
-        Assert.Equal(new[] { "Ctrl+Alt+D", "Ctrl+Alt+Space" }, registrar.Attempts);
+        Assert.Equal(new[] { "Ctrl+Alt+D", "Ctrl+Alt+Space" }, registrar.RegisterAttempts);
         Assert.True(log.Contains("ERROR"));
         Assert.True(log.Contains("hotkey"));
     }
@@ -111,7 +62,7 @@ public sealed class HotkeyBindingTests
 
         Assert.NotNull(result);
         Assert.Equal("Ctrl+Alt+D", result!.ActiveGesture.ToString());
-        Assert.Equal(new[] { "Ctrl+Alt+D" }, registrar.Attempts);
+        Assert.Equal(new[] { "Ctrl+Alt+D" }, registrar.RegisterAttempts);
         Assert.True(log.Contains("unparseable"));
     }
 
@@ -125,7 +76,7 @@ public sealed class HotkeyBindingTests
 
         Assert.NotNull(result);
         Assert.Equal("Ctrl+Shift+K", result!.ActiveGesture.ToString());
-        Assert.Equal(new[] { "Ctrl+Shift+K" }, registrar.Attempts);
+        Assert.Equal(new[] { "Ctrl+Shift+K" }, registrar.RegisterAttempts);
     }
 
     [Fact]
@@ -139,7 +90,7 @@ public sealed class HotkeyBindingTests
         Assert.NotNull(result);
         Assert.Equal("Ctrl+Alt+Space", result!.ActiveGesture.ToString());
         Assert.True(result.UsedFallback);
-        Assert.Equal(new[] { "Ctrl+Shift+K", "Ctrl+Alt+Space" }, registrar.Attempts);
+        Assert.Equal(new[] { "Ctrl+Shift+K", "Ctrl+Alt+Space" }, registrar.RegisterAttempts);
     }
 
     [Fact]

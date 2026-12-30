@@ -91,12 +91,12 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
 
         ConfigStore = new SettingsConfigStore(Paths.ConfigPath, Log);
         var initialConfig = ConfigStore.Load().Config;
-        Registrar = new FakeHotkeyRegistrarUi();
+        Registrar = new FakeHotkeyRegistrar();
         Hotkeys = new ToggleHotkeyManager(Registrar, Log);
         Assert.NotNull(Hotkeys.BindInitial(initialConfig.Hotkey.ToString()));
-        Autostart = new FakeAutostartSyncUi();
+        Autostart = new FakeAutostartSync();
         Restart = new TestRestartCoordinator();
-        Session = new StubSessionRuntimeUi();
+        Session = new StubSessionRuntime();
         VocabStore = new VocabularyStore(Paths.VocabularyPath, Log);
         var vocabulary = VocabStore.Load().Content;
         Saver = new VocabularyAutoSaver(VocabStore, vocabulary, Log, Scheduler);
@@ -152,11 +152,11 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
     public ModelArtifact VadArtifact { get; }
     public HardwareReport Hardware { get; }
     public SettingsConfigStore ConfigStore { get; }
-    public FakeHotkeyRegistrarUi Registrar { get; }
+    public FakeHotkeyRegistrar Registrar { get; }
     public ToggleHotkeyManager Hotkeys { get; }
-    public FakeAutostartSyncUi Autostart { get; }
+    public FakeAutostartSync Autostart { get; }
     public TestRestartCoordinator Restart { get; }
-    public StubSessionRuntimeUi Session { get; }
+    public StubSessionRuntime Session { get; }
     public VocabularyStore VocabStore { get; }
     public ManualVocabularyScheduler Scheduler { get; } = new();
     public VocabularyAutoSaver Saver { get; }

@@ -357,19 +357,19 @@ public sealed class InstalledModelStoreTests
         Func<LoadedBackendState?>? loadedBackend = null)
     {
         var initial = ConfigLoader.LoadOrCreate(configStore.ConfigPath, log).Config;
-        var hotkeys = new ToggleHotkeyManager(new FakeHotkeyRegistrarUi(), log);
+        var hotkeys = new ToggleHotkeyManager(new FakeHotkeyRegistrar(), log);
         var vocabStore = new VocabularyStore(paths.VocabularyPath, log);
         var vocab = vocabStore.Load().Content;
         var saver = new VocabularyAutoSaver(vocabStore, vocab, log, new ManualVocabularyScheduler());
         var settings = new SettingsService(
             configStore,
             initial,
-            new StubSessionRuntimeUi(),
+            new StubSessionRuntime(),
             hotkeys,
-            new FakeAutostartSyncUi(),
+            new FakeAutostartSync(),
             @"C:\apps\stt\stt.exe",
             saver,
-            new FakeRestartCoordinatorUi(),
+            new FakeRestartCoordinator(),
             log,
             loadedBackend ?? (() => null));
         return new InstalledModelStore(paths, catalog, settings, log, vadArtifact: vad);
