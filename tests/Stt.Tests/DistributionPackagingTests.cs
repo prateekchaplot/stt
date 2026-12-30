@@ -122,11 +122,11 @@ public sealed class DistributionPackagingTests
             .Elements("Version")
             .Select(element => element.Value.Trim())
             .Single();
-        Assert.Equal("1.1", version);
+        Assert.Equal("1.2", version);
 
         var script = File.ReadAllText(RepoFile("scripts", "package.ps1"));
         Assert.Contains("/Project/PropertyGroup/Version", script);
-        Assert.Contains("stt-$version-win-x64", script);
+        Assert.Contains("murmur-$version-win-x64", script);
 
         var manifest = XDocument.Load(RepoFile("src", "Stt", "app.manifest"));
         var manifestVersion = manifest.Root?
@@ -170,7 +170,7 @@ public sealed class DistributionPackagingTests
 
         Assert.Contains("--self-contained", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("win-x64", script, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(@"C:\Users\prate\apps\stt", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(@"C:\Users\prate\apps\murmur", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("package.ps1", script, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -191,7 +191,7 @@ public sealed class DistributionPackagingTests
         Assert.Contains("manual update", packagedReadme, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("replace", packagedReadme, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("app folder", packagedReadme, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(@"%LOCALAPPDATA%\stt\", packagedReadme, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(@"%LOCALAPPDATA%\murmur\", packagedReadme, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("THIRD-PARTY-NOTICES.txt", packagedReadme, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("LICENSE-NVIDIA-CUDA-EULA.txt", packagedReadme, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("LICENSE-NVIDIA-CUDNN-SLA.txt", packagedReadme, StringComparison.OrdinalIgnoreCase);

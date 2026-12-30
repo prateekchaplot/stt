@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Publishes stt self-contained for win-x64 into the fixed personal app folder.
+Publishes Murmur self-contained for win-x64 into the fixed personal app folder.
 
 .DESCRIPTION
 Developer/personal publish helper targeting the personal install folder.
@@ -9,7 +9,7 @@ licenses, THIRD-PARTY-NOTICES, README), use scripts\package.ps1 instead.
 #>
 param(
     [string]$Configuration = 'Release',
-    [string]$Output = 'C:\Users\prate\apps\stt',
+    [string]$Output = 'C:\Users\prate\apps\murmur',
     [string]$Dotnet = 'C:\Users\prate\.dotnet\dotnet.exe'
 )
 
@@ -25,4 +25,4 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-Write-Host "Published stt to $Output"
+Write-Host "Published Murmur to $Output"

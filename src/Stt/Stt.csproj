@@ -8,9 +8,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>stt</AssemblyName>
+    <AssemblyName>murmur</AssemblyName>
     <RootNamespace>Stt</RootNamespace>
-    <Version>1.1</Version>
+    <Version>1.2</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
