@@ -428,7 +428,7 @@ public sealed class SettingsFormTests
     public void Diagnostics_tab_holds_app_version_folder_actions_and_notices()
     {
         using var settings = new SettingsTestHarness();
-        using var models = new ModelsDiagnosticsTestHarness(appVersion: "1.1");
+        using var models = new ModelsDiagnosticsTestHarness(appVersion: "1.2");
         SettingsFormTestSupport.WithForm(settings, models, form =>
         {
             var diagnosticsTab = SettingsFormTestSupport.Tab(form, "Diagnostics");
@@ -439,8 +439,8 @@ public sealed class SettingsFormTests
                 .Concat(SettingsFormTestSupport.Descendants(diagnosticsTab))
                 .ToArray();
 
-            Assert.Contains("Murmur version: 1.1", diagnosticsTexts);
-            Assert.DoesNotContain(diagnosticsTexts, text => text.Contains("1.1.0", StringComparison.Ordinal));
+            Assert.Contains("Murmur version: 1.2", diagnosticsTexts);
+            Assert.DoesNotContain(diagnosticsTexts, text => text.Contains("1.2.0", StringComparison.Ordinal));
             var dataButton = diagnosticsControls.OfType<Button>().Single(button => button.Text == "Open data folder");
             var logsButton = diagnosticsControls.OfType<Button>().Single(button => button.Text == "Open logs folder");
             Assert.Contains("THIRD-PARTY-NOTICES", diagnosticsTexts);

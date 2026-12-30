@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-Builds the private early-release portable zip of stt with bundled CUDA/cuDNN runtime DLLs and notices.
+Builds the private early-release portable zip of Murmur with bundled CUDA/cuDNN runtime DLLs and notices.
 
 .DESCRIPTION
-Publishes stt self-contained for win-x64, verifies and copies the pinned CUDA 12 / cuDNN 9 runtime
-DLLs from packaging\cuda-runtime.json next to stt.exe (never a driver DLL such as nvcuda.dll),
+Publishes Murmur self-contained for win-x64, verifies and copies the pinned CUDA 12 / cuDNN 9 runtime
+DLLs from packaging\cuda-runtime.json next to murmur.exe (never a driver DLL such as nvcuda.dll),
 copies THIRD-PARTY-NOTICES.txt, the NVIDIA license texts, and packaging\README.md (as README.md), validates the staged
-package, and writes dist\stt-<version>-win-x64.zip with a top-level stt-<version>-win-x64 folder.
+package, and writes dist\murmur-<version>-win-x64.zip with a top-level murmur-<version>-win-x64 folder.
 
 .PARAMETER CudaRuntimeDirectory
 Directory containing the pinned CUDA/cuDNN runtime DLLs. Default C:\Users\prate\cuda12-runtime\bin.
@@ -89,7 +89,7 @@ foreach ($requiredSource in @($noticesSource, $cudaEulaSource, $cudnnSlaSource, 
 }
 
 $distDir = [System.IO.Path]::GetFullPath($DistDirectory)
-$stageName = "stt-$version-win-x64"
+$stageName = "murmur-$version-win-x64"
 $stageDir = Join-Path $distDir $stageName
 $zipPath = Join-Path $distDir "$stageName.zip"
 
@@ -103,7 +103,7 @@ if (Test-Path -LiteralPath $zipPath) {
     Remove-Item -LiteralPath $zipPath -Force
 }
 
-Write-Host "Publishing stt $version self-contained win-x64 to $stageDir"
+Write-Host "Publishing Murmur $version self-contained win-x64 to $stageDir"
 & $Dotnet publish $project -c $Configuration -r win-x64 --self-contained true -o $stageDir
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
@@ -119,8 +119,8 @@ Copy-Item -LiteralPath $cudnnSlaSource -Destination (Join-Path $stageDir 'LICENS
 Copy-Item -LiteralPath $readmeSource -Destination (Join-Path $stageDir 'README.md') -Force
 
 $requiredStageFiles = @(
-    'stt.exe',
-    'stt.dll',
+    'murmur.exe',
+    'murmur.dll',
     'THIRD-PARTY-NOTICES.txt',
     'LICENSE-NVIDIA-CUDA-EULA.txt',
     'LICENSE-NVIDIA-CUDNN-SLA.txt',
