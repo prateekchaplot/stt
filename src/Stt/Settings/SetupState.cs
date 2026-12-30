@@ -44,7 +44,7 @@ public static class SetupStateEvaluator
 {
     /// <summary>
     /// Evaluates setup state. When <paramref name="sileroVadPath"/> is omitted, Silero VAD is
-    /// expected as a sibling of the active model file per the v1 locator convention.
+    /// expected as a sibling of the active model file.
     /// </summary>
     public static SetupState Evaluate(AppConfig config, string? sileroVadPath, HardwareReport? hardware)
     {

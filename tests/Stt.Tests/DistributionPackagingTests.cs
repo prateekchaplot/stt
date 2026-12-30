@@ -7,17 +7,7 @@ namespace Stt.Tests;
 
 public sealed class DistributionPackagingTests
 {
-    private static string RepoRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "stt.slnx")))
-            directory = directory.Parent;
-        Assert.NotNull(directory);
-        return directory!.FullName;
-    }
-
-    private static string RepoFile(params string[] parts) =>
-        Path.Combine(new[] { RepoRoot() }.Concat(parts).ToArray());
+    private static string RepoFile(params string[] parts) => RepoPaths.FilePath(parts);
 
     [Fact]
     public void Cuda_runtime_manifest_pins_required_cuda12_and_cudnn9_runtime_without_driver()
@@ -210,24 +200,6 @@ public sealed class DistributionPackagingTests
         Assert.Contains("deferred", readme, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("network", readme, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("provisioning", readme, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void V1_spec_notes_manual_provisioning_superseded_and_public_install_work_deferred()
-    {
-        var spec = File.ReadAllText(RepoFile(".scratch", "local-dictation", "spec.md"));
-        var limitationsStart = spec.IndexOf("## 10. Known limitations", StringComparison.Ordinal);
-        var limitationsEnd = spec.IndexOf("## 11. Decision traceability", StringComparison.Ordinal);
-        Assert.True(limitationsStart >= 0 && limitationsEnd > limitationsStart);
-        var limitations = spec[limitationsStart..limitationsEnd];
-
-        Assert.Contains("superseded for the distributed build", limitations, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("public", limitations, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("installer", limitations, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("code signing", limitations, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("updater", limitations, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("deferred", limitations, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(".scratch/settings-distribution/spec.md", limitations, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

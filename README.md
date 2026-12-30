@@ -1,72 +1,66 @@
 # Speech To Text
 
-Personal, Windows-only, offline-first hands-free dictation tray app (.NET 10, WinForms, Whisper.net).
-
-Behavior and architecture live in `.scratch/local-dictation/spec.md`; Settings Window, guided Transcription Model provisioning, and distribution rules live in `.scratch/settings-distribution/spec.md`. Decisions are in `docs/adr/`. Domain terms: `GLOSSARY.md`.
+Windows-only, offline-first hands-free dictation tray app (.NET 10, WinForms, Whisper.net). `Ctrl+Alt+D` toggles a **Dictation Session**; tray `Exit` quits; **Settings Window** manages preferences, **Vocabulary**, **Transcription Models**, and diagnostics.
 
 ## Private early release
 
-Private early release: an unsigned portable zip of the self-contained win-x64 app. Not a public release.
+Unsigned portable zip of the self-contained win-x64 app.
 
 Requirements:
 
 - Windows 11 x64.
-- NVIDIA GPU with a compatible NVIDIA display driver installed by the user. The driver (`nvcuda.dll`) is not bundled or installed by stt.
-- No system-wide CUDA runtime or `PATH` setup is required. Version-matched CUDA 12 / cuDNN 9 runtime DLLs (`cudart64_12.dll`, `cublas64_12.dll`, `cublasLt64_12.dll`, and cuDNN 9 runtime DLLs) are bundled with the app.
-- Transcription Model weights and Silero VAD are not bundled. Provisioning is guided in-app from pinned HTTPS URLs with SHA-256 verification per `.scratch/settings-distribution/spec.md` (manual v1 provisioning is superseded for the distributed build). Dictation itself makes no network calls; network access happens only when the user starts a provisioning download.
+- NVIDIA GPU with a compatible NVIDIA display driver (provides `nvcuda.dll`; stt bundles version-matched CUDA 12 / cuDNN 9 runtime DLLs, so no system-wide CUDA install or `PATH` entry is needed).
+- Disk space for in-app **Transcription Model** and Silero VAD **provisioning** (downloaded from pinned HTTPS URLs with SHA-256 verification). Dictation runs offline; network traffic occurs only when you start a provisioning download.
 
-Unsigned build warning: the package is not code signed. Windows SmartScreen and Smart App Control may warn about or block `stt.exe`. For this private early release, allow the app in Windows or use a local build if Smart App Control blocks it. A public per-user installer, code signing, and an in-app updater are deferred.
+Warning: this private early release is unsigned. Windows SmartScreen or Smart App Control may warn or block `stt.exe`; allow it in Windows or run a local build. A public per-user installer, code signing, and an in-app updater are deferred.
 
 Run and update:
 
 - Extract the zip and run `stt.exe` from the extracted app folder.
-- Manual update: extract the new package and replace the old app folder with the new one. Runtime data survives because it lives outside the app folder in `%LOCALAPPDATA%\stt\`.
-- No installer, updater, update check, or telemetry is included.
+- Manual update: extract the new zip and replace the old app folder. Runtime data persists outside the app folder in `%LOCALAPPDATA%\stt\`.
+- Ships without an installer, updater, update check, or telemetry.
 
-The package includes the app and bundled runtime DLLs, `THIRD-PARTY-NOTICES.txt` (OpenAI/whisper.cpp weights, Silero VAD, Whisper.net, whisper.cpp, .NET runtime, NVIDIA CUDA/cuDNN notices), `LICENSE-NVIDIA-CUDA-EULA.txt`, `LICENSE-NVIDIA-CUDNN-SLA.txt`, and this `README.md`.
+Package contents beside `stt.exe`: bundled CUDA/cuDNN runtime DLLs, `THIRD-PARTY-NOTICES.txt`, `LICENSE-NVIDIA-CUDA-EULA.txt`, `LICENSE-NVIDIA-CUDNN-SLA.txt`, and this `README.md`.
 
-## Run, test, and package
+## Runtime data
 
-Prerequisites:
+Stored in `%LOCALAPPDATA%\stt\`, surviving app folder replacement and re-publishes:
 
-- .NET 10 SDK: `C:\Users\prate\.dotnet\dotnet.exe` (the `dotnet` on `PATH` has no SDK).
-- For packaging: CUDA 12 runtime source DLLs (default `C:\Users\prate\cuda12-runtime\bin`; override with `-CudaRuntimeDirectory`). The pinned filenames, sizes, and SHA-256 hashes are in `packaging/cuda-runtime.json`; the package script rejects missing or mismatched DLLs.
-- For running from source or `publish.ps1`: Transcription Model weights in `%LOCALAPPDATA%\stt\models\` (paths, SHA-256s, and URLs in v1 spec §3.5) and CUDA 12 runtime DLLs on `PATH` (v1 spec §3.4). Runtime detection checks app-local DLLs first, then `PATH`, mirroring OS DLL resolution. The portable package bundles the runtime DLLs next to `stt.exe`, replacing the `PATH` requirement.
+- `config.json` — canonical config. The **Settings Window** auto-saves edits; `hotkey`, `autostart`, and `silence.timeoutSeconds` apply live, while **Transcription Model** and **Transcription Backend** changes apply after restart. Hand edits remain supported (restart to apply); defaults write on first run.
+- `vocabulary.txt` — app-owned storage edited through the **Settings Window** Vocabulary tab (auto-saves and applies live). External edits are unsupported and overwritten on the next app save.
+- `models\` — downloaded **Transcription Model** weights and shared Silero VAD sibling.
+- `logs\stt.log` (rotated with `stt.1.log`, `stt.2.log`; ~1 MB × 3) — records operational metadata only; omits transcripts, audio, clipboard contents, and **Vocabulary** term text.
+
+## Build, test, and package
+
+Gotchas:
+
+- Invoke `C:\Users\prate\.dotnet\dotnet.exe`; the `dotnet` on `PATH` has no SDK.
+- `scripts\package.ps1` verifies pinned CUDA 12 / cuDNN 9 DLLs from `C:\Users\prate\cuda12-runtime\bin` (override with `-CudaRuntimeDirectory`), rejects hash mismatches or `nvcuda.dll`, and writes `dist\stt-<version>-win-x64\` and `.zip` (version comes from `src\Stt\Stt.csproj`).
+- Running from source or `scripts\publish.ps1` requires CUDA 12 runtime DLLs on `PATH` (detection checks app-local DLLs first, then `PATH`) and provisioned weights in `%LOCALAPPDATA%\stt\models\`. Runtime pinning forbids silent fallback across backends.
+- Headless smoke tests: launch with `LOCALAPPDATA` and `APPDATA` pointed at temp directories to isolate profile data and autostart shortcuts; close gracefully by posting `WM_CLOSE` to the hidden `stt` window.
 
 ```powershell
 # tests
 C:\Users\prate\.dotnet\dotnet.exe test tests\Stt.Tests\Stt.Tests.csproj
 
-# portable private early-release package: dist\stt-<version>-win-x64\ and dist\stt-<version>-win-x64.zip
+# private early-release portable zip
 powershell -File scripts\package.ps1
 
-# publish to personal app folder C:\Users\prate\apps\stt (unchanged default behavior)
+# personal self-contained publish to C:\Users\prate\apps\stt (no bundled CUDA/notices/licenses)
 powershell -File scripts\publish.ps1
 
 # run from source
 C:\Users\prate\.dotnet\dotnet.exe run --project src\Stt\Stt.csproj
 ```
 
-The portable package command publishes the self-contained win-x64 app, verifies and copies the pinned CUDA/cuDNN runtime DLLs next to `stt.exe`, copies the notices/licenses/README, checks that no NVIDIA driver DLL is present, and writes the zip. The default `publish.ps1` output folder `C:\Users\prate\apps\stt\stt.exe` remains usable for development.
+## Sources of truth
 
-The app runs hidden with a tray icon: `Ctrl+Alt+D` toggles dictation; tray `Exit` quits. For headless smoke tests, close gracefully by posting `WM_CLOSE` to the hidden `stt` window.
+Consult these before editing related behavior or docs:
 
-## Runtime data
-
-Lives in `%LOCALAPPDATA%\stt\` and survives replacing the app folder or re-publishing:
-
-- `config.json` — canonical config; the Settings Window auto-saves general edits and applies safe keys live, while Transcription Model/Transcription Backend changes need a restart. Hand edits remain supported (restart to apply). Defaults are written on first run.
-- `vocabulary.txt` — app-owned; seeded on first run and edited through the Settings Window's Vocabulary tab (auto-saves and applies live). External edits are unsupported and overwritten on the next app save.
-- `logs\stt.log` (+ `stt.1.log`, `stt.2.log`) — rotating Info log, ~1 MB × 3 (v1 spec §4.12). Logs never include transcripts, audio, clipboard contents, or Vocabulary term text.
-- `models\` — Transcription Model weights and Silero VAD (v1 spec §3.5; guided provisioning per `.scratch/settings-distribution/spec.md`).
-- For isolated-profile smoke tests, launch `stt.exe` with `LOCALAPPDATA` and `APPDATA` set to temporary directories; runtime data then stays under `<temp>\stt\` and autostart shortcuts under the isolated `APPDATA`.
-
-Validation evidence for the Settings Window and private early-release packaging lives in `.scratch/settings-distribution/validation/` (final verification: `08-final-verification.md`, `09-code-review-fixes.md`; manual checklist/sign-off: `manual-winforms-checklist-08.md`, `10-manual-winforms-signoff.md`).
-
-## Layout
-
-- `src/Stt/` — tray app shell, config, audio, backend, clipboard/insertion, sessions, Transcription Model catalog, hardware detection, notices.
-- `tests/Stt.Tests/` — headless xUnit tests.
-- `scripts/package.ps1` — private early-release portable zip packaging.
-- `scripts/publish.ps1` — personal publish helper.
-- `packaging/` — pinned CUDA/cuDNN runtime manifest, `THIRD-PARTY-NOTICES.txt`, and NVIDIA license texts.
+- `GLOSSARY.md` — canonical domain terms to use in code, UI, and docs.
+- `docs/adr/` — architecture decisions: bundled CUDA + in-app provisioning (`0001`), file-backed auto-save **Settings Window** (`0002`), static hardware-aware **Transcription Model** catalog (`0003`).
+- `src/Stt/Models/ModelCatalog.cs` & `src/Stt/Models/ModelArtifacts.cs` — pinned **Transcription Model** and Silero VAD URLs, sizes, SHA-256s, and reference measurements.
+- `packaging/cuda-runtime.json` — pinned CUDA 12 / cuDNN 9 DLLs, sizes, SHA-256s, and forbidden driver list.
+- `src/Stt/Notices/ThirdPartyNotices.cs` — canonical notices manifest; keep `packaging/THIRD-PARTY-NOTICES.txt` identical (enforced by test).
+- `src/Stt/Config/AppConfig.cs` — default config values and runtime names.

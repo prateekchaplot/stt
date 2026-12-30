@@ -3,8 +3,8 @@ namespace Stt.Logging;
 public interface IAppLog
 {
     /// <summary>
-    /// Privacy boundary (spec §7): events, timings, model/backend state, and exceptions only.
-    /// Never pass transcript text, audio data, or clipboard contents.
+    /// Privacy boundary: events, timings, model/backend state, and exceptions only.
+    /// Never pass transcript text, audio data, clipboard contents, or Vocabulary term text.
     /// </summary>
     void Info(string message);
 

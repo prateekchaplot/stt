@@ -59,6 +59,15 @@ public static class ThirdPartyNotices
             LicenseUrl: "https://github.com/ggerganov/whisper.cpp/blob/master/LICENSE",
             Notes: "Native Whisper inference library wrapped by Whisper.net."),
         new ThirdPartyNotice(
+            Id: "naudio",
+            Component: "NAudio 2.2.1",
+            License: "MIT",
+            SourceUrl: "https://github.com/naudio/NAudio",
+            LicenseUrl: "https://github.com/naudio/NAudio/blob/main/LICENSE",
+            Notes:
+                "Windows WASAPI audio capture library (includes NAudio.Asio, NAudio.Core, " +
+                "NAudio.Midi, NAudio.Wasapi, NAudio.WinForms, and NAudio.WinMM)."),
+        new ThirdPartyNotice(
             Id: "dotnet-runtime",
             Component: ".NET 10 runtime",
             License: "MIT",

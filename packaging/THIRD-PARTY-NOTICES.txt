@@ -24,6 +24,12 @@ Native Whisper inference library wrapped by Whisper.net.
 Source: https://github.com/ggerganov/whisper.cpp
 License text: https://github.com/ggerganov/whisper.cpp/blob/master/LICENSE
 
+NAudio 2.2.1
+License: MIT
+Windows WASAPI audio capture library (includes NAudio.Asio, NAudio.Core, NAudio.Midi, NAudio.Wasapi, NAudio.WinForms, and NAudio.WinMM).
+Source: https://github.com/naudio/NAudio
+License text: https://github.com/naudio/NAudio/blob/main/LICENSE
+
 .NET 10 runtime
 License: MIT
 Self-contained .NET runtime bundled with the win-x64 application.

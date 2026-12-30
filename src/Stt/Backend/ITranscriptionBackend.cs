@@ -1,7 +1,7 @@
 namespace Stt.Backend;
 
 /// <summary>
-/// Minimal Transcription Backend contract (spec §4.6): one async method plus disposal.
+/// Minimal Transcription Backend contract: one async method plus disposal.
 /// Audio is 16 kHz mono float32 in memory. Cancellation is for shutdown/teardown only.
 /// </summary>
 public interface ITranscriptionBackend : IDisposable
@@ -30,7 +30,7 @@ public abstract class TranscriptionBackendException : Exception
     }
 }
 
-/// <summary>Missing/unreadable model or VAD model, corrupt GGUF, or runtime init failure.</summary>
+/// <summary>Missing/unreadable model or VAD model, corrupt GGML, or runtime init failure.</summary>
 public sealed class TranscriptionModelLoadException : TranscriptionBackendException
 {
     public TranscriptionModelLoadException(string message, Exception? innerException = null)

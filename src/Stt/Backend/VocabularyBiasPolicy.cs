@@ -1,7 +1,7 @@
 namespace Stt.Backend;
 
 /// <summary>
-/// Spec §4.7/§4.8: Vocabulary bias applies WithPrompt plus the carry constant when present;
+/// Vocabulary bias applies WithPrompt plus the carry constant when present;
 /// absent bias leaves default decode. No app-side truncation.
 /// </summary>
 public static class VocabularyBiasPolicy

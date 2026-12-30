@@ -151,17 +151,27 @@ public sealed class VocabularyTests
     [Fact]
     public void Validation_reference_vocabulary_assembles_prompt_matching_harness_format()
     {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, ".scratch")))
-            directory = directory.Parent;
-        Assert.NotNull(directory);
-        var path = Path.Combine(
-            directory!.FullName,
-            ".scratch",
-            "local-dictation",
-            "validation",
-            "references",
-            "vocabulary.txt");
+        using var temp = new TempDirectory();
+        var path = Path.Combine(temp.Path, "vocabulary.txt");
+        File.WriteAllText(
+            path,
+            "# Test Vocabulary for validation. One term per line, exactly as it should be spelled.\n" +
+            "# Comment lines are ignored by the harness (same format as %LOCALAPPDATA%\\stt\\vocabulary.txt).\n" +
+            "Kubernetes\n" +
+            "gRPC\n" +
+            "Redis cache\n" +
+            "WebSocket\n" +
+            "OAuth2\n" +
+            "DATABASE_URL\n" +
+            "Let's Encrypt\n" +
+            "microservices\n" +
+            "read replica\n" +
+            "ingress controller\n" +
+            "Priya Raman\n" +
+            "Mateusz Kowalczyk\n" +
+            "Cloudflare\n" +
+            "HTTPS_PROXY\n" +
+            "ENABLE_ASYNC_V2\n");
 
         var result = VocabularyFile.Load(path, new RecordingLog());
 

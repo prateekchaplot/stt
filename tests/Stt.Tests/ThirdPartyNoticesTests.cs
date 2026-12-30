@@ -11,7 +11,7 @@ public sealed class ThirdPartyNoticesTests
         var ids = notices.Select(n => n.Id).ToArray();
 
         Assert.Equal(ids.Length, ids.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(7, notices.Count);
+        Assert.Equal(8, notices.Count);
         Assert.All(notices, notice =>
         {
             Assert.False(string.IsNullOrWhiteSpace(notice.Id));
@@ -42,6 +42,12 @@ public sealed class ThirdPartyNoticesTests
             n.Id == "whisper-cpp" &&
             n.Component.Contains("whisper.cpp", StringComparison.OrdinalIgnoreCase) &&
             n.SourceUrl.Contains("github.com/ggerganov/whisper.cpp", StringComparison.OrdinalIgnoreCase));
+
+        Assert.Contains(notices, n =>
+            n.Id == "naudio" &&
+            n.Component.Contains("NAudio", StringComparison.OrdinalIgnoreCase) &&
+            n.License.Contains("MIT", StringComparison.OrdinalIgnoreCase) &&
+            n.SourceUrl.Contains("github.com/naudio/NAudio", StringComparison.OrdinalIgnoreCase));
 
         Assert.Contains(notices, n =>
             n.Id == "dotnet-runtime" &&

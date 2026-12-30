@@ -25,7 +25,7 @@ public sealed record ModelArtifact(
 }
 
 /// <summary>
-/// Pinned Silero VAD artifact from v1 spec §3.5. It is a shared sibling of every installed
+/// Pinned Silero VAD artifact. It is a shared sibling of every installed
 /// Transcription Model in the models directory; there is no config key for it.
 /// </summary>
 public static class SileroVadArtifact

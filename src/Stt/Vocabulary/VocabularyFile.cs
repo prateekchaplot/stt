@@ -18,7 +18,7 @@ public sealed record VocabularyContent(
 
 /// <summary>
 /// App-owned Vocabulary storage. Settings edits the full content; comments, order,
-/// and blank lines are preserved as stored. Existing v1 prompt rules stay unchanged.
+/// and blank lines are preserved as stored. Prompt assembly joins terms with commas and a trailing period.
 /// </summary>
 public static class VocabularyFile
 {

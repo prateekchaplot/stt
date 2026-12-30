@@ -1,8 +1,8 @@
 namespace Stt.Tray;
 
 /// <summary>
-/// Hidden main form. The tray icon is the entire v1 UI; the form exists only to own the
-/// WinForms message pump and give the app a closeable handle.
+/// Hidden main form owning the WinForms message pump and a closeable handle.
+/// Visible UI lives in the tray icon and Settings Window.
 /// </summary>
 public sealed class MainForm : Form
 {

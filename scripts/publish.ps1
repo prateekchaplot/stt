@@ -3,7 +3,7 @@
 Publishes stt self-contained for win-x64 into the fixed personal app folder.
 
 .DESCRIPTION
-Developer/personal publish helper. The default output folder keeps this script's v1 behavior.
+Developer/personal publish helper targeting the personal install folder.
 For the distributable private early-release portable zip (bundled CUDA/cuDNN runtime DLLs,
 licenses, THIRD-PARTY-NOTICES, README), use scripts\package.ps1 instead.
 #>
