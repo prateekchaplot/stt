@@ -8,19 +8,28 @@ using Stt.Vocabulary;
 
 namespace Stt.Tests;
 
-internal sealed class FakeHotkeyRegistrarUi : IHotkeyRegistrar
+internal sealed class FakeHotkeyRegistrar : IHotkeyRegistrar
 {
     private readonly HashSet<string> _unavailable = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _registerFailures = new(StringComparer.OrdinalIgnoreCase);
 
     public List<string> Attempts { get; } = new();
+    public List<string> RegisterAttempts { get; } = new();
+    public List<string> RegisteredHistory { get; } = new();
     public string? Registered { get; private set; }
+    public int ProbeCalls { get; private set; }
     public int UnregisterCalls { get; private set; }
     public bool Disposed { get; private set; }
     public bool RejectRegister { get; set; }
     public bool RejectProbe { get; set; }
 
     public event Action? HotkeyPressed;
+
+    public void Fail(string gesture)
+    {
+        FailProbe(gesture);
+        FailRegister(gesture);
+    }
 
     public void FailProbe(string gesture) => _unavailable.Add(gesture);
     public void FailRegister(string gesture) => _registerFailures.Add(gesture);
@@ -29,6 +38,7 @@ internal sealed class FakeHotkeyRegistrarUi : IHotkeyRegistrar
     public bool TryProbe(HotkeyGesture gesture, out int errorCode)
     {
         var label = gesture.ToString();
+        ProbeCalls++;
         Attempts.Add("probe:" + label);
         if (RejectProbe || _unavailable.Contains(label))
         {
@@ -44,6 +54,7 @@ internal sealed class FakeHotkeyRegistrarUi : IHotkeyRegistrar
     {
         var label = gesture.ToString();
         Attempts.Add("register:" + label);
+        RegisterAttempts.Add(label);
         if (Registered is not null)
         {
             UnregisterCalls++;
@@ -57,6 +68,7 @@ internal sealed class FakeHotkeyRegistrarUi : IHotkeyRegistrar
         }
 
         Registered = label;
+        RegisteredHistory.Add(label);
         errorCode = 0;
         return true;
     }
@@ -73,7 +85,7 @@ internal sealed class FakeHotkeyRegistrarUi : IHotkeyRegistrar
     public void Dispose() => Disposed = true;
 }
 
-internal sealed class FakeAutostartSyncUi : IAutostartSync
+internal sealed class FakeAutostartSync : IAutostartSync
 {
     public List<(bool Enabled, string ExePath)> Calls { get; } = new();
     public Func<bool, AutostartSyncResult>? OnSync { get; set; }
@@ -90,13 +102,13 @@ internal sealed class FakeAutostartSyncUi : IAutostartSync
     }
 }
 
-internal sealed class FakeRestartCoordinatorUi : IAppRestartCoordinator
+internal sealed class FakeRestartCoordinator : IAppRestartCoordinator
 {
     public int Calls { get; private set; }
     public void RequestShutdown() => Calls++;
 }
 
-internal sealed class StubSessionRuntimeUi : ISessionRuntime
+internal sealed class StubSessionRuntime : ISessionRuntime
 {
     public DictationSessionState State { get; set; } = DictationSessionState.Idle;
     public List<double> SilenceUpdates { get; } = new();
@@ -143,7 +155,7 @@ internal sealed class SettingsTestHarness : IDisposable
         string? configJson = null,
         string? vocabularyText = null,
         SetupState? setupState = null,
-        StubSessionRuntimeUi? session = null)
+        StubSessionRuntime? session = null)
     {
         Temp = new TempDirectory();
         Log = new RecordingLog();
@@ -151,13 +163,13 @@ internal sealed class SettingsTestHarness : IDisposable
         File.WriteAllText(ConfigPath, configJson ?? ConfigTemplates.DefaultJson);
         Store = new SettingsConfigStore(ConfigPath, Log);
         InitialConfig = Store.Load().Config;
-        Registrar = new FakeHotkeyRegistrarUi();
+        Registrar = new FakeHotkeyRegistrar();
         Hotkeys = new ToggleHotkeyManager(Registrar, Log);
         Assert.NotNull(Hotkeys.BindInitial(InitialConfig.Hotkey.ToString()));
         Registrar.Attempts.Clear();
-        Autostart = new FakeAutostartSyncUi();
-        Restart = new FakeRestartCoordinatorUi();
-        Session = session ?? new StubSessionRuntimeUi();
+        Autostart = new FakeAutostartSync();
+        Restart = new FakeRestartCoordinator();
+        Session = session ?? new StubSessionRuntime();
         VocabPath = Path.Combine(Temp.Path, "vocabulary.txt");
         if (vocabularyText is not null)
             File.WriteAllText(VocabPath, vocabularyText);
@@ -193,11 +205,11 @@ internal sealed class SettingsTestHarness : IDisposable
     public string ConfigPath { get; }
     public SettingsConfigStore Store { get; }
     public AppConfig InitialConfig { get; }
-    public FakeHotkeyRegistrarUi Registrar { get; }
+    public FakeHotkeyRegistrar Registrar { get; }
     public ToggleHotkeyManager Hotkeys { get; }
-    public FakeAutostartSyncUi Autostart { get; }
-    public FakeRestartCoordinatorUi Restart { get; }
-    public StubSessionRuntimeUi Session { get; }
+    public FakeAutostartSync Autostart { get; }
+    public FakeRestartCoordinator Restart { get; }
+    public StubSessionRuntime Session { get; }
     public string VocabPath { get; }
     public VocabularyStore VocabStore { get; }
     public ManualVocabularyScheduler Scheduler { get; } = new();
