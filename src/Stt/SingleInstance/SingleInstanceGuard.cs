@@ -9,8 +9,8 @@ namespace Stt.SingleInstance;
 /// </summary>
 public sealed class SingleInstanceGuard : IDisposable
 {
-    public const string DefaultMutexName = @"Local\SttLocalDictation.Instance";
-    public const string DefaultFlashEventName = @"Local\SttLocalDictation.Flash";
+    public const string DefaultMutexName = @"Local\Murmur.Instance";
+    public const string DefaultFlashEventName = @"Local\Murmur.Flash";
 
     private readonly Mutex? _mutex;
     private readonly EventWaitHandle? _flashEvent;

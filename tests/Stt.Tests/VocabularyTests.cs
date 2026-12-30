@@ -18,6 +18,7 @@ public sealed class VocabularyTests
         var text = File.ReadAllText(path);
         Assert.Contains("#", text);
         Assert.Equal(VocabularyFile.Header, text);
+        Assert.Contains("Managed by Murmur Settings.", text);
         Assert.All(text.Split('\n', StringSplitOptions.RemoveEmptyEntries), line => Assert.StartsWith("#", line));
         Assert.True(log.Contains("vocabulary"));
     }
@@ -156,7 +157,7 @@ public sealed class VocabularyTests
         File.WriteAllText(
             path,
             "# Test Vocabulary for validation. One term per line, exactly as it should be spelled.\n" +
-            "# Comment lines are ignored by the harness (same format as %LOCALAPPDATA%\\stt\\vocabulary.txt).\n" +
+            "# Comment lines are ignored by the harness (same format as %LOCALAPPDATA%\\murmur\\vocabulary.txt).\n" +
             "Kubernetes\n" +
             "gRPC\n" +
             "Redis cache\n" +

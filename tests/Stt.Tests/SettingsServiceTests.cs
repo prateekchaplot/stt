@@ -250,7 +250,7 @@ public sealed class SettingsServiceTests
         using var h = new Harness();
         h.Autostart.OnSync = _ => new AutostartSyncResult(
             AutostartAction.Failed,
-            Path.Combine("Startup", "stt.lnk"),
+            Path.Combine("Startup", "murmur.lnk"),
             new IOException("access denied"));
         var before = File.ReadAllText(h.ConfigPath);
 

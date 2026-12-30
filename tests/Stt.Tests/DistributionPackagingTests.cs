@@ -223,8 +223,8 @@ public sealed class DistributionPackagingTests
     public void Runtime_data_directory_stays_outside_any_app_folder_replacement()
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var paths = AppPaths.ForRoot(Path.Combine(localAppData, "stt"));
-        var appFolder = Path.Combine(localAppData, "apps", "stt");
+        var paths = AppPaths.ForRoot(Path.Combine(localAppData, "murmur"));
+        var appFolder = Path.Combine(localAppData, "apps", "murmur");
 
         Assert.False(paths.DataDirectory.StartsWith(appFolder, StringComparison.OrdinalIgnoreCase));
         Assert.False(paths.ModelsDirectory.StartsWith(appFolder, StringComparison.OrdinalIgnoreCase));

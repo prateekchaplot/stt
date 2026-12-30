@@ -98,7 +98,7 @@ internal sealed class FakeAutostartSync : IAutostartSync
 
         return new AutostartSyncResult(
             enabled ? AutostartAction.Created : AutostartAction.Removed,
-            Path.Combine("Startup", "stt.lnk"));
+            Path.Combine("Startup", "murmur.lnk"));
     }
 }
 
