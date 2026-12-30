@@ -78,7 +78,7 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
         _owner = owner;
 
         Name = "SttSettingsForm";
-        Text = "stt Settings";
+        Text = "Murmur Settings";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(660, 540);
         Size = new Size(820, 700);
@@ -99,7 +99,7 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
         _autostartCheck = new CheckBox
         {
             Name = "AutostartCheckBox",
-            Text = "Start stt when I sign in",
+            Text = "Start Murmur when I sign in",
             AutoSize = true,
         };
         _autostartCheck.CheckedChanged += OnAutostartChanged;
@@ -278,7 +278,7 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
         layout.Controls.Add(_autostartCheck, 1, 2);
         AddErrorRow(layout, _autostartErrorPanel, 3);
 
-        var silenceLabel = new Label { Text = "Silence rule timeout", AutoSize = true, Anchor = AnchorStyles.Left };
+        var silenceLabel = new Label { Text = "Silence rule delay", AutoSize = true, Anchor = AnchorStyles.Left };
         var silencePanel = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -305,7 +305,7 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
             AutoSize = true,
             MaximumSize = new Size(400, 0),
             Margin = new Padding(8, 8, 0, 0),
-            Text = "Resets hotkey, autostart, and silence timeout only. Vocabulary and Transcription Model settings are not changed.",
+            Text = "Resets hotkey, autostart, and silence rule delay only. Vocabulary and Transcription Model settings are not changed.",
             ForeColor = SystemColors.GrayText,
         });
         layout.Controls.Add(resetPanel, 0, 6);
@@ -650,7 +650,7 @@ public sealed partial class SettingsForm : Form, ISettingsWindow
         var result = MessageBox.Show(
             this,
             message,
-            "stt Settings",
+            "Murmur Settings",
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Question,
             MessageBoxDefaultButton.Button2);

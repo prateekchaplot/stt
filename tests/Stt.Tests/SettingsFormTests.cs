@@ -25,6 +25,32 @@ public sealed class SettingsFormTests
     }
 
     [Fact]
+    public void Settings_window_uses_murmur_branding_and_silence_rule_delay_wording()
+    {
+        using var settings = new SettingsTestHarness();
+        using var models = new ModelsDiagnosticsTestHarness();
+        SettingsFormTestSupport.WithForm(settings, models, form =>
+        {
+            Assert.Equal("Murmur Settings", form.Text);
+            var generalTab = SettingsFormTestSupport.Tab(form, "General");
+            var generalTexts = SettingsFormTestSupport.TextsIn(generalTab);
+            var autostart = SettingsFormTestSupport.Descendants(generalTab)
+                .OfType<CheckBox>()
+                .Single(checkBox => checkBox.Name == "AutostartCheckBox");
+
+            Assert.Equal("Start Murmur when I sign in", autostart.Text);
+            Assert.Contains("Silence rule delay", generalTexts);
+            Assert.Contains(
+                "Resets hotkey, autostart, and silence rule delay only. Vocabulary and Transcription Model settings are not changed.",
+                generalTexts);
+            Assert.DoesNotContain(generalTexts, text => text.Contains("timeout", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains("silence rule delay", SettingsUiMessages.ResetConfirm, StringComparison.Ordinal);
+            Assert.DoesNotContain("timeout", SettingsUiMessages.ResetConfirm, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("restart Murmur", SettingsUiMessages.HotkeyRearmFailed, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public void Models_tab_holds_hardware_report_and_one_unified_transcription_models_section_in_order()
     {
         using var settings = new SettingsTestHarness();
@@ -74,7 +100,7 @@ public sealed class SettingsFormTests
 
             Assert.Contains("Silero VAD: missing", modelsTexts);
             Assert.Contains(allModelsControls.OfType<Button>(), button => button.Text == "Repair Silero VAD");
-            var restartButton = allModelsControls.OfType<Button>().Single(button => button.Text == "Restart stt");
+            var restartButton = allModelsControls.OfType<Button>().Single(button => button.Text == "Restart Murmur");
             Assert.False(restartButton.Visible);
 
             Assert.True(
@@ -88,9 +114,9 @@ public sealed class SettingsFormTests
                 Array.IndexOf(modelsTexts, modelsTexts.First(text => text.StartsWith("test-fp16", StringComparison.Ordinal))));
             Assert.True(
                 Array.IndexOf(modelsTexts, "Transcription Models") <
-                Array.IndexOf(modelsTexts, "Restart stt"));
+                Array.IndexOf(modelsTexts, "Restart Murmur"));
 
-            Assert.DoesNotContain(modelsTexts, text => text.StartsWith("stt version:", StringComparison.Ordinal));
+            Assert.DoesNotContain(modelsTexts, text => text.StartsWith("Murmur version:", StringComparison.Ordinal));
             Assert.DoesNotContain("Open data folder", modelsTexts);
             Assert.DoesNotContain("Open logs folder", modelsTexts);
             Assert.DoesNotContain("THIRD-PARTY-NOTICES", modelsTexts);
@@ -101,7 +127,7 @@ public sealed class SettingsFormTests
             Assert.DoesNotContain("Transcription Models", diagnosticsTexts);
             Assert.DoesNotContain(sharedReference, diagnosticsTexts);
             Assert.DoesNotContain("Silero VAD: missing", diagnosticsTexts);
-            Assert.DoesNotContain("Restart stt", diagnosticsTexts);
+            Assert.DoesNotContain("Restart Murmur", diagnosticsTexts);
             Assert.Empty(SettingsFormTestSupport.Descendants(diagnosticsTab).OfType<ProgressBar>());
         });
     }
@@ -413,21 +439,21 @@ public sealed class SettingsFormTests
                 .Concat(SettingsFormTestSupport.Descendants(diagnosticsTab))
                 .ToArray();
 
-            Assert.Contains("stt version: 1.1", diagnosticsTexts);
+            Assert.Contains("Murmur version: 1.1", diagnosticsTexts);
             Assert.DoesNotContain(diagnosticsTexts, text => text.Contains("1.1.0", StringComparison.Ordinal));
             var dataButton = diagnosticsControls.OfType<Button>().Single(button => button.Text == "Open data folder");
             var logsButton = diagnosticsControls.OfType<Button>().Single(button => button.Text == "Open logs folder");
             Assert.Contains("THIRD-PARTY-NOTICES", diagnosticsTexts);
 
             var notices = diagnosticsControls.OfType<TextBox>().Single(textBox => textBox.ReadOnly && textBox.Multiline);
-            Assert.Contains("stt - THIRD-PARTY NOTICES", notices.Text);
+            Assert.Contains("Murmur - THIRD-PARTY NOTICES", notices.Text);
             Assert.Contains("Silero VAD", notices.Text);
 
             Assert.DoesNotContain(diagnosticsTexts, text => text.StartsWith("NVIDIA GPU:", StringComparison.Ordinal));
             Assert.DoesNotContain(diagnosticsTexts, text => text.StartsWith("Total VRAM:", StringComparison.Ordinal));
             Assert.DoesNotContain(diagnosticsTexts, text => text.StartsWith("Active Transcription Model:", StringComparison.Ordinal));
 
-            Assert.DoesNotContain(modelsTexts, text => text.StartsWith("stt version:", StringComparison.Ordinal));
+            Assert.DoesNotContain(modelsTexts, text => text.StartsWith("Murmur version:", StringComparison.Ordinal));
             Assert.DoesNotContain("THIRD-PARTY-NOTICES", modelsTexts);
             Assert.DoesNotContain(
                 SettingsFormTestSupport.Descendants(modelsTab).OfType<Button>(),
@@ -470,8 +496,8 @@ public sealed class SettingsFormTests
             var modelsTexts = SettingsFormTestSupport.TextsIn(SettingsFormTestSupport.Tab(form, "Models"));
             var diagnosticsTexts = SettingsFormTestSupport.TextsIn(SettingsFormTestSupport.Tab(form, "Diagnostics"));
 
-            Assert.Contains("Restart stt to use the new Transcription Model.", modelsTexts);
-            Assert.Contains("test-q8 is now the active Transcription Model. Restart stt to use it.", modelsTexts);
+            Assert.Contains("Restart Murmur to use the new Transcription Model.", modelsTexts);
+            Assert.Contains("test-q8 is now the active Transcription Model. Restart Murmur to use it.", modelsTexts);
             Assert.Contains("Unknown Transcription Model.", modelsTexts);
             Assert.Contains(
                 modelsTexts,
@@ -479,13 +505,13 @@ public sealed class SettingsFormTests
 
             var restartButton = SettingsFormTestSupport.Descendants(SettingsFormTestSupport.Tab(form, "Models"))
                 .OfType<Button>()
-                .Single(button => button.Text == "Restart stt");
+                .Single(button => button.Text == "Restart Murmur");
             Assert.True(restartButton.Enabled);
 
-            var restartIndex = Array.IndexOf(modelsTexts, "Restart stt");
-            var restartNoticeIndex = Array.IndexOf(modelsTexts, "Restart stt to use the new Transcription Model.");
+            var restartIndex = Array.IndexOf(modelsTexts, "Restart Murmur");
+            var restartNoticeIndex = Array.IndexOf(modelsTexts, "Restart Murmur to use the new Transcription Model.");
             var firstCardIndex = Array.IndexOf(modelsTexts, modelsTexts.First(text => text.StartsWith("test-fp16", StringComparison.Ordinal)));
-            var statusIndex = Array.IndexOf(modelsTexts, "test-q8 is now the active Transcription Model. Restart stt to use it.");
+            var statusIndex = Array.IndexOf(modelsTexts, "test-q8 is now the active Transcription Model. Restart Murmur to use it.");
             var vadIndex = Array.IndexOf(modelsTexts, modelsTexts.First(text => text.StartsWith("Silero VAD:", StringComparison.Ordinal)));
             Assert.True(Array.IndexOf(modelsTexts, "Transcription Models") < restartNoticeIndex);
             Assert.True(restartNoticeIndex < restartIndex);
@@ -497,7 +523,7 @@ public sealed class SettingsFormTests
                 modelsTexts,
                 modelsTexts.Single(text => text.StartsWith("The active or loaded Transcription Model cannot be deleted.", StringComparison.Ordinal))) > statusIndex);
 
-            Assert.DoesNotContain("Restart stt to use the new Transcription Model.", diagnosticsTexts);
+            Assert.DoesNotContain("Restart Murmur to use the new Transcription Model.", diagnosticsTexts);
             Assert.DoesNotContain("Unknown Transcription Model.", diagnosticsTexts);
         });
     }
@@ -739,7 +765,7 @@ public sealed class SettingsFormTests
             var restartLabel = SettingsFormTestSupport.Descendants(modelsTab).OfType<Label>()
                 .Single(label => label.Name == "ModelsRestartRequiredLabel");
             var restartButton = SettingsFormTestSupport.Descendants(modelsTab).OfType<Button>()
-                .Single(button => button.Text == "Restart stt");
+                .Single(button => button.Text == "Restart Murmur");
             var listFlow = SettingsFormTestSupport.Descendants(modelsTab).OfType<FlowLayoutPanel>()
                 .Single(panel => panel.Name == "ModelsListFlow");
 
@@ -753,7 +779,7 @@ public sealed class SettingsFormTests
             Assert.True(restartLabel.Visible);
             Assert.True(restartButton.Visible);
             Assert.True(restartButton.Enabled);
-            Assert.Equal("Restart stt to use the new Transcription Model.", restartLabel.Text);
+            Assert.Equal("Restart Murmur to use the new Transcription Model.", restartLabel.Text);
             var controls = listFlow.Parent!.Controls.Cast<Control>().ToList();
             var labelIndex = controls.IndexOf(restartLabel);
             var buttonIndex = controls.IndexOf(restartButton);

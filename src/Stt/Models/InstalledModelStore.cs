@@ -268,7 +268,7 @@ public sealed class InstalledModelStore
                     targetPath,
                     restartRequired,
                     write.ConfigResult,
-                    restartRequired ? "Restart stt to use the new Transcription Model." : null);
+                    restartRequired ? "Restart Murmur to use the new Transcription Model." : null);
             }
             case SettingsApplyStatus.ConfigConflict:
                 return new ModelActivationResult(

@@ -125,7 +125,7 @@ public sealed class SetupToggleGate
 
         feedback.SetState(Stt.Sessions.DictationSessionState.Failed);
         feedback.ShowNotification(
-            "stt",
+            "Murmur",
             _gate.ToggleRefusalMessage,
             Stt.Sessions.SessionNotificationSeverity.Warning);
         return true;

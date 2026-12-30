@@ -3,9 +3,9 @@ namespace Stt.Hardware;
 public sealed class HardwareDetector
 {
     public const string NoNvidiaGpuGuidance =
-        "stt requires a Windows 11 x64 PC with an NVIDIA GPU and a compatible NVIDIA driver. " +
+        "Murmur requires a Windows 11 x64 PC with an NVIDIA GPU and a compatible NVIDIA driver. " +
         "No NVIDIA GPU was detected. Install or update the NVIDIA graphics driver, or use a supported machine. " +
-        "stt does not install drivers or a system-wide CUDA runtime.";
+        "Murmur does not install drivers or a system-wide CUDA runtime.";
 
     private readonly IHardwareProbe _probe;
 
@@ -67,7 +67,7 @@ public sealed class HardwareDetector
             supportStatus = HardwareSupportStatus.UnsupportedCudaRuntimeMissing;
             guidance =
                 $"NVIDIA GPU detected ({gpu.Name}), but the bundled CUDA 12 runtime is incomplete " +
-                $"(missing: {string.Join(", ", missing)}). Replace the stt app folder with a complete package. " +
+                $"(missing: {string.Join(", ", missing)}). Replace the Murmur app folder with a complete package. " +
                 "Only the NVIDIA graphics driver is required; do not install a system-wide CUDA runtime.";
         }
         else

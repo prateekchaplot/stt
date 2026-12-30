@@ -1,4 +1,4 @@
-stt - THIRD-PARTY NOTICES
+Murmur - THIRD-PARTY NOTICES
 
 OpenAI Whisper / whisper.cpp Transcription Model weights
 License: MIT (OpenAI Whisper and whisper.cpp)

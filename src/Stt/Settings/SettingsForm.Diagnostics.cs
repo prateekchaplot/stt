@@ -88,7 +88,7 @@ public sealed partial class SettingsForm
 
     private void SyncDiagnosticsFrom(ModelsDiagnosticsPresenter m)
     {
-        _diagnosticsVersionLabel.Text = "stt version: " + m.AppVersionText;
+        _diagnosticsVersionLabel.Text = "Murmur version: " + m.AppVersionText;
         UpdateLabel(_diagnosticsShellErrorLabel, m.ShellError);
 
         var notices = m.NoticesText;
