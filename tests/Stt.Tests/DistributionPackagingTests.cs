@@ -124,17 +124,23 @@ public sealed class DistributionPackagingTests
             .Single();
         Assert.Equal("1.2", version);
 
+        var assemblyName = project.Root?
+            .Elements("PropertyGroup")
+            .Elements("AssemblyName")
+            .Select(element => element.Value.Trim())
+            .Single();
+        Assert.Equal("murmur", assemblyName);
+
         var script = File.ReadAllText(RepoFile("scripts", "package.ps1"));
         Assert.Contains("/Project/PropertyGroup/Version", script);
         Assert.Contains("murmur-$version-win-x64", script);
 
         var manifest = XDocument.Load(RepoFile("src", "Stt", "app.manifest"));
-        var manifestVersion = manifest.Root?
+        var assemblyIdentity = manifest.Root?
             .Elements()
-            .First(element => element.Name.LocalName == "assemblyIdentity")
-            .Attribute("version")?
-            .Value;
-        Assert.Matches(@"^\d+\.\d+\.\d+\.\d+$", manifestVersion);
+            .First(element => element.Name.LocalName == "assemblyIdentity");
+        Assert.Equal("1.2.0.0", assemblyIdentity?.Attribute("version")?.Value);
+        Assert.Equal("murmur.app", assemblyIdentity?.Attribute("name")?.Value);
 
         var assemblyVersion = typeof(Stt.Formatting.AppVersion).Assembly.GetName().Version;
         Assert.NotNull(assemblyVersion);
@@ -149,6 +155,8 @@ public sealed class DistributionPackagingTests
         Assert.True(File.Exists(path), $"missing package script: {path}");
         var script = File.ReadAllText(path);
 
+        Assert.Contains("murmur.exe", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("murmur.dll", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("win-x64", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("--self-contained", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("cuda-runtime.json", script, StringComparison.OrdinalIgnoreCase);
@@ -160,6 +168,10 @@ public sealed class DistributionPackagingTests
         Assert.Contains(".zip", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("CreateFromDirectory", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Get-FileHash", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(@"runtimes\vulkan\linux-x64", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(@"runtimes\win-arm64", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(@"runtimes\win-x86", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("excluded runtime directory", script, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
