@@ -28,7 +28,7 @@ public static class VocabularyFile
 
     public const string Header =
         "# Vocabulary: one term per line, spelled as it should appear in the transcript.\n" +
-        "# Lines starting with # are ignored. Managed by stt Settings.\n";
+        "# Lines starting with # are ignored. Managed by Murmur Settings.\n";
 
     public static VocabularyContent Analyze(string content)
     {

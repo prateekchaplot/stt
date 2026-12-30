@@ -34,7 +34,7 @@ public interface IAutostartSync
 
 public sealed class AutostartManager : IAutostartSync
 {
-    public const string ShortcutFileName = "stt.lnk";
+    public const string ShortcutFileName = "murmur.lnk";
 
     private readonly IShortcutStore _store;
     private readonly string _startupFolder;

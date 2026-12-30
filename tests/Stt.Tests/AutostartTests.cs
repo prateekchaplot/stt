@@ -44,7 +44,7 @@ public sealed class AutostartTests
         var result = manager.Sync(enabled: true, ExePath);
 
         Assert.Equal(AutostartAction.Created, result.Action);
-        Assert.Equal(Path.Combine(temp.Path, "stt.lnk"), manager.ShortcutPath);
+        Assert.Equal(Path.Combine(temp.Path, "murmur.lnk"), manager.ShortcutPath);
         Assert.True(store.Exists(manager.ShortcutPath));
         Assert.Equal(ExePath, store.Read(manager.ShortcutPath)!.TargetPath);
         Assert.Equal(ExeDir, store.Read(manager.ShortcutPath)!.WorkingDirectory);
@@ -154,7 +154,7 @@ public sealed class AutostartTests
     public void Wsh_shortcut_store_creates_reads_and_deletes_a_real_shortcut_in_temp_directory()
     {
         using var temp = new TempDirectory();
-        var shortcutPath = Path.Combine(temp.Path, "stt.lnk");
+        var shortcutPath = Path.Combine(temp.Path, "murmur.lnk");
         var store = new WshShortcutStore();
 
         Assert.False(store.Exists(shortcutPath));
@@ -168,6 +168,19 @@ public sealed class AutostartTests
         Assert.NotNull(read);
         Assert.Equal(ExePath, read!.TargetPath, ignoreCase: true);
         Assert.Equal(ExeDir, read.WorkingDirectory.TrimEnd('\\'), ignoreCase: true);
+
+        var shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+        var shortcut = shell.GetType().InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath })!;
+        try
+        {
+            var description = shortcut.GetType().InvokeMember("Description", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string;
+            Assert.Equal("Murmur local dictation", description);
+        }
+        finally
+        {
+            System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shortcut);
+            System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell);
+        }
 
         store.Delete(shortcutPath);
         Assert.False(store.Exists(shortcutPath));

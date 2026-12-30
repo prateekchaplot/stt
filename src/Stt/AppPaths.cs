@@ -26,7 +26,7 @@ public sealed record AppPaths(
         var localAppData = getEnvironmentVariable("LOCALAPPDATA");
         if (string.IsNullOrWhiteSpace(localAppData))
             localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return ForRoot(Path.Combine(localAppData, "stt"));
+        return ForRoot(Path.Combine(localAppData, "murmur"));
     }
 
     /// <summary>

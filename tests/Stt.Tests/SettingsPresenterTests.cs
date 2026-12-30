@@ -110,7 +110,7 @@ public sealed class SettingsPresenterTests
         using var h = new SettingsTestHarness();
         h.Autostart.OnSync = _ => new Stt.Autostart.AutostartSyncResult(
             Stt.Autostart.AutostartAction.Failed,
-            Path.Combine("Startup", "stt.lnk"),
+            Path.Combine("Startup", "murmur.lnk"),
             new IOException("denied"));
 
         var failed = h.Presenter.SetAutostart(false);

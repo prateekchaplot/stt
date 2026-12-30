@@ -8,9 +8,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>stt</AssemblyName>
+    <AssemblyName>murmur</AssemblyName>
     <RootNamespace>Stt</RootNamespace>
-    <Version>1.1</Version>
+    <Version>1.2</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
@@ -26,5 +26,16 @@
     <PackageReference Include="Whisper.net.Runtime.Cuda12.Windows" Version="1.9.1" />
     <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.1" />
   </ItemGroup>
+
+  <Target Name="RemoveUnusedNativeRuntimes"
+          BeforeTargets="AssignTargetPaths;GetCopyToOutputDirectoryItems;ComputeFilesToPublish">
+    <ItemGroup>
+      <_UnusedNativeRuntimes Include="@(None)"
+                             Condition="$([System.String]::Copy('%(None.TargetPath)').Replace('\', '/').StartsWith('runtimes/vulkan/linux-x64/', System.StringComparison.OrdinalIgnoreCase))
+                                        or $([System.String]::Copy('%(None.TargetPath)').Replace('\', '/').StartsWith('runtimes/win-arm64/', System.StringComparison.OrdinalIgnoreCase))
+                                        or $([System.String]::Copy('%(None.TargetPath)').Replace('\', '/').StartsWith('runtimes/win-x86/', System.StringComparison.OrdinalIgnoreCase))" />
+      <None Remove="@(_UnusedNativeRuntimes)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

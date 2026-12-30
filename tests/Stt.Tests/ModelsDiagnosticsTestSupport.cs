@@ -91,12 +91,12 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
 
         ConfigStore = new SettingsConfigStore(Paths.ConfigPath, Log);
         var initialConfig = ConfigStore.Load().Config;
-        Registrar = new FakeHotkeyRegistrarUi();
+        Registrar = new FakeHotkeyRegistrar();
         Hotkeys = new ToggleHotkeyManager(Registrar, Log);
         Assert.NotNull(Hotkeys.BindInitial(initialConfig.Hotkey.ToString()));
-        Autostart = new FakeAutostartSyncUi();
+        Autostart = new FakeAutostartSync();
         Restart = new TestRestartCoordinator();
-        Session = new StubSessionRuntimeUi();
+        Session = new StubSessionRuntime();
         VocabStore = new VocabularyStore(Paths.VocabularyPath, Log);
         var vocabulary = VocabStore.Load().Content;
         Saver = new VocabularyAutoSaver(VocabStore, vocabulary, Log, Scheduler);
@@ -152,11 +152,11 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
     public ModelArtifact VadArtifact { get; }
     public HardwareReport Hardware { get; }
     public SettingsConfigStore ConfigStore { get; }
-    public FakeHotkeyRegistrarUi Registrar { get; }
+    public FakeHotkeyRegistrar Registrar { get; }
     public ToggleHotkeyManager Hotkeys { get; }
-    public FakeAutostartSyncUi Autostart { get; }
+    public FakeAutostartSync Autostart { get; }
     public TestRestartCoordinator Restart { get; }
-    public StubSessionRuntimeUi Session { get; }
+    public StubSessionRuntime Session { get; }
     public VocabularyStore VocabStore { get; }
     public ManualVocabularyScheduler Scheduler { get; } = new();
     public VocabularyAutoSaver Saver { get; }
@@ -216,7 +216,7 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
         SupportStatus: HardwareSupportStatus.UnsupportedCudaRuntimeMissing,
         Guidance:
             $"NVIDIA GPU detected ({gpuName}), but the bundled CUDA 12 runtime is incomplete " +
-            "(missing: cudart64_12.dll, cudnn64_9.dll). Replace the stt app folder with a complete package. " +
+            "(missing: cudart64_12.dll, cudnn64_9.dll). Replace the Murmur app folder with a complete package. " +
             "Only the NVIDIA graphics driver is required; do not install a system-wide CUDA runtime.");
 
     public AppConfig ReadConfigFile() => ConfigLoader.LoadOrCreate(Paths.ConfigPath, new RecordingLog()).Config;

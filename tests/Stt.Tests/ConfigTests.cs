@@ -9,7 +9,7 @@ public sealed class ConfigTests
         "  \"hotkey\": \"Ctrl+Alt+D\",\n" +
         "  \"beamSize\": 1,\n" +
         "  \"silence\": { \"timeoutSeconds\": 3, \"rmsThreshold\": 0.01 },\n" +
-        "  \"model\":   { \"file\": \"%LOCALAPPDATA%\\\\stt\\\\models\\\\ggml-large-v3-turbo.bin\" },\n" +
+        "  \"model\":   { \"file\": \"%LOCALAPPDATA%\\\\murmur\\\\models\\\\ggml-large-v3-turbo.bin\" },\n" +
         "  \"vad\":     { \"threshold\": 0.5 },\n" +
         "  \"backend\": { \"runtime\": \"cuda\" },\n" +
         "  \"autostart\": true\n" +
@@ -31,9 +31,9 @@ public sealed class ConfigTests
         Assert.Equal(1, result.Config.BeamSize);
         Assert.Equal(3d, result.Config.Silence.TimeoutSeconds);
         Assert.Equal(0.01d, result.Config.Silence.RmsThreshold);
-        Assert.Equal(@"%LOCALAPPDATA%\stt\models\ggml-large-v3-turbo.bin", result.Config.Model.File);
+        Assert.Equal(@"%LOCALAPPDATA%\murmur\models\ggml-large-v3-turbo.bin", result.Config.Model.File);
         Assert.Equal(
-            Environment.ExpandEnvironmentVariables(@"%LOCALAPPDATA%\stt\models\ggml-large-v3-turbo.bin"),
+            Environment.ExpandEnvironmentVariables(@"%LOCALAPPDATA%\murmur\models\ggml-large-v3-turbo.bin"),
             result.Config.ResolveModelPath());
         Assert.Equal(0.5d, result.Config.Vad.Threshold);
         Assert.Equal(BackendRuntime.Cuda, result.Config.Backend.Runtime);
@@ -123,7 +123,7 @@ public sealed class ConfigTests
         Assert.Equal(1, result.Config.BeamSize);
         Assert.Equal(3d, result.Config.Silence.TimeoutSeconds);
         Assert.Equal(0.01d, result.Config.Silence.RmsThreshold);
-        Assert.Equal(@"%LOCALAPPDATA%\stt\models\ggml-large-v3-turbo.bin", result.Config.Model.File);
+        Assert.Equal(@"%LOCALAPPDATA%\murmur\models\ggml-large-v3-turbo.bin", result.Config.Model.File);
         Assert.Equal(0.5d, result.Config.Vad.Threshold);
         Assert.Equal(BackendRuntime.Cuda, result.Config.Backend.Runtime);
         Assert.True(result.Config.Autostart);

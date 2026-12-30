@@ -11,101 +11,6 @@ public sealed class SettingsServiceTests
 {
     private const string ExePath = @"C:\apps\stt\stt.exe";
 
-    private sealed class FakeHotkeyRegistrar : IHotkeyRegistrar
-    {
-        private readonly HashSet<string> _unavailable = new(StringComparer.OrdinalIgnoreCase);
-        private readonly HashSet<string> _registerFailures = new(StringComparer.OrdinalIgnoreCase);
-
-        public List<string> Attempts { get; } = new();
-        public string? Registered { get; private set; }
-        public int UnregisterCalls { get; private set; }
-        public bool Disposed { get; private set; }
-        public event Action? HotkeyPressed;
-
-        public void FailProbe(string gesture) => _unavailable.Add(gesture);
-        public void FailRegister(string gesture) => _registerFailures.Add(gesture);
-        public void Press() => HotkeyPressed?.Invoke();
-
-        public bool TryProbe(HotkeyGesture gesture, out int errorCode)
-        {
-            var label = gesture.ToString();
-            Attempts.Add("probe:" + label);
-            if (_unavailable.Contains(label))
-            {
-                errorCode = 1409;
-                return false;
-            }
-
-            errorCode = 0;
-            return true;
-        }
-
-        public bool TryRegister(HotkeyGesture gesture, out int errorCode)
-        {
-            var label = gesture.ToString();
-            Attempts.Add("register:" + label);
-            if (Registered is not null)
-            {
-                UnregisterCalls++;
-                Registered = null;
-            }
-
-            if (_registerFailures.Contains(label))
-            {
-                errorCode = 1409;
-                return false;
-            }
-
-            Registered = label;
-            errorCode = 0;
-            return true;
-        }
-
-        public void Unregister()
-        {
-            if (Registered is not null)
-            {
-                UnregisterCalls++;
-                Registered = null;
-            }
-        }
-
-        public void Dispose() => Disposed = true;
-    }
-
-    private sealed class FakeAutostartSync : IAutostartSync
-    {
-        public List<(bool Enabled, string ExePath)> Calls { get; } = new();
-        public Func<bool, AutostartSyncResult>? OnSync { get; set; }
-
-        public AutostartSyncResult Sync(bool enabled, string exePath)
-        {
-            Calls.Add((enabled, exePath));
-            if (OnSync is not null)
-                return OnSync(enabled);
-
-            return new AutostartSyncResult(
-                enabled ? AutostartAction.Created : AutostartAction.Removed,
-                Path.Combine("Startup", "stt.lnk"));
-        }
-    }
-
-    private sealed class FakeRestartCoordinator : IAppRestartCoordinator
-    {
-        public int Calls { get; private set; }
-        public void RequestShutdown() => Calls++;
-    }
-
-    private sealed class StubSessionRuntime : ISessionRuntime
-    {
-        public DictationSessionState State { get; set; } = DictationSessionState.Idle;
-        public List<double> SilenceUpdates { get; } = new();
-        public List<string?> VocabularyUpdates { get; } = new();
-
-        public void UpdateSilenceTimeoutSeconds(double timeoutSeconds) => SilenceUpdates.Add(timeoutSeconds);
-        public void UpdateVocabularyBias(string? vocabularyBias) => VocabularyUpdates.Add(vocabularyBias);
-    }
-
     private sealed class ControllerHost : IDisposable
     {
         public ControllerHost(AppConfig? config = null, string? vocabularyBias = null)
@@ -345,7 +250,7 @@ public sealed class SettingsServiceTests
         using var h = new Harness();
         h.Autostart.OnSync = _ => new AutostartSyncResult(
             AutostartAction.Failed,
-            Path.Combine("Startup", "stt.lnk"),
+            Path.Combine("Startup", "murmur.lnk"),
             new IOException("access denied"));
         var before = File.ReadAllText(h.ConfigPath);
 

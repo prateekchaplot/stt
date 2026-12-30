@@ -87,7 +87,7 @@ public sealed partial class SettingsForm
         _modelsRestartButton = new Button
         {
             Name = "ModelsRestartButton",
-            Text = "Restart stt",
+            Text = "Restart Murmur",
             AutoSize = true,
         };
         _modelsRestartButton.Click += OnModelsRestartClicked;

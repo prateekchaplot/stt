@@ -7,7 +7,8 @@ public sealed class RotatingFileLogger : IAppLog, IDisposable
 {
     public const long DefaultMaxBytes = 1024 * 1024;
     public const int DefaultMaxFiles = 3;
-    public const string CurrentFileName = "stt.log";
+    private const string FileNamePrefix = "murmur";
+    public const string CurrentFileName = $"{FileNamePrefix}.log";
 
     private readonly object _gate = new();
     private readonly long _maxBytes;
@@ -90,6 +91,8 @@ public sealed class RotatingFileLogger : IAppLog, IDisposable
         }
     }
 
+    private string ArchiveLogPath(int index) => Path.Combine(LogDirectory, $"{FileNamePrefix}.{index}.log");
+
     private void Rotate()
     {
         if (_maxFiles == 1)
@@ -98,18 +101,18 @@ public sealed class RotatingFileLogger : IAppLog, IDisposable
             return;
         }
 
-        var oldest = Path.Combine(LogDirectory, $"stt.{_maxFiles - 1}.log");
+        var oldest = ArchiveLogPath(_maxFiles - 1);
         if (File.Exists(oldest))
             File.Delete(oldest);
 
         for (var index = _maxFiles - 2; index >= 1; index--)
         {
-            var source = Path.Combine(LogDirectory, $"stt.{index}.log");
-            var destination = Path.Combine(LogDirectory, $"stt.{index + 1}.log");
+            var source = ArchiveLogPath(index);
+            var destination = ArchiveLogPath(index + 1);
             if (File.Exists(source))
                 File.Move(source, destination, overwrite: true);
         }
 
-        File.Move(CurrentLogPath, Path.Combine(LogDirectory, "stt.1.log"), overwrite: true);
+        File.Move(CurrentLogPath, ArchiveLogPath(1), overwrite: true);
     }
 }

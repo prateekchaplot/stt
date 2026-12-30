@@ -7,15 +7,15 @@ public sealed class TrayTooltipTests
     [Fact]
     public void Tooltip_states_active_hotkey_and_tray_state()
     {
-        Assert.Equal("stt — idle", TrayIconController.FormatTooltip(TrayState.Idle, null));
+        Assert.Equal("Murmur — idle", TrayIconController.FormatTooltip(TrayState.Idle, null));
         Assert.Equal(
-            "stt — listening (Ctrl+Alt+D)",
+            "Murmur — listening (Ctrl+Alt+D)",
             TrayIconController.FormatTooltip(TrayState.Listening, "Ctrl+Alt+D"));
         Assert.Equal(
-            "stt — transcribing (Ctrl+Alt+Space)",
+            "Murmur — transcribing (Ctrl+Alt+Space)",
             TrayIconController.FormatTooltip(TrayState.Transcribing, "Ctrl+Alt+Space"));
         Assert.Equal(
-            "stt — failed (Ctrl+Shift+K)",
+            "Murmur — failed (Ctrl+Shift+K)",
             TrayIconController.FormatTooltip(TrayState.Failed, "Ctrl+Shift+K"));
     }
 
