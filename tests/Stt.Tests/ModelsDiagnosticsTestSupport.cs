@@ -216,7 +216,7 @@ internal sealed class ModelsDiagnosticsTestHarness : IDisposable
         SupportStatus: HardwareSupportStatus.UnsupportedCudaRuntimeMissing,
         Guidance:
             $"NVIDIA GPU detected ({gpuName}), but the bundled CUDA 12 runtime is incomplete " +
-            "(missing: cudart64_12.dll, cudnn64_9.dll). Replace the stt app folder with a complete package. " +
+            "(missing: cudart64_12.dll, cudnn64_9.dll). Replace the Murmur app folder with a complete package. " +
             "Only the NVIDIA graphics driver is required; do not install a system-wide CUDA runtime.");
 
     public AppConfig ReadConfigFile() => ConfigLoader.LoadOrCreate(Paths.ConfigPath, new RecordingLog()).Config;

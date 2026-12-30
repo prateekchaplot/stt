@@ -430,7 +430,7 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
     public bool RestartRequired => _settings.RestartRequired;
 
     public string? RestartRequiredMessage => RestartRequired
-        ? "Restart stt to use the new Transcription Model."
+        ? "Restart Murmur to use the new Transcription Model."
         : null;
 
     public string? ActivationError
@@ -537,7 +537,7 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
                 _canRetryActivation = false;
                 _lastActivationAttemptId = null;
                 _statusMessage = result.RestartRequired
-                    ? $"{entry.DisplayName} is now the active Transcription Model. Restart stt to use it."
+                    ? $"{entry.DisplayName} is now the active Transcription Model. Restart Murmur to use it."
                     : $"{entry.DisplayName} is now the active Transcription Model.";
             }
             else if (result.Status == ModelActivationStatus.AlreadyActive)
@@ -740,7 +740,7 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (IsDownloadActive)
         {
-            const string message = "Wait for the current download to finish before restarting stt.";
+            const string message = "Wait for the current download to finish before restarting Murmur.";
             lock (_gate)
                 _restartError = message;
             RaiseStateChanged();
@@ -755,7 +755,7 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
                 if (result.Requested)
                 {
                     _restartError = null;
-                    _statusMessage = "Restarting stt...";
+                    _statusMessage = "Restarting Murmur...";
                 }
                 else
                 {
@@ -769,7 +769,7 @@ public sealed partial class ModelsDiagnosticsPresenter : ISettingsDownloadGuard,
         catch (Exception ex)
         {
             _log.Error("models: restart action failed", ex);
-            var message = "Could not restart stt: " + ex.Message + ". Close and reopen stt manually.";
+            var message = "Could not restart Murmur: " + ex.Message + ". Close and reopen Murmur manually.";
             lock (_gate)
                 _restartError = message;
             RaiseStateChanged();

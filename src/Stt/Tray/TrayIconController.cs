@@ -71,7 +71,7 @@ public sealed class TrayIconController : IDisposable
     public static string FormatTooltip(TrayState state, string? hotkey)
     {
         var stateLabel = state.ToString().ToLowerInvariant();
-        var text = $"stt — {stateLabel}";
+        var text = $"Murmur — {stateLabel}";
         if (!string.IsNullOrWhiteSpace(hotkey))
             text += $" ({hotkey})";
         return TruncateTooltip(text);
