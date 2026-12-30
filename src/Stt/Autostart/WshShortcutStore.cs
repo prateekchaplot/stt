@@ -38,7 +38,7 @@ public sealed class WshShortcutStore : IShortcutStore
             var type = shortcut.GetType();
             type.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { target.TargetPath });
             type.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { target.WorkingDirectory });
-            type.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { "stt local dictation" });
+            type.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { "Murmur local dictation" });
             type.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
         }
         finally

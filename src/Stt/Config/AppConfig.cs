@@ -35,7 +35,7 @@ public sealed record AppConfig
     public const int DefaultBeamSize = 1;
     public const double DefaultSilenceTimeoutSeconds = 3;
     public const double DefaultSilenceRmsThreshold = 0.01;
-    public const string DefaultModelFile = @"%LOCALAPPDATA%\stt\models\ggml-large-v3-turbo.bin";
+    public const string DefaultModelFile = @"%LOCALAPPDATA%\murmur\models\ggml-large-v3-turbo.bin";
     public const double DefaultVadThreshold = 0.5;
     public const BackendRuntime DefaultRuntime = BackendRuntime.Cuda;
     public const bool DefaultAutostart = true;

@@ -5,18 +5,18 @@ namespace Stt.Tests;
 public sealed class AppPathsTests
 {
     [Fact]
-    public void Paths_live_under_local_app_data_stt_and_not_the_app_folder()
+    public void Paths_live_under_local_app_data_murmur_and_not_the_app_folder()
     {
         var localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
         if (string.IsNullOrWhiteSpace(localAppData))
             localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var paths = AppPaths.ForCurrentUser();
 
-        Assert.Equal(Path.Combine(localAppData, "stt"), paths.DataDirectory);
-        Assert.Equal(Path.Combine(localAppData, "stt", "config.json"), paths.ConfigPath);
-        Assert.Equal(Path.Combine(localAppData, "stt", "logs"), paths.LogsDirectory);
-        Assert.Equal(Path.Combine(localAppData, "stt", "vocabulary.txt"), paths.VocabularyPath);
-        Assert.Equal(Path.Combine(localAppData, "stt", "models"), paths.ModelsDirectory);
+        Assert.Equal(Path.Combine(localAppData, "murmur"), paths.DataDirectory);
+        Assert.Equal(Path.Combine(localAppData, "murmur", "config.json"), paths.ConfigPath);
+        Assert.Equal(Path.Combine(localAppData, "murmur", "logs"), paths.LogsDirectory);
+        Assert.Equal(Path.Combine(localAppData, "murmur", "vocabulary.txt"), paths.VocabularyPath);
+        Assert.Equal(Path.Combine(localAppData, "murmur", "models"), paths.ModelsDirectory);
         Assert.False(paths.DataDirectory.StartsWith(AppContext.BaseDirectory, StringComparison.OrdinalIgnoreCase));
     }
 
@@ -28,8 +28,8 @@ public sealed class AppPathsTests
         var paths = AppPaths.ForCurrentUser(name =>
             name == "LOCALAPPDATA" ? tempLocalAppData : null);
 
-        Assert.Equal(Path.Combine(tempLocalAppData, "stt"), paths.DataDirectory);
-        Assert.Equal(Path.Combine(tempLocalAppData, "stt", "models"), paths.ModelsDirectory);
+        Assert.Equal(Path.Combine(tempLocalAppData, "murmur"), paths.DataDirectory);
+        Assert.Equal(Path.Combine(tempLocalAppData, "murmur", "models"), paths.ModelsDirectory);
     }
 
     [Fact]

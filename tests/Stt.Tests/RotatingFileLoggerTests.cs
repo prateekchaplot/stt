@@ -14,7 +14,7 @@ public sealed class RotatingFileLoggerTests
         log.Info("startup complete");
         log.Error("something failed", new InvalidOperationException("boom"));
 
-        var current = Path.Combine(logDir, "stt.log");
+        var current = Path.Combine(logDir, "murmur.log");
         Assert.True(File.Exists(current));
         var text = File.ReadAllText(current);
         Assert.Contains("[INFO] startup complete", text);
@@ -37,7 +37,7 @@ public sealed class RotatingFileLoggerTests
         using (var second = new RotatingFileLogger(logDir))
             second.Info("second message");
 
-        var text = File.ReadAllText(Path.Combine(logDir, "stt.log"));
+        var text = File.ReadAllText(Path.Combine(logDir, "murmur.log"));
         Assert.Contains("first message", text);
         Assert.Contains("second message", text);
         Assert.True(text.IndexOf("first message", StringComparison.Ordinal) < text.IndexOf("second message", StringComparison.Ordinal));
@@ -56,25 +56,25 @@ public sealed class RotatingFileLoggerTests
                 log.Info($"entry-{i:000}");
         }
 
-        var files = Directory.GetFiles(logDir, "stt*.log").Select(Path.GetFileName).OrderBy(n => n).ToArray();
-        Assert.Equal(new[] { "stt.1.log", "stt.2.log", "stt.log" }, files);
-        Assert.False(File.Exists(Path.Combine(logDir, "stt.3.log")));
+        var files = Directory.GetFiles(logDir, "murmur*.log").Select(Path.GetFileName).OrderBy(n => n).ToArray();
+        Assert.Equal(new[] { "murmur.1.log", "murmur.2.log", "murmur.log" }, files);
+        Assert.False(File.Exists(Path.Combine(logDir, "murmur.3.log")));
 
-        var current = File.ReadAllText(Path.Combine(logDir, "stt.log"));
+        var current = File.ReadAllText(Path.Combine(logDir, "murmur.log"));
         Assert.Contains("entry-039", current);
         Assert.DoesNotContain("entry-000", current);
 
-        var all = string.Concat(Directory.GetFiles(logDir, "stt*.log").Select(File.ReadAllText));
+        var all = string.Concat(Directory.GetFiles(logDir, "murmur*.log").Select(File.ReadAllText));
         Assert.DoesNotContain("entry-000", all);
         Assert.Contains("entry-039", all);
 
-        foreach (var file in Directory.GetFiles(logDir, "stt*.log"))
+        foreach (var file in Directory.GetFiles(logDir, "murmur*.log"))
             Assert.True(new FileInfo(file).Length <= maxBytes, $"{Path.GetFileName(file)} exceeded max bytes: {new FileInfo(file).Length}");
 
-        var one = File.ReadAllText(Path.Combine(logDir, "stt.1.log"));
-        var two = File.ReadAllText(Path.Combine(logDir, "stt.2.log"));
-        Assert.True(IndexOfEntry(current) > IndexOfEntry(one), "current log should hold newer entries than stt.1.log");
-        Assert.True(IndexOfEntry(one) > IndexOfEntry(two), "stt.1.log should hold newer entries than stt.2.log");
+        var one = File.ReadAllText(Path.Combine(logDir, "murmur.1.log"));
+        var two = File.ReadAllText(Path.Combine(logDir, "murmur.2.log"));
+        Assert.True(IndexOfEntry(current) > IndexOfEntry(one), "current log should hold newer entries than murmur.1.log");
+        Assert.True(IndexOfEntry(one) > IndexOfEntry(two), "murmur.1.log should hold newer entries than murmur.2.log");
 
         static int IndexOfEntry(string content)
         {
@@ -96,7 +96,7 @@ public sealed class RotatingFileLoggerTests
                 log.Info($"w{worker}-m{i:00}");
         });
 
-        var lines = File.ReadAllLines(Path.Combine(logDir, "stt.log"));
+        var lines = File.ReadAllLines(Path.Combine(logDir, "murmur.log"));
         Assert.Equal(240, lines.Length);
         for (var worker = 0; worker < 8; worker++)
             Assert.Equal(30, lines.Count(l => l.Contains($"w{worker}-m")));

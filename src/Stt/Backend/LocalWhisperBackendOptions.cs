@@ -8,7 +8,7 @@ public static class VadModelLocator
 
     /// <summary>
     /// Hardcoded convention (no new config key): the silero GGML VAD model is a sibling
-    /// of the configured model.file, i.e. %LOCALAPPDATA%\stt\models\ggml-silero-v6.2.0.bin by default.
+    /// of the configured model.file, i.e. %LOCALAPPDATA%\murmur\models\ggml-silero-v6.2.0.bin by default.
     /// </summary>
     public static string ForModelFile(string modelPath)
     {

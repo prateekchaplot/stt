@@ -111,7 +111,7 @@ public sealed class ConfigInvalidTests
         Assert.Equal(1, config.BeamSize);
         Assert.Equal(3d, config.Silence.TimeoutSeconds);
         Assert.Equal(0.01d, config.Silence.RmsThreshold);
-        Assert.Equal(@"%LOCALAPPDATA%\stt\models\ggml-large-v3-turbo.bin", config.Model.File);
+        Assert.Equal(@"%LOCALAPPDATA%\murmur\models\ggml-large-v3-turbo.bin", config.Model.File);
         Assert.Equal(0.5d, config.Vad.Threshold);
         Assert.Equal(BackendRuntime.Cuda, config.Backend.Runtime);
         Assert.True(config.Autostart);

@@ -8,6 +8,13 @@ public sealed class SingleInstanceTests
         ($@"Local\SttTest-{Guid.NewGuid():N}", $@"Local\SttTestFlash-{Guid.NewGuid():N}");
 
     [Fact]
+    public void Default_synchronization_names_use_murmur_identity()
+    {
+        Assert.Equal(@"Local\Murmur.Instance", SingleInstanceGuard.DefaultMutexName);
+        Assert.Equal(@"Local\Murmur.Flash", SingleInstanceGuard.DefaultFlashEventName);
+    }
+
+    [Fact]
     public void First_instance_is_primary_and_second_instance_is_not()
     {
         var (mutex, evt) = UniqueNames();
